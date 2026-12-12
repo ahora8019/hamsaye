@@ -5,6 +5,7 @@ class_name HamsayeNpcSimulationRuntime
 const SimulationWorld = preload("res://scripts/simulation/simulation_world.gd")
 const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_agent.gd")
 const SocialIntentScheduler = preload("res://scripts/simulation/npc_social_intent_scheduler.gd")
+const DialogueContextAgent = preload("res://scripts/simulation/npc_dialogue_context_agent.gd")
 
 @export var automatic_schedule: bool = true
 @export var real_seconds_per_simulation_minute: float = 1.0
@@ -14,6 +15,7 @@ var actors: Dictionary = {}
 var _minute_accumulator: float = 0.0
 var _social_agent = SocialAgent.new()
 var _social_intent_scheduler = SocialIntentScheduler.new()
+var _dialogue_context_agent = DialogueContextAgent.new()
 var _last_encounter_minute_by_pair: Dictionary = {}
 var _last_interaction_minute_by_key: Dictionary = {}
 const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
@@ -161,6 +163,23 @@ func evaluate_autonomous_social_intents() -> Array:
 			created_events.append(event)
 
 	return created_events
+
+
+func build_dialogue_context(initiator_id: String, target_id: String, intent: String) -> Dictionary:
+	if simulation_world == null or not actors.has(initiator_id) or not actors.has(target_id):
+		return {}
+	var initiator_state: Dictionary = get_npc_snapshot(initiator_id)
+	var target_state: Dictionary = get_npc_snapshot(target_id)
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	return _dialogue_context_agent.build_context(
+		initiator_id,
+		initiator_state,
+		target_id,
+		target_state,
+		intent,
+		absolute_minute
+	)
 
 
 func request_social_interaction(initiator_id: String, target_id: String, intent: String) -> Dictionary:
