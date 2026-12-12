@@ -23,3 +23,5 @@ jobs:
         run: godot --headless --editor --path . --quit
       - name: Run scene smoke test
         run: godot --headless --path . --script res://tests/godot/smoke_test.gd
+      - name: Run simulation clock tests
+        run: godot --headless --path . --script res://tests/godot/simulation_clock_test.gd
