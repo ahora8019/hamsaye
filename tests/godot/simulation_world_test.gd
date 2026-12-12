@@ -26,6 +26,7 @@ func _run_tests() -> void:
 	_test_rejects_cross_location_encounters()
 	_test_records_accepted_and_declined_social_interactions()
 	_test_busy_npc_cannot_be_interrupted()
+	_test_blocked_interaction_returns_decision_not_event()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -239,11 +240,14 @@ func _test_records_accepted_and_declined_social_interactions() -> void:
 		{"npc_id": "yui", "schedule": [{"activity_id": "walk", "location_id": "park", "start_minute": 400, "end_minute": 600}], "social_profile": {"response_policy": "decline"}}
 	], 1, 420)
 	var declined: Dictionary = world.attempt_social_interaction("mina", "yui", "greeting", 1.0)
-	_expect(declined.get("event_type") == "npc.social.interaction.declined", "A valid refusal should be recorded as a social event.")
+	_expect(str(declined.get("kind", "")) == "event", "A valid refusal should be returned as a committed event result.")
+	_expect(str(declined.get("status", "")) == "declined", "Committed refusals must carry their outcome status.")
+	_expect(declined.get("event", {}).get("event_type") == "npc.social.interaction.declined", "A valid refusal should be recorded as a social event.")
 	_expect(world.snapshot()["npcs"][0]["memories"].size() == 1 and world.snapshot()["npcs"][1]["memories"].size() == 1, "Both participants should remember a direct interaction outcome.")
 	world.social_profiles["yui"] = {"response_policy": "accept"}
 	var accepted: Dictionary = world.attempt_social_interaction("mina", "yui", "brief_question", 0.8)
-	_expect(accepted.get("event_type") == "npc.social.interaction.accepted", "A permitted interaction may be accepted.")
+	_expect(str(accepted.get("kind", "")) == "event" and str(accepted.get("status", "")) == "accepted", "A permitted interaction may be accepted as a committed event.")
+	_expect(str(accepted.get("event", {}).get("event_id", "")) != "", "Committed events must carry their event id.")
 	_expect(world.event_log.size() == 2, "Accepted and declined outcomes should both be preserved in the event log.")
 
 
@@ -253,5 +257,22 @@ func _test_busy_npc_cannot_be_interrupted() -> void:
 		{"npc_id": "yui", "schedule": [{"activity_id": "wait", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
 	], 1, 420)
 	var result: Dictionary = world.attempt_social_interaction("yui", "mina", "greeting", 1.0)
-	_expect(result.get("status") == "blocked", "Busy NPCs must reject new interaction attempts.")
+	_expect(str(result.get("kind", "")) == "decision", "Busy NPCs must return a decision, not a committed event.")
+	_expect(str(result.get("status", "")) == "blocked", "Busy NPCs must reject new interaction attempts with a blocked decision.")
+	_expect(not result.has("event"), "Blocked decisions must not carry a committed event.")
 	_expect(world.event_log.size() == 0, "Blocked interaction attempts must not mutate authoritative event history.")
+	_expect(world.snapshot()["npcs"][0]["memories"].is_empty() and world.snapshot()["npcs"][1]["memories"].is_empty(), "Blocked decisions must not create memories.")
+
+
+func _test_blocked_interaction_returns_decision_not_event() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "mina", "schedule": [{"activity_id": "exam", "location_id": "school", "start_minute": 400, "end_minute": 600, "social_availability": "busy"}]},
+		{"npc_id": "yui", "schedule": [{"activity_id": "wait", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
+	], 1, 420)
+	var boundary: Dictionary = world.attempt_social_interaction("missing", "mina", "greeting", 1.0)
+	_expect(boundary.is_empty(), "Invalid participants must still return nothing at all.")
+	var result: Dictionary = world.attempt_social_interaction("yui", "mina", "greeting", 1.0)
+	_expect(str(result.get("kind", "")) == "decision", "Blocked attempts must be returned as decisions.")
+	_expect(str(result.get("status", "")) == "blocked", "The decision must carry its blocked status.")
+	_expect(not result.has("event"), "Blocked decisions must never carry a committed event.")
+	_expect(world.event_log.size() == 0, "Blocked decisions must not mutate the event log.")

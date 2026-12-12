@@ -3,6 +3,7 @@ extends SceneTree
 ## Social runtime integration on the real first-slice scene.
 ## H-001 contract: encounters and interactions are only committed when both bodies
 ## actually stand at their shared scheduled location, not merely near each other.
+## H-002 contract: blocked decisions never arm cooldowns and never surface as events.
 
 const PARK_ANCHOR := Vector3(18.0, 0.9, -25.0)
 const AWAY_FROM_PARK_A := Vector3(0.0, 0.9, 0.0)
@@ -118,6 +119,25 @@ func _run_tests() -> void:
 		_expect(dialogue_context.get("topic_id") == "shared_conversation", "Dialogue context should derive its topic from the latest relevant event memory.")
 		_expect(dialogue_context.get("evidence_event_id") == autonomous_events[0].get("event_id"), "Dialogue context should expose the exact event supporting its topic.")
 		_expect(dialogue_context.get("shared_knowledge") == true, "The runtime should mark knowledge shared only when both NPCs remember the event.")
+
+	# H-002: blocked decisions must not arm cooldowns and must not surface as committed events.
+	mina_body.global_position = SCHOOL_ANCHOR
+	yui_body.global_position = BOOKSHOP_ANCHOR
+	runtime.advance_minutes(6)
+	mina_body.global_position = PARK_ANCHOR
+	yui_body.global_position = PARK_ANCHOR + Vector3(1.0, 0.0, 0.0)
+	runtime.get("simulation_world").npc_agents["mina"].current_social_availability = "busy"
+	var blocked_request: Dictionary = runtime.request_social_interaction("mina", "yui", "brief_question")
+	_expect(blocked_request.is_empty(), "Blocked interaction requests must return nothing to the caller.")
+	runtime.get("simulation_world").npc_agents["mina"].current_social_availability = "available"
+	var after_unblock: Dictionary = runtime.request_social_interaction("mina", "yui", "brief_question")
+	_expect(after_unblock.get("event_type") == "npc.social.interaction.accepted", "A blocked decision must not arm the interaction cooldown.")
+
+	runtime.get("simulation_world").social_profiles["yui"] = {"initiative": 1.0, "temperament": "outgoing", "blocked_intents": ["greeting", "brief_question", "invite_to_talk"]}
+	var log_size_before_boundary: int = runtime.get("simulation_world").event_log.size()
+	var boundary_events: Array = runtime.evaluate_autonomous_social_intents()
+	_expect(boundary_events.is_empty(), "Boundary-blocked autonomous proposals must not be returned as committed events.")
+	_expect(runtime.get("simulation_world").event_log.size() == log_size_before_boundary, "Boundary-blocked autonomous proposals must not mutate the event log.")
 
 	mina_body.global_position = Vector3.ZERO
 	yui_body.global_position = Vector3(8.0, 0.9, 0.0)
