@@ -4,6 +4,7 @@ class_name HamsayeNpcSimulationRuntime
 
 const SimulationWorld = preload("res://scripts/simulation/simulation_world.gd")
 const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_agent.gd")
+const SocialIntentScheduler = preload("res://scripts/simulation/npc_social_intent_scheduler.gd")
 
 @export var automatic_schedule: bool = true
 @export var real_seconds_per_simulation_minute: float = 1.0
@@ -12,6 +13,7 @@ var simulation_world
 var actors: Dictionary = {}
 var _minute_accumulator: float = 0.0
 var _social_agent = SocialAgent.new()
+var _social_intent_scheduler = SocialIntentScheduler.new()
 var _last_encounter_minute_by_pair: Dictionary = {}
 var _last_interaction_minute_by_key: Dictionary = {}
 const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
@@ -53,6 +55,7 @@ func advance_minutes(delta_minutes: int) -> Array:
 	var events: Array = simulation_world.advance_minutes(delta_minutes)
 	_dispatch_snapshot()
 	events.append_array(evaluate_social_proximity())
+	events.append_array(evaluate_autonomous_social_intents())
 	return events
 
 
@@ -110,6 +113,51 @@ func evaluate_social_proximity() -> Array:
 			if event.is_empty():
 				continue
 			_last_encounter_minute_by_pair[pair_key] = absolute_minute
+			created_events.append(event)
+
+	return created_events
+
+
+func evaluate_autonomous_social_intents() -> Array:
+	var created_events: Array = []
+	if simulation_world == null or actors.size() < 2:
+		return created_events
+
+	var npc_ids: Array = actors.keys()
+	npc_ids.sort()
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	var engaged_npcs: Dictionary = {}
+
+	for first_index in range(npc_ids.size()):
+		for second_index in range(first_index + 1, npc_ids.size()):
+			var first_id := str(npc_ids[first_index])
+			var second_id := str(npc_ids[second_index])
+			if engaged_npcs.has(first_id) or engaged_npcs.has(second_id):
+				continue
+			var first_state: Dictionary = get_npc_snapshot(first_id)
+			var second_state: Dictionary = get_npc_snapshot(second_id)
+			var proposal: Dictionary = _social_intent_scheduler.propose_pair(
+				first_id,
+				first_state,
+				simulation_world.social_profiles.get(first_id, {}),
+				second_id,
+				second_state,
+				simulation_world.social_profiles.get(second_id, {}),
+				absolute_minute
+			)
+			if proposal.is_empty():
+				continue
+
+			var event: Dictionary = request_social_interaction(
+				str(proposal.get("initiator_id", "")),
+				str(proposal.get("target_id", "")),
+				str(proposal.get("intent", ""))
+			)
+			if event.is_empty():
+				continue
+			engaged_npcs[first_id] = true
+			engaged_npcs[second_id] = true
 			created_events.append(event)
 
 	return created_events
