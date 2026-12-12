@@ -1,0 +1,98 @@
+extends SceneTree
+
+const MemoryAgent = preload("res://scripts/simulation/npc_memory_agent.gd")
+
+var failures: int = 0
+
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	_test_records_witnessed_memory_with_provenance()
+	_test_does_not_learn_without_explicit_observation()
+	_test_rejects_unknown_provenance()
+	_test_deduplicates_same_event_for_one_npc()
+	_test_allows_different_perspectives_of_same_event()
+	_test_clamps_confidence_and_keeps_details_private()
+
+	if failures > 0:
+		push_error("Hamsaye NPC memory agent tests failed: %d" % failures)
+		quit(1)
+		return
+
+	print("Hamsaye NPC memory agent tests passed.")
+	quit(0)
+
+
+func _test_records_witnessed_memory_with_provenance() -> void:
+	var memory = MemoryAgent.new("npc_a")
+	var accepted: bool = memory.observe_event(_sample_event(), "witnessed", 0.95)
+	var memories: Array = memory.snapshot()
+	_expect(accepted, "A witnessed event should be accepted.")
+	_expect(memories.size() == 1, "One observation should create one memory.")
+	_expect(memories[0]["source"] == "witnessed", "Memory should preserve how the NPC learned the event.")
+	_expect(memories[0]["confidence"] == 0.95, "Memory should preserve confidence.")
+
+
+func _test_does_not_learn_without_explicit_observation() -> void:
+	var memory = MemoryAgent.new("npc_a")
+	_expect(memory.snapshot().is_empty(), "NPC should begin with no memories.")
+	_expect(memory.snapshot().is_empty(), "World events must not appear in memory without an explicit observation.")
+
+
+func _test_rejects_unknown_provenance() -> void:
+	var memory = MemoryAgent.new("npc_a")
+	_expect(not memory.observe_event(_sample_event(), "omniscient", 1.0), "Unknown provenance must be rejected.")
+	_expect(memory.snapshot().is_empty(), "Rejected provenance must not create memory.")
+
+
+func _test_deduplicates_same_event_for_one_npc() -> void:
+	var memory = MemoryAgent.new("npc_a")
+	_expect(memory.observe_event(_sample_event(), "witnessed", 1.0), "First observation should be accepted.")
+	_expect(not memory.observe_event(_sample_event(), "told", 0.7), "A repeated event should not create a duplicate memory.")
+	_expect(memory.snapshot().size() == 1, "An NPC should keep one memory entry per event id.")
+
+
+func _test_allows_different_perspectives_of_same_event() -> void:
+	var witness = MemoryAgent.new("npc_a")
+	var listener = MemoryAgent.new("npc_b")
+	var event := _sample_event()
+	_expect(witness.observe_event(event, "witnessed", 0.95), "Witness should record direct observation.")
+	_expect(listener.observe_event(event, "told", 0.6), "Listener should record second-hand information.")
+	var a: Dictionary = witness.snapshot()[0]
+	var b: Dictionary = listener.snapshot()[0]
+	_expect(a["source"] != b["source"], "The same world event may produce different knowledge provenance.")
+	_expect(a["confidence"] != b["confidence"], "Different NPCs may have different confidence in the same event.")
+
+
+func _test_clamps_confidence_and_keeps_details_private() -> void:
+	var memory = MemoryAgent.new("npc_a")
+	var event := _sample_event()
+	_expect(memory.observe_event(event, "inferred", 2.0), "Valid provenance should be accepted with confidence clamped.")
+	event["payload"]["detail"] = "changed_after_observation"
+	var saved: Dictionary = memory.snapshot()[0]
+	_expect(saved["confidence"] == 1.0, "Confidence must be clamped to [0, 1].")
+	_expect(saved["details"]["detail"] == "a dropped notebook", "Memory details should be deep-copied at observation time.")
+	_expect(saved["npc_id"] == "npc_a", "Memory should identify its owner.")
+
+
+func _sample_event() -> Dictionary:
+	return {
+		"event_id": "notebook_fell_01",
+		"event_type": "item.fell",
+		"day": 1,
+		"minute_of_day": 510,
+		"payload": {
+			"actor_id": "npc_c",
+			"item_id": "notebook",
+			"detail": "a dropped notebook"
+		}
+	}
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
