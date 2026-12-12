@@ -2,6 +2,8 @@ extends SceneTree
 
 const SimulationClock = preload("res://scripts/simulation/simulation_clock.gd")
 
+var failures: int = 0
+
 
 func _initialize() -> void:
 	call_deferred("_run_tests")
@@ -12,6 +14,12 @@ func _run_tests() -> void:
 	_test_advances_minutes()
 	_test_rolls_over_to_next_day()
 	_test_rejects_non_positive_deltas()
+
+	if failures > 0:
+		push_error("Hamsaye simulation clock tests failed: %d" % failures)
+		quit(1)
+		return
+
 	print("Hamsaye simulation clock tests passed.")
 	quit(0)
 
@@ -42,5 +50,5 @@ func _test_rejects_non_positive_deltas() -> void:
 
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
+		failures += 1
 		push_error(message)
-		quit(1)
