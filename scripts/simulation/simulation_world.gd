@@ -35,20 +35,23 @@ func _init(
 
 
 func advance_minutes(delta_minutes: int) -> Array:
-	if not clock.advance_minutes(delta_minutes):
+	if delta_minutes <= 0:
 		return []
 
 	var events: Array = []
 	var ordered_npc_ids: Array = npc_agents.keys()
 	ordered_npc_ids.sort()
 
-	for npc_id in ordered_npc_ids:
-		var event: Dictionary = npc_agents[npc_id].update_for_minute(clock.minute_of_day)
-		if event.is_empty():
-			continue
+	# Process each simulation minute so large advances cannot skip schedule boundaries.
+	for _minute in range(delta_minutes):
+		clock.advance_minutes(1)
+		for npc_id in ordered_npc_ids:
+			var event: Dictionary = npc_agents[npc_id].update_for_minute(clock.minute_of_day)
+			if event.is_empty():
+				continue
 
-		event["day"] = clock.day
-		events.append(event)
+			event["day"] = clock.day
+			events.append(event)
 
 	return events
 
