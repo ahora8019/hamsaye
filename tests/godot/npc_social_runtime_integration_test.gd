@@ -45,10 +45,9 @@ func _run_tests() -> void:
 	_expect(runtime.evaluate_social_proximity().is_empty(), "A pair must not create duplicate encounters during the cooldown.")
 	runtime.advance_minutes(29)
 	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter cooldown must remain active before 30 simulation minutes.")
-	runtime.advance_minutes(1)
-	var post_cooldown_events: Array = runtime.evaluate_social_proximity()
-	print("SOCIAL DEBUG clock=", runtime.get("simulation_world").clock.snapshot(), "positions=", mina_body.global_position, " / ", yui_body.global_position, " locations=", runtime.get_npc_snapshot("mina").get("location_id"), " / ", runtime.get_npc_snapshot("yui").get("location_id"), " events=", post_cooldown_events.size(), " log=", runtime.get("simulation_world").event_log.size(), " cooldown_map=", runtime.get("_last_encounter_minute_by_pair"), " manual=", runtime.get("simulation_world").record_social_encounter(["mina", "yui"], 1.0))
-	_expect(post_cooldown_events.size() == 1, "A new encounter may be recorded after the cooldown expires.")
+	var after_cooldown_events: Array = runtime.advance_minutes(1)
+	_expect(_has_event_type(after_cooldown_events, "npc.social.encounter"), "A new encounter may be recorded after the cooldown expires.")
+	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter must not be duplicated within the same simulation minute.")
 
 	mina_body.global_position = Vector3.ZERO
 	yui_body.global_position = Vector3(8.0, 0.9, 0.0)
@@ -73,3 +72,10 @@ func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+
+func _has_event_type(events: Array, event_type: String) -> bool:
+	for event in events:
+		if str(event.get("event_type", "")) == event_type:
+			return true
+	return false
