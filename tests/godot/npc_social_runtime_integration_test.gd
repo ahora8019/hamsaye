@@ -60,6 +60,19 @@ func _run_tests() -> void:
 	var declined_interaction: Dictionary = runtime.request_social_interaction("mina", "yui", "greeting")
 	_expect(declined_interaction.get("event_type") == "npc.social.interaction.declined", "Runtime should preserve a target's refusal as a valid outcome.")
 
+	# The shared runtime may autonomously initiate a deterministic interaction when profiles allow it.
+	runtime.get("simulation_world").social_profiles["mina"] = {"initiative": 0.0, "temperament": "balanced"}
+	runtime.get("simulation_world").social_profiles["yui"] = {"initiative": 1.0, "temperament": "outgoing"}
+	runtime.get("simulation_world").npc_agents["mina"].current_location_id = "park"
+	runtime.get("simulation_world").npc_agents["yui"].current_location_id = "park"
+	mina_body.global_position = Vector3(0.0, 0.9, 0.0)
+	yui_body.global_position = Vector3(1.0, 0.9, 0.0)
+	var autonomous_events: Array = runtime.evaluate_autonomous_social_intents()
+	_expect(autonomous_events.size() == 1, "An eligible outgoing NPC should autonomously initiate one interaction.")
+	if autonomous_events.size() == 1:
+		_expect(autonomous_events[0].get("payload", {}).get("initiator_id") == "yui", "Autonomous intent must preserve the profile-selected initiator.")
+		_expect(autonomous_events[0].get("event_type") == "npc.social.interaction.accepted", "Autonomous proposals must pass through authoritative interaction validation.")
+
 	mina_body.global_position = Vector3.ZERO
 	yui_body.global_position = Vector3(8.0, 0.9, 0.0)
 	_expect(runtime.evaluate_social_proximity().is_empty(), "NPCs outside the proximity radius must not create encounters.")
