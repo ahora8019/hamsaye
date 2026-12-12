@@ -147,6 +147,10 @@ func record_social_encounter(participant_ids: Array, distance_m: float) -> Dicti
 
 
 func attempt_social_interaction(initiator_id: String, target_id: String, intent: String, distance_m: float) -> Dictionary:
+	## H-002: decisions and committed events are separated. Blocked attempts return
+	## an explicit decision result and never mutate the world; accepted, declined,
+	## and ignored outcomes are committed to the event log and both participants'
+	## memories as {kind: "event", status: ..., event: ...}.
 	if not npc_agents.has(initiator_id) or not npc_agents.has(target_id):
 		return {}
 	var initiator_state: Dictionary = npc_agents[initiator_id].snapshot()
@@ -161,8 +165,10 @@ func attempt_social_interaction(initiator_id: String, target_id: String, intent:
 		social_profiles.get(initiator_id, {}),
 		social_profiles.get(target_id, {})
 	)
-	if decision.is_empty() or decision.get("status") == "blocked":
-		return decision
+	if decision.is_empty():
+		return {}
+	if str(decision.get("status", "")) == "blocked":
+		return {"kind": "decision", "status": "blocked", "decision": decision}
 
 	var day := int(clock.day)
 	var minute := int(clock.minute_of_day)
@@ -181,4 +187,4 @@ func attempt_social_interaction(initiator_id: String, target_id: String, intent:
 	var stored_event: Dictionary = event_log.get_event(event_id)
 	for npc_id in [initiator_id, target_id]:
 		memory_agents[npc_id].observe_event(stored_event, "witnessed", 1.0)
-	return stored_event
+	return {"kind": "event", "status": status, "event": stored_event}

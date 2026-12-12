@@ -223,9 +223,15 @@ func request_social_interaction(initiator_id: String, target_id: String, intent:
 	if absolute_minute - last_minute < 5:
 		return {}
 
-	var event: Dictionary = simulation_world.attempt_social_interaction(initiator_id, target_id, intent, distance_m)
-	if not event.is_empty():
-		_last_interaction_minute_by_key[cooldown_key] = absolute_minute
+	# H-002: only committed events advance cooldowns or reach callers. Blocked
+	# decisions stay decisions and are never mistaken for committed events.
+	var result: Dictionary = simulation_world.attempt_social_interaction(initiator_id, target_id, intent, distance_m)
+	if str(result.get("kind", "")) != "event":
+		return {}
+	var event: Dictionary = result.get("event", {})
+	if event.is_empty():
+		return {}
+	_last_interaction_minute_by_key[cooldown_key] = absolute_minute
 	return event
 
 
