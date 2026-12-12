@@ -40,8 +40,9 @@ The checked boxes describe files authored in the repository, not successful runt
 
 - [x] Implement the first deterministic clock, schedule agent, and world coordinator as engine-independent GDScript.
 - [x] Add headless tests for clock behaviour, schedule resolution, stable event ordering, and multi-minute schedule transitions.
-- [ ] Add an authoritative world-event log and validated event commits.
-- [ ] Implement observation filtering and individual NPC memory projection.
+- [x] Add an in-memory authoritative world-event log with validation, duplicate rejection, sequence numbers, and defensive reads.
+- [x] Add explicit per-NPC memory projection with witnessed/told/inferred/public provenance and individual confidence.
+- [ ] Implement automatic perception and observation filtering (distance, visibility, hearing, and access to public information).
 - [ ] Implement deterministic replay and save/restore equivalence.
 - Implement the remaining deterministic Simulation Core as engine-independent logic where practical.
 - Add a Godot adapter that translates world state into scene movement and animation.
