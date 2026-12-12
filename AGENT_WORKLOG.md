@@ -19,3 +19,14 @@
 - **Design documents:** `docs/EDITION_AND_LIFECYCLE_ARCHITECTURE.md` and `docs/FIRST_SLICE_LAYOUT_OPTIONS.md`.
 - **Next task:** create a minimal NPC scene and wire the schedule → location adapter → movement controller chain with an integration test. Then improve player traversal and mobile touch camera controls. Do not claim navmesh/pathfinding or real-device verification unless implemented and tested.
 - **Constraints:** no paid asset generation without explicit approval; do not claim visual/device tests unless actually run; preserve the legacy prototype until the Godot foundation and reusable behaviour are verified.
+
+
+## NPC scene integration — 2026-12-13
+
+- Added `scenes/npc/npc_actor.tscn` with a minimal capsule visual/collider and the existing `HamsayeNpcMovementController`.
+- Added `scripts/world/npc_actor.gd` to connect a deterministic NPC schedule snapshot to `NpcLocationAdapter` and the movement controller. The first actor starts at school, changes to the cafe at 07:01, and can continue through park/residential destinations. A real-time schedule tick is available; deterministic minute advancement is exposed for tests.
+- FirstSlice now spawns `Npc_Mina` at the school route anchor after the route graph and adapter are created.
+- Added `tests/godot/npc_actor_integration_test.gd`; it loads the real main scene, advances Mina's schedule, verifies the cafe destination creates movement, and checks physical CharacterBody3D displacement across physics frames.
+- CI now runs the NPC actor integration test. Full Godot workflow run [49023719406](https://github.com/ahora8019/hamsaye/actions/runs/49023719406) passed, including import, scene smoke, first-slice, route graph, adapter, movement controller, NPC actor integration, clock, schedule, simulation world, event log, and memory tests.
+- **Scope/limitations:** Mina is still a greybox capsule; only one NPC actor is spawned. The actor currently owns a one-NPC SimulationWorld instance as a first integration slice; before scaling to multiple NPCs, move clock/world ownership into a shared FirstSlice simulation runtime and let actors consume centrally managed snapshots. Movement remains graph-waypoint locomotion, not navmesh or obstacle avoidance. No visual editor review or real-device profiling has been performed.
+- **Next task:** introduce a shared NPC simulation runtime that owns one SimulationWorld, registers multiple NPC definitions deterministically, and dispatches changed snapshots to their scene actors. Add a two-NPC integration test before expanding social behaviour.
