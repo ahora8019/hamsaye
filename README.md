@@ -1,115 +1,95 @@
 <div align="center">
 
-# 🏡 همسایه | Hamsaye
+# 🏫 Hamsaye
 
-**یک تجربه‌ی داستانی و سه‌بعدی از زندگی روزمره، دوستی و رابطه‌ها؛ در محله‌ای الهام‌گرفته از ژاپن.**
+**An anime-inspired 3D school-life experience about friendship, romance, and everyday choices.**
 
-![Status](https://img.shields.io/badge/status-in%20development-orange?style=for-the-badge)
-![Prototype](https://img.shields.io/badge/stage-early%20prototype-blue?style=for-the-badge)
-![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Status](https://img.shields.io/badge/status-pre--production-orange?style=for-the-badge)
+![Engine](https://img.shields.io/badge/engine-Godot%204-478CBF?style=for-the-badge&logo=godot-engine&logoColor=white)
+![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20PC%20%7C%20iOS-informational?style=for-the-badge)
 
 </div>
 
 ---
 
-## 🌸 درباره‌ی بازی
+## 🌸 About
 
-**همسایه (Hamsaye)** پروژه‌ای مستقل با تمرکز بر زندگی روزمره، تعامل با شخصیت‌ها و شکل‌گیری تدریجی رابطه‌هاست.
+**Hamsaye** is an independent third-person 3D school-life game set in an original, fictional Japanese-inspired town.
 
-هدف پروژه ساخت جهانی قابل گشت‌وگذار با زاویه‌دید سوم‌شخص است؛ جایی که بازیکن بتواند آزادانه در محیط حرکت کند، مکان‌های مختلف را کشف کند و با شخصیت‌هایی که رفتار و برنامه‌ی خودشان را دارند ارتباط بگیرد.
+The experience focuses on ordinary days that become meaningful: attending classes, exploring the school and town, meeting classmates, joining activities, and gradually building relationships through player choices.
 
-الهام اصلی فضای احساسی و آرام انیمه‌ی *The Angel Next Door Spoils Me Rotten* است؛ اما همسایه قرار است هویت، روایت و دنیای مخصوص خودش را داشته باشد.
+The project takes inspiration from the emotional pacing of anime such as *Blue Box*, *Horimiya*, and *The Angel Next Door Spoils Me Rotten*, while developing its own characters, setting, and story.
 
-## 🎮 چشم‌انداز گیم‌پلی
+## 🎮 Core vision
 
-- 🧭 **گشت‌وگذار آزاد:** محله‌ای ژاپنی با مکان‌های متنوع و قابل کشف
-- 🚶 **حرکت سوم‌شخص:** کنترل مستقیم شخصیت، دوربین آزاد و تعامل با محیط
-- 🏙️ **جهان زنده:** NPCهایی با رفتارها و برنامه‌های روزانه
-- 💬 **تعامل پویا:** گفتگوها و انتخاب‌هایی که روی رابطه‌ها اثر می‌گذارند
-- 💗 **سیستم رابطه:** نزدیک‌تر شدن تدریجی به شخصیت‌ها و تجربه‌ی فعالیت‌های مشترک
-- 💾 **ذخیره‌ی پیشرفت:** ادامه‌ی بازی از آخرین وضعیت ذخیره‌شده
+- 🏫 **A living school:** classrooms, corridors, rooftop, library, clubs, sports facilities, and school festivals.
+- 🏙️ **An explorable town:** streets, cafés, shops, parks, train stations, and other everyday places.
+- 🚶 **Third-person gameplay:** direct character control, responsive camera, exploration, and interaction.
+- 🧑‍🤝‍🧑 **Independent characters:** classmates with their own routines, interests, friendships, and personal stories.
+- 💬 **Reactive dialogue:** conversations and choices that influence how characters respond.
+- 💗 **Gradual relationships:** trust, closeness, and affection develop through shared experiences rather than a single progress bar.
+- 🧠 **Character memory:** important interactions and player behavior can influence future encounters.
+- 🎬 **Story moments:** cinematic scenes, school events, quiet everyday moments, and meaningful turning points.
 
-> این موارد چشم‌انداز توسعه هستند؛ همه‌ی قابلیت‌ها هنوز در نسخه‌ی فعلی پیاده‌سازی نشده‌اند.
+These are design goals, not claims about features already implemented.
 
-## 🧩 وضعیت توسعه
+## 🧭 Development status
 
-پروژه در مرحله‌ی اولیه‌ی توسعه است. نسخه‌ی فعلی شامل پایه‌های رابط کاربری و منطق اولیه‌ی روایت و تعامل است. تبدیل این پایه به یک تجربه‌ی سه‌بعدی قابل‌بازی، از مسیرهای اصلی توسعه محسوب می‌شود.
+The repository is being reset from its earlier web-based prototype toward a native 3D game architecture.
 
-| بخش | وضعیت |
+| Area | Status |
 |---|---|
-| هسته‌ی اولیه‌ی بازی و وضعیت‌ها | 🟡 در حال توسعه |
-| رابط کاربری و جریان روایت | 🟡 نسخه‌ی اولیه |
-| محیط سه‌بعدی قابل گشت‌وگذار | ⚪ در انتظار توسعه |
-| کنترلر کامل سوم‌شخص | ⚪ در انتظار توسعه |
-| رفتار مستقل NPCها | ⚪ در انتظار توسعه |
-| سیستم کامل رابطه و فعالیت‌های مشترک | ⚪ در انتظار توسعه |
-| نسخه‌ی موبایل و دسکتاپ | ⚪ نیازمند بررسی و بهینه‌سازی |
+| Game direction and genre | 🟢 Defined |
+| Legacy web prototype | 🟡 Archived in Git history |
+| Godot project foundation | ⚪ Not started |
+| Third-person controller and camera | ⚪ Planned |
+| School environment and character art | ⚪ Planned |
+| NPC routines and relationship systems | ⚪ Planned |
+| Android and PC builds | ⚪ Planned |
+| iOS build pipeline | ⚪ Requires macOS/Xcode validation |
 
-## 🛠️ فناوری‌ها
+## 🛠️ Technology direction
 
-- **React** — رابط کاربری
-- **TypeScript** — منطق و ساختار کد
-- **Vite** — ابزار توسعه و اجرای پروژه
+- **Godot 4** — planned primary game engine.
+- **GDScript** — planned gameplay and systems language.
+- **Shared game design** — one core experience across Android, PC, and, subject to build-pipeline constraints, iOS.
 
-> موتور سه‌بعدی نهایی هنوز در این README به‌عنوان فناوری تثبیت‌شده معرفی نشده است.
+The engine migration and platform pipelines are not yet implemented. The final project structure and technical decisions will be validated during the foundation milestone.
 
-## 🚀 راه‌اندازی محلی
+## 🎨 Quality principles
 
-پیش‌نیاز: نصب Node.js و npm
+- Character models, facial expressions, animation, materials, and textures must meet a consistent quality bar.
+- Performance must be considered from the beginning, especially for lower-end Android devices.
+- Use scalable assets, level of detail, texture budgets, and quality settings instead of relying on unnecessarily heavy assets.
+- A successful editor build is not enough: visual quality and performance must be checked on target hardware before preparing release builds.
 
-```bash
-git clone https://github.com/ahora8019/hamsaye.git
-cd hamsaye
-npm install
-npm run dev
-```
+## 🗺️ Initial vertical slice
 
-سپس آدرس نمایش‌داده‌شده در ترمینال را باز کن. در تنظیمات پیش‌فرض Vite معمولاً:
+The first meaningful playable milestone should demonstrate one polished school-day experience:
 
-```text
-http://localhost:5173
-```
+1. Enter and explore a small but believable school environment.
+2. Control the player character with a responsive third-person camera.
+3. Meet a small cast of distinct characters.
+4. Start conversations and make meaningful dialogue choices.
+5. Experience one scripted story event.
+6. Save and restore essential game and relationship state.
 
-## 🕹️ کنترل‌های نسخه‌ی فعلی
+## 📱 Target platforms
 
-- نقاط طلایی: جابه‌جایی بین مکان‌ها
-- نقاط صورتی: گفتگو با میو
-- نقاط سفید: نگاه کردن به نقاط قابل بررسی
-- هنگام گفتگو: کلیک برای ادامه یا انتخاب گزینه
+- **Android**
+- **Windows PC**
+- **iOS**, subject to the availability of macOS and Xcode for the final build and signing process.
 
-*این کنترل‌ها مربوط به نمونه‌ی فعلی هستند و با توسعه‌ی گیم‌پلی سه‌بعدی تغییر خواهند کرد.*
+The goal is one coherent game experience, not separate games for each platform.
 
-## 💞 روایت
+## 🤝 Project
 
-زندگی روزمره‌ی یک دانش‌آموز در کنار همسایه‌اش، **میو (Mio)**، به‌آرامی رنگ تازه‌ای می‌گیرد. انتخاب‌های بازیکن می‌توانند مسیر رابطه و نتیجه‌ی داستان را تغییر دهند.
-
-### پایان‌های فعلی روایت
-
-- 🌸 **شکوفه** — اعتراف موفق
-- ⏳ **دیرتر** — هنوز برای این تصمیم زود است
-- 🍃 **همون‌طور** — رابطه بدون تغییر خاصی ادامه پیدا می‌کند
-
-## 🗺️ مسیر توسعه
-
-1. تثبیت و تمیزکاری هسته‌ی فعلی
-2. ساخت یک محیط سه‌بعدی کوچک و قابل‌بازی
-3. پیاده‌سازی حرکت، دوربین، برخورد و تعامل
-4. اضافه کردن میو به‌عنوان یک شخصیت سه‌بعدی
-5. توسعه‌ی رفتار NPCها و سیستم رابطه
-6. گسترش جهان بازی و بررسی عملکرد روی موبایل و دسکتاپ
-
-## 📌 مشارکت و بازخورد
-
-همسایه هنوز در ابتدای مسیر توسعه است. پیشنهادها، گزارش باگ‌ها و بازخوردهای سازنده برای بهتر شدن تجربه‌ی بازی ارزشمندند.
+Hamsaye is under active direction and its scope may evolve as the game foundation is built. The repository will prioritize playable milestones, maintainable systems, and verified quality over premature feature claims.
 
 ---
 
 <div align="center">
 
-**Made with 🌸 for a little world next door.**
-
-[مشاهده‌ی مخزن در GitHub](https://github.com/ahora8019/hamsaye)
+**A small world. Ordinary days. Relationships that grow. 🌸**
 
 </div>
