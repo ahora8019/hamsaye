@@ -9,6 +9,7 @@ const BUILDING_COLOR := Color(0.68, 0.65, 0.59)
 const SHOP_COLOR := Color(0.72, 0.57, 0.43)
 const WATER_COLOR := Color(0.25, 0.48, 0.58, 0.72)
 const ROUTE_GRAPH_SCRIPT = preload("res://scripts/world/location_route_graph.gd")
+const NPC_LOCATION_ADAPTER_SCRIPT = preload("res://scripts/world/npc_location_adapter.gd")
 
 
 func _ready() -> void:
@@ -27,6 +28,12 @@ func _build_route_graph() -> void:
 	route_graph.name = "LocationRouteGraph"
 	route_graph.set_script(ROUTE_GRAPH_SCRIPT)
 	add_child(route_graph)
+
+	var npc_location_adapter := Node.new()
+	npc_location_adapter.name = "NpcLocationAdapter"
+	npc_location_adapter.set_script(NPC_LOCATION_ADAPTER_SCRIPT)
+	npc_location_adapter.route_graph = route_graph
+	add_child(npc_location_adapter)
 
 
 func _build_school() -> void:
