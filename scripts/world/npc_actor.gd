@@ -25,7 +25,7 @@ func _ready() -> void:
 
 	movement_controller.route_graph = route_graph
 	movement_controller.global_position = global_position + Vector3(0.0, 0.9, 0.0)
-	if not simulation_runtime.register_actor(self):
+	if not bool(simulation_runtime.call("register_actor", self)):
 		push_error("NPC actor could not register with the shared runtime: %s" % npc_id)
 
 
