@@ -1,0 +1,70 @@
+extends Node
+class_name HamsayeNpcSimulationRuntime
+## Owns the single authoritative simulation world for every NPC in this slice.
+
+const SimulationWorld = preload("res://scripts/simulation/simulation_world.gd")
+
+@export var automatic_schedule: bool = true
+@export var real_seconds_per_simulation_minute: float = 1.0
+
+var simulation_world
+var actors: Dictionary = {}
+var _minute_accumulator: float = 0.0
+
+
+func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: int = 420) -> void:
+	simulation_world = SimulationWorld.new(npc_definitions, start_day, start_minute_of_day)
+
+
+func register_actor(actor: Node) -> bool:
+	if simulation_world == null or actor == null:
+		return false
+	var npc_id := str(actor.get("npc_id"))
+	if npc_id.is_empty() or not simulation_world.npc_agents.has(npc_id):
+		return false
+	if actors.has(npc_id):
+		return false
+	actors[npc_id] = actor
+	actor.apply_npc_snapshot(get_npc_snapshot(npc_id), true)
+	return true
+
+
+func unregister_actor(npc_id: String) -> void:
+	actors.erase(npc_id)
+
+
+func get_npc_snapshot(npc_id: String) -> Dictionary:
+	if simulation_world == null:
+		return {}
+	for npc_state in simulation_world.snapshot().get("npcs", []):
+		if str(npc_state.get("npc_id", "")) == npc_id:
+			return npc_state
+	return {}
+
+
+func advance_minutes(delta_minutes: int) -> Array:
+	if simulation_world == null or delta_minutes <= 0:
+		return []
+	var events: Array = simulation_world.advance_minutes(delta_minutes)
+	_dispatch_snapshot()
+	return events
+
+
+func _process(delta: float) -> void:
+	if not automatic_schedule or simulation_world == null:
+		return
+	_minute_accumulator += delta
+	var seconds_per_minute := maxf(real_seconds_per_simulation_minute, 0.05)
+	while _minute_accumulator >= seconds_per_minute:
+		_minute_accumulator -= seconds_per_minute
+		advance_minutes(1)
+
+
+func _dispatch_snapshot() -> void:
+	if simulation_world == null:
+		return
+	var snapshot: Dictionary = simulation_world.snapshot()
+	for npc_state in snapshot.get("npcs", []):
+		var npc_id := str(npc_state.get("npc_id", ""))
+		if actors.has(npc_id):
+			actors[npc_id].apply_npc_snapshot(npc_state)
