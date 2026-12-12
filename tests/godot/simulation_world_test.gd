@@ -21,6 +21,8 @@ func _run_tests() -> void:
 	_test_memory_requires_explicit_event_observation()
 	_test_same_event_can_be_remembered_differently()
 	_test_rejects_unknown_memory_targets_and_events()
+	_test_records_valid_social_encounters_for_both_participants()
+	_test_rejects_invalid_social_encounter_proposals()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -192,3 +194,27 @@ func _test_rejects_unknown_memory_targets_and_events() -> void:
 	if world.has_method("observe_event_for_npc"):
 		_expect(not world.observe_event_for_npc("missing_npc", "missing_event", "told"), "Unknown NPC should not receive memories.")
 		_expect(not world.observe_event_for_npc("npc_a", "missing_event", "told"), "Unknown world event should not be remembered.")
+
+
+func _test_records_valid_social_encounters_for_both_participants() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "mina", "schedule": [{"activity_id": "class", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
+		{"npc_id": "yui", "schedule": [{"activity_id": "study", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
+	], 1, 420)
+	var event: Dictionary = world.record_social_encounter(["yui", "mina"], 1.25)
+	_expect(not event.is_empty(), "A valid nearby pair should create a social encounter event.")
+	_expect(event.get("event_type") == "npc.social.encounter", "Social encounter should use its dedicated event type.")
+	_expect(event.get("payload", {}).get("participant_ids", []) == ["mina", "yui"], "Encounter participants should be stored in stable order.")
+	var npcs: Array = world.snapshot().get("npcs", [])
+	_expect(npcs[0].get("memories", []).size() == 1 and npcs[1].get("memories", []).size() == 1, "Both participants should remember their shared encounter.")
+	_expect(npcs[0]["memories"][0].get("source") == "witnessed", "Participant memory should record direct experience provenance.")
+
+
+func _test_rejects_invalid_social_encounter_proposals() -> void:
+	var world = SimulationWorld.new([{"npc_id": "mina", "schedule": []}, {"npc_id": "yui", "schedule": []}])
+	_expect(world.record_social_encounter(["mina", "missing"], 1.0).is_empty(), "Unknown participants must be rejected.")
+	_expect(world.record_social_encounter(["mina", "mina"], 1.0).is_empty(), "Self-encounters must be rejected.")
+	_expect(world.record_social_encounter(["mina", "yui"], 3.0).is_empty(), "Encounters outside the allowed radius must be rejected.")
+	_expect(world.record_social_encounter(["mina", "yui"], -1.0).is_empty(), "Negative distances must be rejected.")
+	_expect(world.record_social_encounter(["mina", "yui"], INF).is_empty(), "Non-finite distances must be rejected.")
+	_expect(world.event_log.size() == 0, "Rejected encounter proposals must not mutate the event log.")
