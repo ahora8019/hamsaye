@@ -42,3 +42,13 @@
 - Important delivery constraint: a PWA must be served from HTTPS to install/use its service worker. A ZIP opened as a local file:// page on iOS is not an equivalent offline installation. Hosting has not been configured or deployed. Cloudflare connection exposes two accounts, so choose the intended account before creating a Pages project or publishing a public URL.
 - Compatibility caution: Godot documents WebAssembly + WebGL 2.0 requirements and notes Safari-specific WebGL 2 issues; the Web export is slower than native iOS. This build is a test preview, not a performance-certified iPhone release. Verify on the user's actual iPhone before calling it supported.
 - Next: confirm the export workflow artifact; then ask which Cloudflare account (Not play or Project) may host the preview, and obtain explicit approval before making a public URL reachable. After HTTPS hosting, user opens it once, adds it to Home Screen, waits for service-worker caching, then tests offline.
+
+
+## Temporary public Cloudflare Pages project — 2026-12-13
+
+- User selected the Cloudflare account named Project and explicitly approved a public URL for temporary testing, with the intention to delete it afterward.
+- Cloudflare account selected: profile `Project`; account ID `e47b60737a4663198bc9440fcf908134`.
+- Created Pages project `hamsaye-iphone-test`, subdomain `hamsaye-iphone-test.pages.dev`, production branch `development`. The project currently has no deployment; the URL is not yet serving the game.
+- Updated `.github/workflows/web-preview.yml` to deploy `build/web` using Wrangler when the repository Actions secret `CLOUDFLARE_API_TOKEN` exists. The workflow run triggered by commit `2e786271dc84e444796838048d0c7263cc0bbed3` failed; the cause has not yet been diagnosed. Do not claim a live public game link until a successful deployment is verified.
+- Next blocker: create a Cloudflare API token scoped to this account with Cloudflare Pages edit permission, add it to GitHub repository `ahora8019/hamsaye` → Settings → Secrets and variables → Actions as `CLOUDFLARE_API_TOKEN`, then rerun the web-preview workflow. This requires the user to create/copy the token; never request that they paste the secret into chat.
+- Temporary test deployment is public. Once user confirms testing is finished, delete the Pages project `hamsaye-iphone-test` and verify deletion. Do not delete the whole Cloudflare account or any unrelated Pages project.
