@@ -139,3 +139,45 @@ func _test_processes_intermediate_schedule_transitions() -> void:
 		_expect(events[2]["activity_id"] == "club", "Third transition should enter club.")
 		_expect(events[3]["minute_of_day"] == 540, "Fourth transition should occur when club ends.")
 		_expect(events[3]["activity_id"] == "idle", "Fourth transition should return to idle.")
+
+
+
+func _test_memory_requires_explicit_event_observation() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "npc_a", "schedule": [
+			{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 540}
+		]},
+		{"npc_id": "npc_b", "schedule": []}
+	], 1, 479)
+	var events: Array = world.advance_minutes(1)
+	_expect(events.size() == 1, "World should create a real activity event.")
+	var event_id: String = events[0]["event_id"]
+	_expect(world.observe_event_for_npc("npc_a", event_id, "witnessed", 0.95), "An NPC should be able to record an event it witnessed.")
+	var snapshot: Dictionary = world.snapshot()
+	_expect(snapshot["npcs"][0]["memories"].size() == 1, "Observing NPC should receive one personal memory.")
+	_expect(snapshot["npcs"][1]["memories"].is_empty(), "Other NPC must not learn the event automatically.")
+	_expect(snapshot["npcs"][0]["memories"][0]["source"] == "witnessed", "Personal memory should retain its provenance.")
+
+
+func _test_same_event_can_be_remembered_differently() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "npc_a", "schedule": [
+			{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 540}
+		]},
+		{"npc_id": "npc_b", "schedule": []}
+	], 1, 479)
+	var events: Array = world.advance_minutes(1)
+	var event_id: String = events[0]["event_id"]
+	_expect(world.observe_event_for_npc("npc_a", event_id, "witnessed", 0.95), "Witness should remember the event.")
+	_expect(world.observe_event_for_npc("npc_b", event_id, "told", 0.55), "Listener should remember what they were told.")
+	var snapshot: Dictionary = world.snapshot()
+	var memory_a: Dictionary = snapshot["npcs"][0]["memories"][0]
+	var memory_b: Dictionary = snapshot["npcs"][1]["memories"][0]
+	_expect(memory_a["source"] == "witnessed" and memory_b["source"] == "told", "The same event should retain different personal perspectives.")
+	_expect(memory_a["confidence"] != memory_b["confidence"], "Confidence should belong to each NPC's memory, not the world event.")
+
+
+func _test_rejects_unknown_memory_targets_and_events() -> void:
+	var world = SimulationWorld.new([{"npc_id": "npc_a", "schedule": []}])
+	_expect(not world.observe_event_for_npc("missing_npc", "missing_event", "told"), "Unknown NPC should not receive memories.")
+	_expect(not world.observe_event_for_npc("npc_a", "missing_event", "told"), "Unknown world event should not be remembered.")
