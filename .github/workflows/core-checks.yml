@@ -1,4 +1,4 @@
-name: Core checks
+name: Godot checks
 
 on:
   push:
@@ -10,14 +10,16 @@ permissions:
   contents: read
 
 jobs:
-  unit-tests:
+  godot-validation:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Install Godot 4
+        uses: chickensoft-games/setup-godot@v2
         with:
-          node-version: 22
-      - run: npm install -g npm@latest
-      - run: npm install --no-audit --no-fund
-      - run: npm run test
-      - run: npm run build
+          version: 4.4.1
+          use-dotnet: false
+      - name: Import and validate project
+        run: godot --headless --editor --path . --quit
+      - name: Run scene smoke test
+        run: godot --headless --path . --script res://tests/godot/smoke_test.gd
