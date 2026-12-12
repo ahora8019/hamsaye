@@ -22,7 +22,7 @@ The stable `main` branch must not be changed as part of this migration. All work
 - [x] Add camera-relative keyboard movement and a third-person camera rig.
 - [x] Add a headless scene smoke test.
 - [x] Add a Godot CI validation workflow.
-- [ ] Confirm the workflow passes on GitHub Actions.
+- [x] Confirm the workflow passes on GitHub Actions.
 - [ ] Run the project in the Godot editor and verify the scene visually.
 
 The checked boxes describe files authored in the repository, not successful runtime verification. The final two checks require an actual Godot run.
