@@ -13,6 +13,7 @@ var actors: Dictionary = {}
 var _minute_accumulator: float = 0.0
 var _social_agent = SocialAgent.new()
 var _last_encounter_minute_by_pair: Dictionary = {}
+var _last_interaction_minute_by_key: Dictionary = {}
 const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
 
 
@@ -112,3 +113,31 @@ func evaluate_social_proximity() -> Array:
 			created_events.append(event)
 
 	return created_events
+
+
+func request_social_interaction(initiator_id: String, target_id: String, intent: String) -> Dictionary:
+	if simulation_world == null or not actors.has(initiator_id) or not actors.has(target_id):
+		return {}
+	if initiator_id == target_id:
+		return {}
+
+	var initiator_body := actors[initiator_id].get_node_or_null("Body") as Node3D
+	var target_body := actors[target_id].get_node_or_null("Body") as Node3D
+	if initiator_body == null or target_body == null:
+		return {}
+	var offset := Vector2(initiator_body.global_position.x - target_body.global_position.x, initiator_body.global_position.z - target_body.global_position.z)
+	var distance_m := offset.length()
+	if not is_finite(distance_m) or distance_m > SocialAgent.PROXIMITY_RADIUS_METERS:
+		return {}
+
+	var cooldown_key := "%s|%s|%s" % [initiator_id, target_id, intent]
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	var last_minute := int(_last_interaction_minute_by_key.get(cooldown_key, -1000000))
+	if absolute_minute - last_minute < 5:
+		return {}
+
+	var event: Dictionary = simulation_world.attempt_social_interaction(initiator_id, target_id, intent, distance_m)
+	if not event.is_empty():
+		_last_interaction_minute_by_key[cooldown_key] = absolute_minute
+	return event
