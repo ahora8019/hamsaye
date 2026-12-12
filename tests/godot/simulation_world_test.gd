@@ -11,6 +11,7 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	_test_initializes_npcs_at_world_time()
+	_test_does_not_repeat_unchanged_activity()
 	_test_advances_clock_and_agents_together()
 	_test_emits_transitions_in_stable_npc_order()
 	_test_adds_day_to_transition_events()
@@ -107,3 +108,13 @@ func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+
+func _test_does_not_repeat_unchanged_activity() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "npc_a", "schedule": [
+			{"activity_id": "study", "location_id": "library", "start_minute": 400, "end_minute": 500}
+		]}
+	], 1, 420)
+	var events: Array = world.advance_minutes(1)
+	_expect(events.is_empty(), "World should not repeat an activity event while an NPC remains in the same activity.")
