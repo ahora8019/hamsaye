@@ -3,7 +3,7 @@
 **Status:** Architecture with partial runtime implementation  
 **Target branch:** `development`  
 **Related documents:** `NPC_SOCIAL_ARCHITECTURE.md`, `NPC_DATA_CONTRACTS.md`  
-**Implementation status:** Partial deterministic runtime exists in GDScript. NPC social interactions, world-event persistence, personal memory projection, navigation, and save/restore are not implemented yet.
+**Implementation status:** Partial deterministic runtime exists in GDScript, including a world-event log and explicitly assigned per-NPC memories. NPC social interactions, automatic perception, navigation, replay, and save/restore are not implemented yet.
 
 This document defines the engine-independent simulation layer that allows NPCs to continue living, making plans, interacting, and remembering events without requiring a paid AI service or continuous model calls.
 
@@ -41,12 +41,14 @@ The following engine-independent runtime pieces are implemented on `development`
 | `HamsayeSimulationWorld` | Owns the clock and NPC agents; initializes starting activities; advances minute-by-minute; emits transitions in chronological order and stable NPC-ID order; returns deterministic snapshots | Godot headless tests + CI |
 
 Important limits:
-- The world coordinator currently runs a small deterministic schedule simulation; it does not yet model travel, interruptions, social encounters, needs, or memory.
-- Events returned by the coordinator are transition notifications, not yet a persistent authoritative world-event log.
+- Memory is recorded only when a system explicitly calls `observe_event_for_npc`; automatic sight/hearing/range checks and information propagation are not implemented.
+- Provenance labels and confidence are caller-supplied for now; the simulation does not yet verify whether an NPC truly witnessed or heard an event.
+- The world coordinator does not yet model travel, interruptions, social encounters, needs, or autonomous conversations.
+- The event log is currently in-memory only; disk persistence, replay, retention, and save/restore are not implemented.
 - NPCs are not yet connected to Godot navigation, character scenes, or animations.
 - The runtime does not require a network connection or paid AI provider.
 
-The three-NPC school-day acceptance scenario in section 12 remains future work.
+The three-NPC school-day acceptance scenario in section 13 remains future work.
 
 ## 3. Core architecture
 
