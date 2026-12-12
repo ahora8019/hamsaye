@@ -38,7 +38,12 @@ The checked boxes describe files authored in the repository, not successful runt
 
 ## Phase 3 — Simulation integration
 
-- Implement the deterministic Simulation Core as engine-independent logic where practical.
+- [x] Implement the first deterministic clock, schedule agent, and world coordinator as engine-independent GDScript.
+- [x] Add headless tests for clock behaviour, schedule resolution, stable event ordering, and multi-minute schedule transitions.
+- [ ] Add an authoritative world-event log and validated event commits.
+- [ ] Implement observation filtering and individual NPC memory projection.
+- [ ] Implement deterministic replay and save/restore equivalence.
+- Implement the remaining deterministic Simulation Core as engine-independent logic where practical.
 - Add a Godot adapter that translates world state into scene movement and animation.
 - Keep world time, event ordering, memory provenance, and save data authoritative in the simulation layer.
 - Test deterministic replay and save/restore independently from rendering.
