@@ -45,6 +45,10 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/simulation_world_test.gd
       - name: Run NPC social interaction agent tests
         run: godot --headless --path . --script res://tests/godot/npc_social_interaction_agent_test.gd
+      - name: Run NPC social decision agent tests
+        run: godot --headless --path . --script res://tests/godot/npc_social_decision_agent_test.gd
+      - name: Run NPC schedule social availability tests
+        run: godot --headless --path . --script res://tests/godot/npc_schedule_social_availability_test.gd
       - name: Run NPC social runtime integration tests
         run: godot --headless --path . --script res://tests/godot/npc_social_runtime_integration_test.gd
       - name: Run world event log tests
