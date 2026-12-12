@@ -52,3 +52,14 @@
 - Updated `.github/workflows/web-preview.yml` to deploy `build/web` using Wrangler when the repository Actions secret `CLOUDFLARE_API_TOKEN` exists. The workflow run triggered by commit `2e786271dc84e444796838048d0c7263cc0bbed3` failed; the cause has not yet been diagnosed. Do not claim a live public game link until a successful deployment is verified.
 - Next blocker: create a Cloudflare API token scoped to this account with Cloudflare Pages edit permission, add it to GitHub repository `ahora8019/hamsaye` → Settings → Secrets and variables → Actions as `CLOUDFLARE_API_TOKEN`, then rerun the web-preview workflow. This requires the user to create/copy the token; never request that they paste the secret into chat.
 - Temporary test deployment is public. Once user confirms testing is finished, delete the Pages project `hamsaye-iphone-test` and verify deletion. Do not delete the whole Cloudflare account or any unrelated Pages project.
+
+
+## Shared NPC simulation runtime — 2026-12-13
+
+- Added `scripts/world/npc_simulation_runtime.gd` as the single scene-level owner of the `SimulationWorld`, deterministic simulation clock, and automatic schedule advancement.
+- Refactored `scripts/world/npc_actor.gd`: actors no longer construct or advance private `SimulationWorld` instances. Each actor registers by stable `npc_id`, receives its initial snapshot, and applies central runtime snapshots to the location adapter and movement controller.
+- Updated `scripts/world/first_slice_builder.gd` to configure one shared runtime with two NPC definitions and spawn Mina and Yui as separate scene actors. Mina transitions school → cafe at 07:01; Yui stays home until 07:02, then transitions to the park.
+- Added `tests/godot/shared_npc_simulation_runtime_test.gd` covering one shared world, two registered actors, independent schedules, central transition events, and physical movement for both actors. Updated the existing NPC actor integration test to advance the shared runtime.
+- Added the shared-runtime test to `.github/workflows/core-checks.yml`.
+- GitHub Actions run [49024810363](https://github.com/ahora8019/hamsaye/actions/runs/49024810363): import/validation and all 14 Godot test steps completed successfully, including NPC actor integration and shared NPC runtime integration. No local Godot editor or iPhone visual/device test was performed.
+- **Next engineering step:** introduce a small deterministic social interaction/event layer between nearby NPCs (proximity eligibility + interaction proposals + authoritative event validation), without adding cloud AI or hidden relationship scores yet. First add tests for proximity eligibility and event validity, then connect it to the shared runtime.
