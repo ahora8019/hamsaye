@@ -73,6 +73,11 @@ func _run_tests() -> void:
 		_expect(autonomous_events[0].get("payload", {}).get("initiator_id") == "yui", "Autonomous intent must preserve the profile-selected initiator.")
 		_expect(autonomous_events[0].get("event_type") == "npc.social.interaction.accepted", "Autonomous proposals must pass through authoritative interaction validation.")
 
+		var dialogue_context: Dictionary = runtime.build_dialogue_context("yui", "mina", "brief_question")
+		_expect(dialogue_context.get("topic_id") == "shared_conversation", "Dialogue context should derive its topic from the latest relevant event memory.")
+		_expect(dialogue_context.get("evidence_event_id") == autonomous_events[0].get("event_id"), "Dialogue context should expose the exact event supporting its topic.")
+		_expect(dialogue_context.get("shared_knowledge") == true, "The runtime should mark knowledge shared only when both NPCs remember the event.")
+
 	mina_body.global_position = Vector3.ZERO
 	yui_body.global_position = Vector3(8.0, 0.9, 0.0)
 	_expect(runtime.evaluate_social_proximity().is_empty(), "NPCs outside the proximity radius must not create encounters.")
