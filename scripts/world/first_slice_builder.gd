@@ -1,0 +1,135 @@
+extends Node3D
+## Deterministic, lightweight first-slice greybox for layout C.
+## All dimensions are provisional Godot world units (metres).
+
+const GROUND_Y := 0.04
+const PATH_COLOR := Color(0.58, 0.56, 0.49)
+const GREEN_COLOR := Color(0.30, 0.43, 0.31)
+const BUILDING_COLOR := Color(0.68, 0.65, 0.59)
+const SHOP_COLOR := Color(0.72, 0.57, 0.43)
+const WATER_COLOR := Color(0.25, 0.48, 0.58, 0.72)
+
+
+func _ready() -> void:
+	_build_school()
+	_build_residential_block()
+	_build_shopping_street()
+	_build_green_wedge()
+	_build_pedestrian_loop()
+	_build_waterway_reserve()
+	_build_outer_hills()
+
+
+func _build_school() -> void:
+	var school := Node3D.new()
+	school.name = "School"
+	add_child(school)
+	_add_solid_box(school, "MainBuilding", Vector3(16, 6, 9), Vector3(0, 3, -17), BUILDING_COLOR)
+	_add_visual_box(school, "FrontCourtyard", Vector3(22, 0.08, 7), Vector3(0, GROUND_Y, -8), GREEN_COLOR)
+
+
+func _build_residential_block() -> void:
+	var district := Node3D.new()
+	district.name = "ResidentialBlock"
+	add_child(district)
+	var homes := [
+		Vector3(-27, 2, -15),
+		Vector3(-19, 2, -15),
+		Vector3(-27, 2, -5),
+		Vector3(-19, 2, -5)
+	]
+	for index in range(homes.size()):
+		_add_solid_box(district, "Home_%02d" % index, Vector3(6, 4, 6), homes[index], BUILDING_COLOR)
+
+
+func _build_shopping_street() -> void:
+	var district := Node3D.new()
+	district.name = "ShoppingCafeStreet"
+	add_child(district)
+	_add_solid_box(district, "Cafe", Vector3(7, 4, 7), Vector3(17, 2, 8), SHOP_COLOR)
+	_add_solid_box(district, "Bookshop", Vector3(7, 4, 7), Vector3(26, 2, 8), BUILDING_COLOR)
+	_add_visual_box(district, "PedestrianPromenade", Vector3(20, 0.08, 5), Vector3(21.5, GROUND_Y, 14), PATH_COLOR)
+
+
+func _build_green_wedge() -> void:
+	var green := Node3D.new()
+	green.name = "GreenWedge"
+	add_child(green)
+	_add_visual_box(green, "ParkGround", Vector3(19, 0.08, 17), Vector3(23, GROUND_Y, -25), GREEN_COLOR)
+	_add_visual_box(green, "MeadowPath", Vector3(2.2, 0.06, 14), Vector3(18, 0.10, -25), PATH_COLOR)
+
+
+func _build_pedestrian_loop() -> void:
+	var loop := Node3D.new()
+	loop.name = "PedestrianLoop"
+	add_child(loop)
+	_add_visual_box(loop, "WestPath", Vector3(2.4, 0.06, 23), Vector3(-12, 0.09, -2), PATH_COLOR)
+	_add_visual_box(loop, "NorthPath", Vector3(27, 0.06, 2.4), Vector3(1.5, 0.09, -10), PATH_COLOR)
+	_add_visual_box(loop, "EastPath", Vector3(2.4, 0.06, 26), Vector3(15, 0.09, 1), PATH_COLOR)
+	_add_visual_box(loop, "SouthPath", Vector3(29, 0.06, 2.4), Vector3(1.5, 0.09, 14), PATH_COLOR)
+	_add_visual_box(loop, "GreenConnection", Vector3(2.4, 0.06, 12), Vector3(18, 0.09, -15), PATH_COLOR)
+
+
+func _build_waterway_reserve() -> void:
+	var reserve := Node3D.new()
+	reserve.name = "WaterwayReserve"
+	add_child(reserve)
+	_add_visual_box(reserve, "ReservedCorridor", Vector3(72, 0.04, 5), Vector3(0, 0.025, 34), WATER_COLOR)
+
+
+func _build_outer_hills() -> void:
+	var hills := Node3D.new()
+	hills.name = "OuterGreenHills"
+	add_child(hills)
+	_add_hill(hills, "WestHill", Vector3(-34, 2.5, -31), Vector3(11, 5, 10))
+	_add_hill(hills, "NorthHill", Vector3(5, 3.0, -37), Vector3(15, 6, 8))
+	_add_hill(hills, "EastHill", Vector3(34, 2.5, -28), Vector3(10, 5, 12))
+
+
+func _add_solid_box(parent: Node3D, node_name: String, size: Vector3, position: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = position
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collision.shape = shape
+	body.add_child(collision)
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.material_override = _material(color)
+	body.add_child(visual)
+	parent.add_child(body)
+
+
+func _add_visual_box(parent: Node3D, node_name: String, size: Vector3, position: Vector3, color: Color) -> void:
+	var visual := MeshInstance3D.new()
+	visual.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.position = position
+	visual.material_override = _material(color)
+	parent.add_child(visual)
+
+
+func _add_hill(parent: Node3D, node_name: String, position: Vector3, scale: Vector3) -> void:
+	var hill := MeshInstance3D.new()
+	hill.name = node_name
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	hill.mesh = mesh
+	hill.position = position
+	hill.scale = scale
+	hill.material_override = _material(GREEN_COLOR.darkened(0.12))
+	parent.add_child(hill)
+
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.92
+	return material

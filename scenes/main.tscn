@@ -1,6 +1,7 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://scripts/world/first_slice_builder.gd" id="2_slice"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -15,12 +16,6 @@ size = Vector3(80, 1, 80)
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(80, 1, 80)
-
-[sub_resource type="BoxShape3D" id="BoxShape_school"]
-size = Vector3(16, 6, 9)
-
-[sub_resource type="BoxMesh" id="BoxMesh_school"]
-size = Vector3(16, 6, 9)
 
 [node name="HamsayeWorld" type="Node3D"]
 
@@ -41,14 +36,8 @@ shape = SubResource("BoxShape_ground")
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
 mesh = SubResource("BoxMesh_ground")
 
-[node name="SchoolBlockout" type="StaticBody3D" parent="."]
-position = Vector3(0, 3, -17)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SchoolBlockout"]
-shape = SubResource("BoxShape_school")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="SchoolBlockout"]
-mesh = SubResource("BoxMesh_school")
+[node name="FirstSlice" type="Node3D" parent="."]
+script = ExtResource("2_slice")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector3(0, 0, 8)
