@@ -5,11 +5,14 @@ const SimulationClock = preload("res://scripts/simulation/simulation_clock.gd")
 const ScheduleAgent = preload("res://scripts/simulation/npc_schedule_agent.gd")
 const WorldEventLog = preload("res://scripts/simulation/world_event_log.gd")
 const MemoryAgent = preload("res://scripts/simulation/npc_memory_agent.gd")
+const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_agent.gd")
 
 var clock
 var npc_agents: Dictionary = {}
 var event_log = WorldEventLog.new()
 var memory_agents: Dictionary = {}
+var social_profiles: Dictionary = {}
+var social_agent = SocialAgent.new()
 
 
 func _init(
@@ -37,6 +40,8 @@ func _init(
 		agent.update_for_minute(clock.minute_of_day)
 		npc_agents[npc_id] = agent
 		memory_agents[npc_id] = MemoryAgent.new(npc_id)
+		var profile_value = definition.get("social_profile", {})
+		social_profiles[npc_id] = profile_value.duplicate(true) if profile_value is Dictionary else {}
 
 
 func advance_minutes(delta_minutes: int) -> Array:
@@ -132,5 +137,43 @@ func record_social_encounter(participant_ids: Array, distance_m: float) -> Dicti
 
 	var stored_event: Dictionary = event_log.get_event(event_id)
 	for npc_id in ordered_ids:
+		memory_agents[npc_id].observe_event(stored_event, "witnessed", 1.0)
+	return stored_event
+
+
+func attempt_social_interaction(initiator_id: String, target_id: String, intent: String, distance_m: float) -> Dictionary:
+	if not npc_agents.has(initiator_id) or not npc_agents.has(target_id):
+		return {}
+	var initiator_state: Dictionary = npc_agents[initiator_id].snapshot()
+	var target_state: Dictionary = npc_agents[target_id].snapshot()
+	var decision: Dictionary = social_agent.evaluate_interaction(
+		initiator_id,
+		initiator_state,
+		target_id,
+		target_state,
+		intent,
+		distance_m,
+		social_profiles.get(initiator_id, {}),
+		social_profiles.get(target_id, {})
+	)
+	if decision.is_empty() or decision.get("status") == "blocked":
+		return decision
+
+	var day := int(clock.day)
+	var minute := int(clock.minute_of_day)
+	var status := str(decision.get("status", ""))
+	var event_id := "d%d_m%d_social_%s_%s_%s_%s" % [day, minute, intent, initiator_id, target_id, status]
+	var event := {
+		"event_id": event_id,
+		"event_type": "npc.social.interaction.%s" % status,
+		"day": day,
+		"minute_of_day": minute,
+		"payload": decision.duplicate(true),
+	}
+	if not event_log.append_event(event):
+		return {}
+
+	var stored_event: Dictionary = event_log.get_event(event_id)
+	for npc_id in [initiator_id, target_id]:
 		memory_agents[npc_id].observe_event(stored_event, "witnessed", 1.0)
 	return stored_event
