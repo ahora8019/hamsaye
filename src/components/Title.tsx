@@ -1,26 +1,26 @@
 import { useGame, game } from '../game/store';
 
 export function Title() {
-  const hasSave = useGame((s) => !!s.playerName && s.screen === 'title');
+  const hasSave = useGame((state) => Boolean(state.playerName));
 
   return (
     <div className="title-screen">
-      <div className="title-bg" />
+      <div className="title-atmosphere" />
       <div className="title-content">
-        <p className="title-jp">隣の子</p>
+        <p className="title-kicker">A LITTLE WORLD NEXT DOOR</p>
         <h1 className="title-main">همسایه</h1>
-        <p className="title-sub">یه داستان دبیرستانی</p>
-
+        <p className="title-sub">یک محله‌ی کوچک، پر از اتفاق‌های پیش‌بینی‌نشده</p>
         <div className="title-actions">
           <button className="btn primary" onClick={() => game.setNameScreen()}>
-            بازی جدید
+            شروع تازه
           </button>
           {hasSave && (
             <button className="btn" onClick={() => game.continue()}>
-              ادامه
+              ادامه‌ی بازی
             </button>
           )}
         </div>
+        <span className="title-footnote">نسخه‌ی آزمایشی · در حال توسعه</span>
       </div>
     </div>
   );

@@ -5,33 +5,29 @@ export function NameInput() {
   const [name, setName] = useState('');
 
   function start() {
-    game.newGame(name.trim() || 'یوتو');
+    game.newGame(name);
   }
 
   return (
     <div className="title-screen">
-      <div className="title-bg" />
-      <div className="title-content">
-        <h2 className="title-main" style={{ fontSize: '1.6rem' }}>
-          اسمت چیه؟
-        </h2>
+      <div className="title-atmosphere" />
+      <div className="title-content name-content">
+        <p className="title-kicker">BEFORE WE BEGIN</p>
+        <h2 className="title-main name-title">اسمت چیه؟</h2>
+        <p className="title-sub">برای شروع گشت‌وگذار، اسمت رو وارد کن.</p>
         <input
           className="name-input"
           value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="یوتو"
-          maxLength={12}
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => event.key === 'Enter' && start()}
+          placeholder="نام بازیکن"
+          maxLength={16}
           dir="rtl"
           autoFocus
-          onKeyDown={(e) => e.key === 'Enter' && start()}
         />
         <div className="title-actions">
-          <button className="btn primary" onClick={start}>
-            شروع
-          </button>
-          <button className="btn" onClick={() => game.goTitle()}>
-            برگشت
-          </button>
+          <button className="btn primary" onClick={start}>ورود به محله</button>
+          <button className="btn" onClick={() => game.goTitle()}>برگشت</button>
         </div>
       </div>
     </div>

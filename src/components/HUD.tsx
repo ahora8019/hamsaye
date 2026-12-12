@@ -1,28 +1,21 @@
 import { useGame, game } from '../game/store';
 
 export function HUD() {
-  const aff = useGame((s) => s.aff);
-  const dialogueId = useGame((s) => s.dialogueId);
-
-  if (dialogueId) return null;
-
-  const petals = Math.round(aff / 2);
+  const playerName = useGame((state) => state.playerName);
 
   return (
-    <div className="hud">
-      <div className="hud-top">
-        <button className="btn-icon" onClick={() => game.goTitle()} title="منو">
-          ☰
-        </button>
-        <div className="aff-meter" title={`علاقه: ${aff}`}>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <span key={i} className={i < petals ? 'petal on' : 'petal'}>
-              ❀
-            </span>
-          ))}
+    <header className="game-hud" dir="rtl">
+      <div className="hud-identity">
+        <span className="hud-mark">ハ</span>
+        <div>
+          <strong>همسایه</strong>
+          <small>{playerName || 'گشت‌وگذار آزاد'}</small>
         </div>
       </div>
-      <div className="hud-hint">روی نقاط بزن تا حرکت کنی یا حرف بزنی</div>
-    </div>
+      <button className="hud-menu-button" onClick={() => game.goTitle()} aria-label="بازگشت به منوی اصلی">
+        <span>☰</span>
+        <small>منو</small>
+      </button>
+    </header>
   );
 }
