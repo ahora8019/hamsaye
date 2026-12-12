@@ -97,6 +97,9 @@ func snapshot() -> Dictionary:
 
 
 func record_social_encounter(participant_ids: Array, distance_m: float) -> Dictionary:
+	## H-001: an encounter requires both participants' schedules to agree on one
+	## shared location. Physical presence at that location is verified by the
+	## simulation runtime before this authoritative commit is attempted.
 	if participant_ids.size() != 2 or not is_finite(distance_m):
 		return {}
 	if distance_m < 0.0 or distance_m > 2.5:
@@ -116,6 +119,8 @@ func record_social_encounter(participant_ids: Array, distance_m: float) -> Dicti
 	var first_location := str(first_state.get("location_id", ""))
 	var second_location := str(second_state.get("location_id", ""))
 	if first_location.is_empty() or second_location.is_empty():
+		return {}
+	if first_location != second_location:
 		return {}
 
 	var day := int(clock.day)
