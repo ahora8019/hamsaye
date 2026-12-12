@@ -18,26 +18,28 @@ func _run_tests() -> void:
 	root.add_child(world)
 	await process_frame
 	var slice := world.get_node_or_null("FirstSlice")
-	var actor := slice.get_node_or_null("Npc_Mina") if slice != null else null
+	var runtime = slice.get_node_or_null("NpcSimulationRuntime") if slice != null else null
+	var actor = slice.get_node_or_null("Npc_Mina") if slice != null else null
 	_expect(actor != null, "FirstSlice must instantiate the scheduled NPC actor.")
-	if actor == null:
+	_expect(runtime != null, "FirstSlice must provide the shared simulation runtime.")
+	if actor == null or runtime == null:
 		quit(1)
 		return
 
-	_expect(actor.has_method("advance_schedule_minutes"), "NPC actor must expose deterministic schedule advancement.")
-	var controller := actor.get_node_or_null("Body")
+	var controller := actor.get_node_or_null("Body") as CharacterBody3D
 	_expect(controller is CharacterBody3D, "NPC actor must contain a CharacterBody3D movement controller.")
 	if controller == null:
 		quit(1)
 		return
 
 	var start_position: Vector3 = controller.global_position
-	var transition: Dictionary = actor.advance_schedule_minutes(1)
-	_expect(transition.get("location_id") == "cafe", "The 07:01 schedule transition must resolve the cafe destination.")
-	_expect(controller.get_desired_velocity().length() > 0.0, "A valid schedule transition must produce movement.")
+	var events: Array = runtime.advance_minutes(1)
+	_expect(runtime.get_npc_snapshot("mina").get("location_id") == "cafe", "The 07:01 schedule transition must resolve the cafe destination.")
+	_expect(_has_cafe_transition(events), "The shared runtime must publish Mina's cafe transition.")
+	_expect(controller.get_desired_velocity().length() > 0.0, "A valid shared schedule transition must produce movement.")
 	for _frame in range(30):
 		await physics_frame
-	_expect(controller.global_position.distance_to(start_position) > 0.05, "NPC CharacterBody3D must physically move in the world after its schedule changes.")
+	_expect(controller.global_position.distance_to(start_position) > 0.05, "NPC CharacterBody3D must physically move after the shared schedule changes.")
 
 	if failures > 0:
 		push_error("NPC actor integration tests failed: %d" % failures)
@@ -46,6 +48,13 @@ func _run_tests() -> void:
 
 	print("Hamsaye NPC actor integration tests passed.")
 	quit(0)
+
+
+func _has_cafe_transition(events: Array) -> bool:
+	for event in events:
+		if str(event.get("npc_id", "")) == "mina" and str(event.get("activity_id", "")) == "visit_cafe":
+			return true
+	return false
 
 
 func _expect(condition: bool, message: String) -> void:
