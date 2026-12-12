@@ -1,0 +1,73 @@
+extends SceneTree
+
+var failures: int = 0
+
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	var packed := load("res://scenes/main.tscn") as PackedScene
+	_expect(packed != null, "Main scene must load for social runtime integration.")
+	if packed == null:
+		quit(1)
+		return
+
+	var scene := packed.instantiate()
+	root.add_child(scene)
+	await process_frame
+	var slice := scene.get_node_or_null("FirstSlice")
+	var runtime = slice.get_node_or_null("NpcSimulationRuntime") if slice != null else null
+	var mina = slice.get_node_or_null("Npc_Mina") if slice != null else null
+	var yui = slice.get_node_or_null("Npc_Yui") if slice != null else null
+	_expect(runtime != null and mina != null and yui != null, "Both NPC actors and the shared runtime must exist.")
+	if runtime == null or mina == null or yui == null:
+		quit(1)
+		return
+
+	var mina_body := mina.get_node("Body") as CharacterBody3D
+	var yui_body := yui.get_node("Body") as CharacterBody3D
+	mina_body.global_position = Vector3(0.0, 0.9, 0.0)
+	yui_body.global_position = Vector3(1.0, 0.9, 0.0)
+
+	var encounter_events: Array = runtime.evaluate_social_proximity()
+	_expect(encounter_events.size() == 1, "Nearby NPCs with active schedules should produce one encounter event.")
+	if encounter_events.size() == 1:
+		var event: Dictionary = encounter_events[0]
+		_expect(event.get("event_type") == "npc.social.encounter", "Runtime should publish the validated social event.")
+		_expect(event.get("payload", {}).get("participant_ids", []) == ["mina", "yui"], "Event participants should be stable and deterministic.")
+		var mina_memories: Array = runtime.get_npc_snapshot("mina").get("memories", [])
+		var yui_memories: Array = runtime.get_npc_snapshot("yui").get("memories", [])
+		_expect(_has_memory(mina_memories, event.get("event_id", "")), "Mina should remember the encounter she participated in.")
+		_expect(_has_memory(yui_memories, event.get("event_id", "")), "Yui should remember the encounter she participated in.")
+
+	_expect(runtime.evaluate_social_proximity().is_empty(), "A pair must not create duplicate encounters during the cooldown.")
+	runtime.advance_minutes(29)
+	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter cooldown must remain active before 30 simulation minutes.")
+	runtime.advance_minutes(1)
+	_expect(runtime.evaluate_social_proximity().size() == 1, "A new encounter may be recorded after the cooldown expires.")
+
+	mina_body.global_position = Vector3.ZERO
+	yui_body.global_position = Vector3(8.0, 0.9, 0.0)
+	_expect(runtime.evaluate_social_proximity().is_empty(), "NPCs outside the proximity radius must not create encounters.")
+
+	if failures > 0:
+		push_error("NPC social runtime integration tests failed: %d" % failures)
+		quit(1)
+		return
+	print("Hamsaye NPC social runtime integration tests passed.")
+	quit(0)
+
+
+func _has_memory(memories: Array, event_id: String) -> bool:
+	for memory in memories:
+		if str(memory.get("event_id", "")) == event_id:
+			return true
+	return false
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
