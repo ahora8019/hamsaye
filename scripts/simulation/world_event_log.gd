@@ -31,3 +31,10 @@ func snapshot() -> Array:
 
 func size() -> int:
 	return _events.size()
+
+
+func get_event(event_id: String) -> Dictionary:
+	for event in _events:
+		if str(event.get("event_id", "")) == event_id:
+			return event.duplicate(true)
+	return {}
