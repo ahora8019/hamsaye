@@ -13,6 +13,7 @@ func _run_tests() -> void:
 	_test_initializes_npcs_at_world_time()
 	_test_does_not_repeat_unchanged_activity()
 	_test_advances_clock_and_agents_together()
+	_test_processes_intermediate_schedule_transitions()
 	_test_emits_transitions_in_stable_npc_order()
 	_test_adds_day_to_transition_events()
 	_test_rejects_invalid_deltas_without_mutation()
@@ -118,3 +119,23 @@ func _test_does_not_repeat_unchanged_activity() -> void:
 	], 1, 420)
 	var events: Array = world.advance_minutes(1)
 	_expect(events.is_empty(), "World should not repeat an activity event while an NPC remains in the same activity.")
+
+
+func _test_processes_intermediate_schedule_transitions() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "npc_a", "schedule": [
+			{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 500},
+			{"activity_id": "club", "location_id": "gym", "start_minute": 520, "end_minute": 540}
+		]}
+	], 1, 479)
+	var events: Array = world.advance_minutes(61)
+	_expect(events.size() == 4, "Large time advances should preserve every intermediate activity transition.")
+	if events.size() == 4:
+		_expect(events[0]["minute_of_day"] == 480, "First transition should occur at the class start.")
+		_expect(events[0]["activity_id"] == "class", "First transition should enter class.")
+		_expect(events[1]["minute_of_day"] == 500, "Second transition should occur when class ends.")
+		_expect(events[1]["activity_id"] == "idle", "Second transition should enter idle fallback.")
+		_expect(events[2]["minute_of_day"] == 520, "Third transition should occur at club start.")
+		_expect(events[2]["activity_id"] == "club", "Third transition should enter club.")
+		_expect(events[3]["minute_of_day"] == 540, "Fourth transition should occur when club ends.")
+		_expect(events[3]["activity_id"] == "idle", "Fourth transition should return to idle.")
