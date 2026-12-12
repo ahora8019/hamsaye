@@ -155,6 +155,9 @@ func _test_memory_requires_explicit_event_observation() -> void:
 	var events: Array = world.advance_minutes(1)
 	_expect(events.size() == 1, "World should create a real activity event.")
 	var event_id: String = events[0]["event_id"]
+	_expect(world.has_method("observe_event_for_npc"), "World should expose explicit per-NPC event observation.")
+	if not world.has_method("observe_event_for_npc"):
+		return
 	_expect(world.observe_event_for_npc("npc_a", event_id, "witnessed", 0.95), "An NPC should be able to record an event it witnessed.")
 	var snapshot: Dictionary = world.snapshot()
 	_expect(snapshot["npcs"][0]["memories"].size() == 1, "Observing NPC should receive one personal memory.")
@@ -171,6 +174,9 @@ func _test_same_event_can_be_remembered_differently() -> void:
 	], 1, 479)
 	var events: Array = world.advance_minutes(1)
 	var event_id: String = events[0]["event_id"]
+	_expect(world.has_method("observe_event_for_npc"), "World should expose explicit per-NPC event observation.")
+	if not world.has_method("observe_event_for_npc"):
+		return
 	_expect(world.observe_event_for_npc("npc_a", event_id, "witnessed", 0.95), "Witness should remember the event.")
 	_expect(world.observe_event_for_npc("npc_b", event_id, "told", 0.55), "Listener should remember what they were told.")
 	var snapshot: Dictionary = world.snapshot()
@@ -182,5 +188,7 @@ func _test_same_event_can_be_remembered_differently() -> void:
 
 func _test_rejects_unknown_memory_targets_and_events() -> void:
 	var world = SimulationWorld.new([{"npc_id": "npc_a", "schedule": []}])
-	_expect(not world.observe_event_for_npc("missing_npc", "missing_event", "told"), "Unknown NPC should not receive memories.")
-	_expect(not world.observe_event_for_npc("npc_a", "missing_event", "told"), "Unknown world event should not be remembered.")
+	_expect(world.has_method("observe_event_for_npc"), "World should expose explicit per-NPC event observation.")
+	if world.has_method("observe_event_for_npc"):
+		_expect(not world.observe_event_for_npc("missing_npc", "missing_event", "told"), "Unknown NPC should not receive memories.")
+		_expect(not world.observe_event_for_npc("npc_a", "missing_event", "told"), "Unknown world event should not be remembered.")
