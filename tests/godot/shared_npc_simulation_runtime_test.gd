@@ -18,9 +18,9 @@ func _run_tests() -> void:
 	root.add_child(world)
 	await process_frame
 	var slice := world.get_node_or_null("FirstSlice")
-	var runtime := slice.get_node_or_null("NpcSimulationRuntime") if slice != null else null
-	var mina := slice.get_node_or_null("Npc_Mina") if slice != null else null
-	var yui := slice.get_node_or_null("Npc_Yui") if slice != null else null
+	var runtime = slice.get_node_or_null("NpcSimulationRuntime") if slice != null else null
+	var mina = slice.get_node_or_null("Npc_Mina") if slice != null else null
+	var yui = slice.get_node_or_null("Npc_Yui") if slice != null else null
 
 	_expect(runtime != null, "FirstSlice must own one shared NPC simulation runtime.")
 	_expect(mina != null and yui != null, "FirstSlice must instantiate both scheduled NPC actors.")
@@ -30,7 +30,7 @@ func _run_tests() -> void:
 
 	_expect(mina.simulation_runtime == runtime, "Mina must consume the shared runtime.")
 	_expect(yui.simulation_runtime == runtime, "Yui must consume the same shared runtime.")
-	_expect(runtime.simulation_world.snapshot().npcs.size() == 2, "The shared SimulationWorld must own both NPCs.")
+	_expect(runtime.get("simulation_world").snapshot().get("npcs", []).size() == 2, "The shared SimulationWorld must own both NPCs.")
 
 	var mina_body := mina.get_node("Body") as CharacterBody3D
 	var yui_body := yui.get_node("Body") as CharacterBody3D
