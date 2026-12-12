@@ -47,7 +47,7 @@ func _run_tests() -> void:
 	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter cooldown must remain active before 30 simulation minutes.")
 	runtime.advance_minutes(1)
 	var post_cooldown_events: Array = runtime.evaluate_social_proximity()
-	print("SOCIAL DEBUG clock=", runtime.get("simulation_world").clock.snapshot(), "positions=", mina_body.global_position, " / ", yui_body.global_position, " locations=", runtime.get_npc_snapshot("mina").get("location_id"), " / ", runtime.get_npc_snapshot("yui").get("location_id"), " events=", post_cooldown_events.size(), " log=", runtime.get("simulation_world").event_log.size())
+	print("SOCIAL DEBUG clock=", runtime.get("simulation_world").clock.snapshot(), "positions=", mina_body.global_position, " / ", yui_body.global_position, " locations=", runtime.get_npc_snapshot("mina").get("location_id"), " / ", runtime.get_npc_snapshot("yui").get("location_id"), " events=", post_cooldown_events.size(), " log=", runtime.get("simulation_world").event_log.size(), " cooldown_map=", runtime.get("_last_encounter_minute_by_pair"), " manual=", runtime.get("simulation_world").record_social_encounter(["mina", "yui"], 1.0))
 	_expect(post_cooldown_events.size() == 1, "A new encounter may be recorded after the cooldown expires.")
 
 	mina_body.global_position = Vector3.ZERO
