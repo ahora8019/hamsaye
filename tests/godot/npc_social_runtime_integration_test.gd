@@ -49,6 +49,17 @@ func _run_tests() -> void:
 	_expect(_has_event_type(after_cooldown_events, "npc.social.encounter"), "A new encounter may be recorded after the cooldown expires.")
 	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter must not be duplicated within the same simulation minute.")
 
+	runtime.advance_minutes(270)
+	mina_body.global_position = Vector3(0.0, 0.9, 0.0)
+	yui_body.global_position = Vector3(1.0, 0.9, 0.0)
+	var accepted_interaction: Dictionary = runtime.request_social_interaction("mina", "yui", "greeting")
+	_expect(accepted_interaction.get("event_type") == "npc.social.interaction.accepted", "Runtime should route an eligible greeting through authoritative validation.")
+	_expect(runtime.request_social_interaction("mina", "yui", "greeting").is_empty(), "Repeated interaction requests must respect the interaction cooldown.")
+	runtime.get("simulation_world").social_profiles["yui"] = {"response_policy": "decline"}
+	runtime.advance_minutes(5)
+	var declined_interaction: Dictionary = runtime.request_social_interaction("mina", "yui", "greeting")
+	_expect(declined_interaction.get("event_type") == "npc.social.interaction.declined", "Runtime should preserve a target's refusal as a valid outcome.")
+
 	mina_body.global_position = Vector3.ZERO
 	yui_body.global_position = Vector3(8.0, 0.9, 0.0)
 	_expect(runtime.evaluate_social_proximity().is_empty(), "NPCs outside the proximity radius must not create encounters.")
