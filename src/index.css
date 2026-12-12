@@ -81,3 +81,5 @@ button { -webkit-tap-highlight-color: transparent; }
   .joystick-stick { width: 42px; height: 42px; }
   .interaction-card { bottom: 12px; }
 }
+
+.scene-loading { display: grid; width: 100%; height: 100%; min-height: 100dvh; place-items: center; background: linear-gradient(145deg, #dce8e4, #cbd9df); color: #64736f; font-size: 13px; }

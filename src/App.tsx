@@ -1,8 +1,13 @@
+import { lazy, Suspense } from 'react';
 import { useGame } from './game/store';
 import { Title } from './components/Title';
 import { NameInput } from './components/NameInput';
-import { Scene } from './components/Scene';
 import { HUD } from './components/HUD';
+
+const Scene = lazy(async () => {
+  const module = await import('./components/Scene');
+  return { default: module.Scene };
+});
 
 export default function App() {
   const screen = useGame((state) => state.screen);
@@ -12,7 +17,9 @@ export default function App() {
 
   return (
     <div className="game-shell" dir="rtl">
-      <Scene />
+      <Suspense fallback={<div className="scene-loading">در حال آماده‌سازی محله…</div>}>
+        <Scene />
+      </Suspense>
       <HUD />
     </div>
   );
