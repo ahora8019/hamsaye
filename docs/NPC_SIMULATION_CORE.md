@@ -74,7 +74,7 @@ Recommended logical modules:
 
 These are logical boundaries. They do not require one file or class per module.
 
-## 3. Simulation clock and time model
+## 4. Simulation clock and time model
 
 Use integer simulation units internally. A practical initial convention is:
 
@@ -100,7 +100,7 @@ A game may render at 30 or 60 FPS while the simulation advances at a lower fixed
 - Offline elapsed real time does not silently advance the world in the first milestone.
 - A later offline-advance feature must be explicit, bounded, and replayable.
 
-## 4. Deterministic tick pipeline
+## 5. Deterministic tick pipeline
 
 Each tick runs in a fixed order. Systems may enqueue events, but they must not mutate unrelated systems' state out of order.
 
@@ -119,7 +119,7 @@ Each tick runs in a fixed order. Systems may enqueue events, but they must not m
 
 A system must not depend on the order in which entities happen to be stored in a hash map. Sort candidates by stable IDs before resolving ties.
 
-## 5. Activities, schedules, and flexible planning
+## 6. Activities, schedules, and flexible planning
 
 A schedule is a set of preferred time windows and constraints, not a rigid script.
 
@@ -147,7 +147,7 @@ Examples include attending class, studying in the library, eating lunch, practis
 
 A planner may rank a small candidate set using explicit, inspectable rules. Tie-breaking must use the NPC's seeded random stream.
 
-## 6. NPC-to-NPC social simulation
+## 7. NPC-to-NPC social simulation
 
 An interaction opportunity is not the same as a guaranteed conversation.
 
@@ -176,7 +176,7 @@ The resolver emits proposed event data. The event validator checks participants,
 
 Do not represent the outcome as a single friendship or romance number. Store the concrete event and its context.
 
-## 7. World events, personal memory, and knowledge
+## 8. World events, personal memory, and knowledge
 
 Keep three concepts separate:
 
@@ -205,7 +205,7 @@ Memory records should support:
 
 The first milestone can use deterministic memory templates. Natural-language recollection can be added later as a presentation layer.
 
-## 8. Simulation levels and mobile performance
+## 9. Simulation levels and mobile performance
 
 Use simulation tiers so the world can feel active without running every expensive system for every NPC every frame.
 
@@ -245,7 +245,7 @@ These are engineering budgets to validate on target devices, not measured result
 
 No performance claim should be published until measured in a real build.
 
-## 9. Deterministic randomness and reproducibility
+## 10. Deterministic randomness and reproducibility
 
 Randomness must be explicit and seeded. Avoid global, untracked random calls.
 
@@ -264,7 +264,7 @@ A bug report should be reproducible from:
 - Simulation configuration version.
 - Simulation build/version identifier.
 
-## 10. Save, restore, and event history
+## 11. Save, restore, and event history
 
 Persist the minimum state required to resume deterministically:
 
@@ -282,7 +282,7 @@ Use versioned snapshots. A future migration must either transform old data expli
 
 For the first prototype, an in-memory snapshot plus JSON serialization is sufficient. A database is not required.
 
-## 11. Failure handling and invariants
+## 12. Failure handling and invariants
 
 The core must enforce these invariants:
 
@@ -299,7 +299,7 @@ The core must enforce these invariants:
 
 If a planner cannot find a valid activity, the NPC enters an explicit fallback activity such as waiting, walking to a safe public area, or returning to a routine—not an invalid state.
 
-## 12. Three-NPC school-day acceptance scenario
+## 13. Three-NPC school-day acceptance scenario
 
 Create three fictional NPCs with distinct routines, interests, boundaries, and starting knowledge. Run a complete school day without any LLM or paid service.
 
@@ -329,7 +329,7 @@ The milestone passes only when automated tests demonstrate:
 - Save/restore equivalence.
 - No dependence on network access or AI credentials.
 
-## 13. Recommended implementation sequence
+## 14. Recommended implementation sequence
 
 1. Define typed primitives for clock, NPC runtime state, activities, events, memories, and deterministic random streams.
 2. Implement the fixed tick coordinator with no graphics dependency.
@@ -342,7 +342,7 @@ The milestone passes only when automated tests demonstrate:
 9. Run the three-NPC school-day scenario and profile increasing NPC counts.
 10. Only after the deterministic core is reliable, connect it to the game engine and later add optional AI for nuanced dialogue or high-level proposals.
 
-## 14. Boundary with future AI dialogue
+## 15. Boundary with future AI dialogue
 
 The simulation core remains authoritative.
 
