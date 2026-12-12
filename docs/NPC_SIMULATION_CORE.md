@@ -1,9 +1,9 @@
 # Hamsaye — Deterministic NPC Simulation Core
 
-**Status:** Proposed implementation architecture  
+**Status:** Architecture with partial runtime implementation  
 **Target branch:** `development`  
 **Related documents:** `NPC_SOCIAL_ARCHITECTURE.md`, `NPC_DATA_CONTRACTS.md`  
-**Implementation status:** Design only. No runtime simulation is claimed to exist.
+**Implementation status:** Partial deterministic runtime exists in GDScript. NPC social interactions, world-event persistence, personal memory projection, navigation, and save/restore are not implemented yet.
 
 This document defines the engine-independent simulation layer that allows NPCs to continue living, making plans, interacting, and remembering events without requiring a paid AI service or continuous model calls.
 
@@ -30,7 +30,25 @@ This document defines the engine-independent simulation layer that allows NPCs t
 
 The first milestone is a small, deterministic simulation—not a claim that NPCs are already human-level intelligent.
 
-## 2. Core architecture
+## 2. Current implementation status
+
+The following engine-independent runtime pieces are implemented on `development`:
+
+| Runtime piece | Current behaviour | Verification |
+|---|---|---|
+| `HamsayeSimulationClock` | Integer day/minute clock; rejects non-positive advances | Godot headless tests |
+| `HamsayeNpcScheduleAgent` | Resolves half-open schedule windows, priority overlaps, idle fallback, and activity transitions | Godot headless tests |
+| `HamsayeSimulationWorld` | Owns the clock and NPC agents; initializes starting activities; advances minute-by-minute; emits transitions in chronological order and stable NPC-ID order; returns deterministic snapshots | Godot headless tests + CI |
+
+Important limits:
+- The world coordinator currently runs a small deterministic schedule simulation; it does not yet model travel, interruptions, social encounters, needs, or memory.
+- Events returned by the coordinator are transition notifications, not yet a persistent authoritative world-event log.
+- NPCs are not yet connected to Godot navigation, character scenes, or animations.
+- The runtime does not require a network connection or paid AI provider.
+
+The three-NPC school-day acceptance scenario in section 12 remains future work.
+
+## 3. Core architecture
 
 The simulation is a deterministic state transition system:
 
