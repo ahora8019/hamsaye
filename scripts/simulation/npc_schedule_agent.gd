@@ -7,6 +7,7 @@ var npc_id: String
 var schedule: Array[Dictionary]
 var current_activity_id: String = ""
 var current_location_id: String = ""
+var current_social_availability: String = "available"
 
 
 func _init(agent_id: String, schedule_blocks: Array = []) -> void:
@@ -21,13 +22,15 @@ func update_for_minute(minute_of_day: int) -> Dictionary:
 	var resolved := _resolve_activity(posmod(minute_of_day, 24 * 60))
 	var next_activity_id: String = str(resolved.get("activity_id", IDLE_ACTIVITY_ID))
 	var next_location_id: String = str(resolved.get("location_id", ""))
+	var next_social_availability: String = str(resolved.get("social_availability", "available"))
 
-	if next_activity_id == current_activity_id and next_location_id == current_location_id:
+	if next_activity_id == current_activity_id and next_location_id == current_location_id and next_social_availability == current_social_availability:
 		return {}
 
 	var previous_activity_id := current_activity_id
 	current_activity_id = next_activity_id
 	current_location_id = next_location_id
+	current_social_availability = next_social_availability
 
 	return {
 		"event_type": "npc.activity.changed",
@@ -44,6 +47,7 @@ func snapshot() -> Dictionary:
 		"npc_id": npc_id,
 		"activity_id": current_activity_id,
 		"location_id": current_location_id,
+		"social_availability": current_social_availability,
 	}
 
 
@@ -74,9 +78,16 @@ func _resolve_activity(minute_of_day: int) -> Dictionary:
 			selected_id = candidate_id
 
 	if selected.is_empty():
-		return {"activity_id": IDLE_ACTIVITY_ID, "location_id": ""}
+		return {"activity_id": IDLE_ACTIVITY_ID, "location_id": "", "social_availability": "available"}
 
 	return {
 		"activity_id": str(selected.get("activity_id", IDLE_ACTIVITY_ID)),
 		"location_id": str(selected.get("location_id", "")),
+		"social_availability": _validated_social_availability(str(selected.get("social_availability", "available"))),
 	}
+
+
+func _validated_social_availability(value: String) -> String:
+	if value in ["available", "busy", "unavailable"]:
+		return value
+	return "unavailable"
