@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/npc_actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://scripts/world/npc_movement_controller.gd" id="2_movement"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape_body"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="Material_body"]
+albedo_color = Color(0.78, 0.57, 0.72, 1)
+roughness = 0.9
+
+[node name="NpcActor" type="Node3D"]
+script = ExtResource("1_actor")
+
+[node name="Body" type="CharacterBody3D" parent="."]
+script = ExtResource("2_movement")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+shape = SubResource("CapsuleShape_body")
+
+[node name="Visual" type="MeshInstance3D" parent="Body"]
+mesh = SubResource("CapsuleMesh_body")
+material_override = SubResource("Material_body")
