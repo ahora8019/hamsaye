@@ -1,7 +1,5 @@
 extends SceneTree
 
-const RouteGraph = preload("res://scripts/world/location_route_graph.gd")
-
 var failures: int = 0
 
 
@@ -10,7 +8,21 @@ func _initialize() -> void:
 
 
 func _run_tests() -> void:
-	var graph = RouteGraph.new()
+	var packed := load("res://scenes/main.tscn") as PackedScene
+	_expect(packed != null, "Main scene must load before checking the route graph.")
+	if packed == null:
+		quit(1)
+		return
+
+	var world := packed.instantiate()
+	root.add_child(world)
+	var slice := world.get_node_or_null("FirstSlice")
+	var graph = slice.get_node_or_null("LocationRouteGraph") if slice != null else null
+	_expect(graph != null, "FirstSlice must expose its LocationRouteGraph service.")
+	if graph == null:
+		quit(1)
+		return
+
 	var required_locations := [
 		"school",
 		"residential",
@@ -34,6 +46,14 @@ func _run_tests() -> void:
 	_expect(
 		graph.find_route("school", "unknown").is_empty(),
 		"Unknown destinations must return an empty route."
+	)
+	_expect(
+		graph.get_location_position("cafe") is Vector3,
+		"Every known destination must expose a world-space anchor."
+	)
+	_expect(
+		graph.get_neighbors("unknown").is_empty(),
+		"Unknown locations must not expose route neighbors."
 	)
 
 	if failures > 0:
