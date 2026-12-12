@@ -87,7 +87,7 @@ func _test_rejects_invalid_conversation_context() -> void:
 	var agent = DialogueContextAgent.new()
 	_expect(agent.build_context("mina", _state(), "mina", _state(), "greeting", 515).is_empty(), "Self-conversation must be rejected.")
 	_expect(agent.build_context("mina", _state(), "yui", _state("walking", "park"), "greeting", 515).is_empty(), "Different scheduled locations must be rejected.")
-	_expect(agent.build_context("mina", _state(), "yui", _state(), "invite_to_talk", 515).is_empty(), "Unavailable conversation intent must be rejected.")
+	_expect(agent.build_context("mina", _state(), "yui", _state(), "unsupported_intent", 515).is_empty(), "Unavailable conversation intent must be rejected.")
 	var busy := _state()
 	busy["social_availability"] = "busy"
 	_expect(agent.build_context("mina", busy, "yui", _state(), "greeting", 515).is_empty(), "Busy participants must not receive a dialogue context.")
