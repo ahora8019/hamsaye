@@ -27,3 +27,5 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/simulation_clock_test.gd
       - name: Run NPC schedule agent tests
         run: godot --headless --path . --script res://tests/godot/npc_schedule_agent_test.gd
+      - name: Run simulation world tests
+        run: godot --headless --path . --script res://tests/godot/simulation_world_test.gd
