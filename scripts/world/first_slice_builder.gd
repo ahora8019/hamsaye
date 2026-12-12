@@ -162,6 +162,7 @@ func _build_npc_simulation_runtime() -> void:
 	runtime.call("configure", [
 		{
 			"npc_id": "mina",
+			"social_profile": {"initiative": 0.35, "temperament": "balanced"},
 			"schedule": [
 				{"activity_id": "morning_at_school", "location_id": "school", "start_minute": 420, "end_minute": 421},
 				{"activity_id": "visit_cafe", "location_id": "cafe", "start_minute": 421, "end_minute": 720},
@@ -171,6 +172,7 @@ func _build_npc_simulation_runtime() -> void:
 		},
 		{
 			"npc_id": "yui",
+			"social_profile": {"initiative": 0.25, "temperament": "reserved"},
 			"schedule": [
 				{"activity_id": "morning_at_home", "location_id": "residential", "start_minute": 420, "end_minute": 422},
 				{"activity_id": "morning_at_park", "location_id": "park", "start_minute": 422, "end_minute": 1080},
