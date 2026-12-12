@@ -4,10 +4,12 @@ class_name HamsayeSimulationWorld
 const SimulationClock = preload("res://scripts/simulation/simulation_clock.gd")
 const ScheduleAgent = preload("res://scripts/simulation/npc_schedule_agent.gd")
 const WorldEventLog = preload("res://scripts/simulation/world_event_log.gd")
+const MemoryAgent = preload("res://scripts/simulation/npc_memory_agent.gd")
 
 var clock
 var npc_agents: Dictionary = {}
 var event_log = WorldEventLog.new()
+var memory_agents: Dictionary = {}
 
 
 func _init(
@@ -34,6 +36,7 @@ func _init(
 		# Resolve the initial state silently; construction is not a world event.
 		agent.update_for_minute(clock.minute_of_day)
 		npc_agents[npc_id] = agent
+		memory_agents[npc_id] = MemoryAgent.new(npc_id)
 
 
 func advance_minutes(delta_minutes: int) -> Array:
@@ -60,13 +63,26 @@ func advance_minutes(delta_minutes: int) -> Array:
 	return events
 
 
+func observe_event_for_npc(npc_id: String, event_id: String, source: String, confidence: float = 1.0) -> bool:
+	if not memory_agents.has(npc_id):
+		return false
+
+	var event: Dictionary = event_log.get_event(event_id)
+	if event.is_empty():
+		return false
+
+	return memory_agents[npc_id].observe_event(event, source, confidence)
+
+
 func snapshot() -> Dictionary:
 	var npc_snapshots: Array = []
 	var ordered_npc_ids: Array = npc_agents.keys()
 	ordered_npc_ids.sort()
 
 	for npc_id in ordered_npc_ids:
-		npc_snapshots.append(npc_agents[npc_id].snapshot())
+		var npc_snapshot: Dictionary = npc_agents[npc_id].snapshot()
+		npc_snapshot["memories"] = memory_agents[npc_id].snapshot()
+		npc_snapshots.append(npc_snapshot)
 
 	return {
 		"clock": clock.snapshot(),
