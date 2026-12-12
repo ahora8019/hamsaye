@@ -3,6 +3,7 @@ class_name HamsayeNpcSimulationRuntime
 ## Owns the single authoritative simulation world for every NPC in this slice.
 
 const SimulationWorld = preload("res://scripts/simulation/simulation_world.gd")
+const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_agent.gd")
 
 @export var automatic_schedule: bool = true
 @export var real_seconds_per_simulation_minute: float = 1.0
@@ -10,6 +11,9 @@ const SimulationWorld = preload("res://scripts/simulation/simulation_world.gd")
 var simulation_world
 var actors: Dictionary = {}
 var _minute_accumulator: float = 0.0
+var _social_agent = SocialAgent.new()
+var _last_encounter_minute_by_pair: Dictionary = {}
+const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
 
 
 func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: int = 420) -> void:
@@ -47,6 +51,7 @@ func advance_minutes(delta_minutes: int) -> Array:
 		return []
 	var events: Array = simulation_world.advance_minutes(delta_minutes)
 	_dispatch_snapshot()
+	events.append_array(evaluate_social_proximity())
 	return events
 
 
@@ -68,3 +73,42 @@ func _dispatch_snapshot() -> void:
 		var npc_id := str(npc_state.get("npc_id", ""))
 		if actors.has(npc_id):
 			actors[npc_id].apply_npc_snapshot(npc_state)
+
+
+func evaluate_social_proximity() -> Array:
+	var created_events: Array = []
+	if simulation_world == null or actors.size() < 2:
+		return created_events
+
+	var npc_ids: Array = actors.keys()
+	npc_ids.sort()
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+
+	for first_index in range(npc_ids.size()):
+		for second_index in range(first_index + 1, npc_ids.size()):
+			var first_id := str(npc_ids[first_index])
+			var second_id := str(npc_ids[second_index])
+			var first_actor: Node = actors[first_id]
+			var second_actor: Node = actors[second_id]
+			var first_body := first_actor.get_node_or_null("Body") as Node3D
+			var second_body := second_actor.get_node_or_null("Body") as Node3D
+			if first_body == null or second_body == null:
+				continue
+
+			var proposal: Dictionary = _social_agent.propose_pair(first_id, first_body.global_position, second_id, second_body.global_position)
+			if proposal.is_empty():
+				continue
+
+			var pair_key := "%s|%s" % [first_id, second_id]
+			var last_minute := int(_last_encounter_minute_by_pair.get(pair_key, -1000000))
+			if absolute_minute - last_minute < SOCIAL_ENCOUNTER_COOLDOWN_MINUTES:
+				continue
+
+			var event: Dictionary = simulation_world.record_social_encounter(proposal.get("participant_ids", []), float(proposal.get("distance_m", -1.0)))
+			if event.is_empty():
+				continue
+			_last_encounter_minute_by_pair[pair_key] = absolute_minute
+			created_events.append(event)
+
+	return created_events
