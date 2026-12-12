@@ -10,6 +10,7 @@ const SHOP_COLOR := Color(0.72, 0.57, 0.43)
 const WATER_COLOR := Color(0.25, 0.48, 0.58, 0.72)
 const ROUTE_GRAPH_SCRIPT = preload("res://scripts/world/location_route_graph.gd")
 const NPC_LOCATION_ADAPTER_SCRIPT = preload("res://scripts/world/npc_location_adapter.gd")
+const NPC_SIMULATION_RUNTIME_SCRIPT = preload("res://scripts/world/npc_simulation_runtime.gd")
 const NPC_ACTOR_SCENE = preload("res://scenes/npc/npc_actor.tscn")
 
 
@@ -22,7 +23,8 @@ func _ready() -> void:
 	_build_waterway_reserve()
 	_build_outer_hills()
 	_build_route_graph()
-	_build_npc_actor()
+	_build_npc_simulation_runtime()
+	_build_npc_actors()
 
 
 func _build_route_graph() -> void:
@@ -153,8 +155,40 @@ func _material(color: Color) -> StandardMaterial3D:
 	return material
 
 
-func _build_npc_actor() -> void:
+func _build_npc_simulation_runtime() -> void:
+	var runtime := Node.new()
+	runtime.name = "NpcSimulationRuntime"
+	runtime.set_script(NPC_SIMULATION_RUNTIME_SCRIPT)
+	runtime.configure([
+		{
+			"npc_id": "mina",
+			"schedule": [
+				{"activity_id": "morning_at_school", "location_id": "school", "start_minute": 420, "end_minute": 421},
+				{"activity_id": "visit_cafe", "location_id": "cafe", "start_minute": 421, "end_minute": 720},
+				{"activity_id": "afternoon_at_park", "location_id": "park", "start_minute": 720, "end_minute": 1080},
+				{"activity_id": "evening_at_home", "location_id": "residential", "start_minute": 1080, "end_minute": 1440}
+			]
+		},
+		{
+			"npc_id": "yui",
+			"schedule": [
+				{"activity_id": "morning_at_home", "location_id": "residential", "start_minute": 420, "end_minute": 422},
+				{"activity_id": "morning_at_park", "location_id": "park", "start_minute": 422, "end_minute": 1080},
+				{"activity_id": "evening_at_home", "location_id": "residential", "start_minute": 1080, "end_minute": 1440}
+			]
+		}
+	], 1, 420)
+	add_child(runtime)
+
+
+func _build_npc_actors() -> void:
+	_add_npc_actor("mina", "Npc_Mina", "school")
+	_add_npc_actor("yui", "Npc_Yui", "residential")
+
+
+func _add_npc_actor(npc_id: String, actor_name: String, start_location_id: String) -> void:
 	var npc := NPC_ACTOR_SCENE.instantiate()
-	npc.name = "Npc_Mina"
-	npc.position = ROUTE_GRAPH_SCRIPT.LOCATION_POSITIONS["school"]
+	npc.name = actor_name
+	npc.npc_id = npc_id
+	npc.position = ROUTE_GRAPH_SCRIPT.LOCATION_POSITIONS[start_location_id]
 	add_child(npc)
