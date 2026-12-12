@@ -3,9 +3,11 @@ class_name HamsayeSimulationWorld
 
 const SimulationClock = preload("res://scripts/simulation/simulation_clock.gd")
 const ScheduleAgent = preload("res://scripts/simulation/npc_schedule_agent.gd")
+const WorldEventLog = preload("res://scripts/simulation/world_event_log.gd")
 
 var clock
 var npc_agents: Dictionary = {}
+var event_log = WorldEventLog.new()
 
 
 func _init(
@@ -51,7 +53,9 @@ func advance_minutes(delta_minutes: int) -> Array:
 				continue
 
 			event["day"] = clock.day
-			events.append(event)
+			event["event_id"] = "d%d_m%d_npc_%s_activity_%s" % [clock.day, clock.minute_of_day, npc_id, event["activity_id"]]
+			if event_log.append_event(event):
+				events.append(event)
 
 	return events
 
@@ -67,4 +71,5 @@ func snapshot() -> Dictionary:
 	return {
 		"clock": clock.snapshot(),
 		"npcs": npc_snapshots,
+		"events": event_log.snapshot(),
 	}
