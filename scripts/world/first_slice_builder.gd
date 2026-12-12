@@ -10,6 +10,7 @@ const SHOP_COLOR := Color(0.72, 0.57, 0.43)
 const WATER_COLOR := Color(0.25, 0.48, 0.58, 0.72)
 const ROUTE_GRAPH_SCRIPT = preload("res://scripts/world/location_route_graph.gd")
 const NPC_LOCATION_ADAPTER_SCRIPT = preload("res://scripts/world/npc_location_adapter.gd")
+const NPC_ACTOR_SCENE = preload("res://scenes/npc/npc_actor.tscn")
 
 
 func _ready() -> void:
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_build_waterway_reserve()
 	_build_outer_hills()
 	_build_route_graph()
+	_build_npc_actor()
 
 
 func _build_route_graph() -> void:
@@ -149,3 +151,10 @@ func _material(color: Color) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = 0.92
 	return material
+
+
+func _build_npc_actor() -> void:
+	var npc := NPC_ACTOR_SCENE.instantiate()
+	npc.name = "Npc_Mina"
+	npc.position = ROUTE_GRAPH_SCRIPT.LOCATION_POSITIONS["school"]
+	add_child(npc)
