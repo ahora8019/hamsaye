@@ -33,6 +33,8 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/npc_movement_controller_test.gd
       - name: Run NPC actor integration tests
         run: godot --headless --path . --script res://tests/godot/npc_actor_integration_test.gd
+      - name: Run shared NPC simulation runtime tests
+        run: godot --headless --path . --script res://tests/godot/shared_npc_simulation_runtime_test.gd
       - name: Run web export configuration tests
         run: godot --headless --path . --script res://tests/godot/web_export_configuration_test.gd
       - name: Run simulation clock tests
