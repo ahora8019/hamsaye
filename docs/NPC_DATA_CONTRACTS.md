@@ -1,9 +1,9 @@
 # Hamsaye — NPC Data Contracts
 
-**Status:** Proposed design contract  
+**Status:** Design contract with partial runtime implementation  
 **Target branch:** `development`  
 **Related architecture:** `docs/NPC_SOCIAL_ARCHITECTURE.md`  
-**Implementation status:** Specification only. These examples are conceptual TypeScript-like contracts, not production code.
+**Implementation status:** Most contracts remain specification-only. The GDScript world-event log and per-NPC memory agent implement an initial subset of sections 6–7; automatic perception, knowledge resolution, social state, and persistence remain future work.
 
 This document defines the information exchanged between NPC simulation systems. The goal is to make autonomy, memory, social behaviour, and emergent narrative testable without binding the game to a particular engine, database, or AI provider.
 
