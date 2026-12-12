@@ -23,6 +23,7 @@ func _run_tests() -> void:
 	_test_rejects_unknown_memory_targets_and_events()
 	_test_records_valid_social_encounters_for_both_participants()
 	_test_rejects_invalid_social_encounter_proposals()
+	_test_rejects_cross_location_encounters()
 	_test_records_accepted_and_declined_social_interactions()
 	_test_busy_npc_cannot_be_interrupted()
 
@@ -220,6 +221,16 @@ func _test_rejects_invalid_social_encounter_proposals() -> void:
 	_expect(world.record_social_encounter(["mina", "yui"], -1.0).is_empty(), "Negative distances must be rejected.")
 	_expect(world.record_social_encounter(["mina", "yui"], INF).is_empty(), "Non-finite distances must be rejected.")
 	_expect(world.event_log.size() == 0, "Rejected encounter proposals must not mutate the event log.")
+
+
+func _test_rejects_cross_location_encounters() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "mina", "schedule": [{"activity_id": "class", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
+		{"npc_id": "yui", "schedule": [{"activity_id": "study", "location_id": "park", "start_minute": 400, "end_minute": 600}]}
+	], 1, 420)
+	var event: Dictionary = world.record_social_encounter(["mina", "yui"], 1.0)
+	_expect(event.is_empty(), "Encounters must not be recorded across different scheduled locations.")
+	_expect(world.event_log.size() == 0, "Cross-location encounter proposals must not mutate the event log.")
 
 
 func _test_records_accepted_and_declined_social_interactions() -> void:

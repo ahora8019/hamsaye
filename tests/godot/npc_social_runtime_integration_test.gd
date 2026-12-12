@@ -1,5 +1,15 @@
 extends SceneTree
 
+## Social runtime integration on the real first-slice scene.
+## H-001 contract: encounters and interactions are only committed when both bodies
+## actually stand at their shared scheduled location, not merely near each other.
+
+const PARK_ANCHOR := Vector3(18.0, 0.9, -25.0)
+const AWAY_FROM_PARK_A := Vector3(0.0, 0.9, 0.0)
+const AWAY_FROM_PARK_B := Vector3(1.0, 0.9, 0.0)
+const SCHOOL_ANCHOR := Vector3(0.0, 0.9, -8.0)
+const BOOKSHOP_ANCHOR := Vector3(26.0, 0.9, 14.0)
+
 var failures: int = 0
 
 
@@ -26,47 +36,78 @@ func _run_tests() -> void:
 		quit(1)
 		return
 
+	runtime.automatic_schedule = false
 	var mina_body := mina.get_node("Body") as CharacterBody3D
 	var yui_body := yui.get_node("Body") as CharacterBody3D
-	mina_body.global_position = Vector3(0.0, 0.9, 0.0)
-	yui_body.global_position = Vector3(1.0, 0.9, 0.0)
 
+	# Reach the first shared scheduled-location window (both NPCs at the park from minute 720).
+	var transition_events: Array = runtime.advance_minutes(300)
+	_expect(_has_event_type(transition_events, "npc.activity.changed"), "Fast-forwarding should preserve schedule transitions.")
+
+	# Both bodies stand at the park anchor, one metre apart, matching their scheduled location.
+	mina_body.global_position = PARK_ANCHOR
+	yui_body.global_position = PARK_ANCHOR + Vector3(1.0, 0.0, 0.0)
 	var encounter_events: Array = runtime.evaluate_social_proximity()
-	_expect(encounter_events.size() == 1, "Nearby NPCs with active schedules should produce one encounter event.")
+	_expect(encounter_events.size() == 1, "Nearby NPCs at their shared scheduled location should produce one encounter event.")
 	if encounter_events.size() == 1:
 		var event: Dictionary = encounter_events[0]
 		_expect(event.get("event_type") == "npc.social.encounter", "Runtime should publish the validated social event.")
 		_expect(event.get("payload", {}).get("participant_ids", []) == ["mina", "yui"], "Event participants should be stable and deterministic.")
-		var mina_memories: Array = runtime.get_npc_snapshot("mina").get("memories", [])
-		var yui_memories: Array = runtime.get_npc_snapshot("yui").get("memories", [])
-		_expect(_has_memory(mina_memories, event.get("event_id", "")), "Mina should remember the encounter she participated in.")
-		_expect(_has_memory(yui_memories, event.get("event_id", "")), "Yui should remember the encounter she participated in.")
+		_expect(event.get("payload", {}).get("location_ids", []) == ["park", "park"], "Encounters must record the shared scheduled location.")
+		_expect(_has_memory(runtime.get_npc_snapshot("mina").get("memories", []), event.get("event_id", "")), "Mina should remember the encounter she participated in.")
+		_expect(_has_memory(runtime.get_npc_snapshot("yui").get("memories", []), event.get("event_id", "")), "Yui should remember the encounter she participated in.")
 
-	_expect(runtime.evaluate_social_proximity().is_empty(), "A pair must not create duplicate encounters during the cooldown.")
-	runtime.advance_minutes(29)
-	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter cooldown must remain active before 30 simulation minutes.")
-	var after_cooldown_events: Array = runtime.advance_minutes(1)
-	_expect(_has_event_type(after_cooldown_events, "npc.social.encounter"), "A new encounter may be recorded after the cooldown expires.")
+	# Separated bodies cannot commit any social events while the simulation advances.
+	mina_body.global_position = SCHOOL_ANCHOR
+	yui_body.global_position = BOOKSHOP_ANCHOR
+	runtime.advance_minutes(30)
+
+	# H-001: bodies close to each other but away from their scheduled destination must not meet.
+	mina_body.global_position = AWAY_FROM_PARK_A
+	yui_body.global_position = AWAY_FROM_PARK_B
+	_expect(runtime.evaluate_social_proximity().is_empty(), "Bodies away from their scheduled location must not record an encounter.")
+	_expect(runtime.request_social_interaction("mina", "yui", "greeting").is_empty(), "Interactions away from the scheduled location must be rejected.")
+
+	# Back at the scheduled location the pair can meet again once the cooldown has expired.
+	mina_body.global_position = PARK_ANCHOR
+	yui_body.global_position = PARK_ANCHOR + Vector3(1.0, 0.0, 0.0)
+	var second_encounters: Array = runtime.evaluate_social_proximity()
+	_expect(second_encounters.size() == 1, "A rejected in-transit proposal must not arm the encounter cooldown.")
 	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter must not be duplicated within the same simulation minute.")
 
-	runtime.advance_minutes(270)
-	mina_body.global_position = Vector3(0.0, 0.9, 0.0)
-	yui_body.global_position = Vector3(1.0, 0.9, 0.0)
+	mina_body.global_position = SCHOOL_ANCHOR
+	yui_body.global_position = BOOKSHOP_ANCHOR
+	runtime.advance_minutes(29)
+	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter cooldown must remain active before 30 simulation minutes.")
+	runtime.advance_minutes(1)
+	mina_body.global_position = PARK_ANCHOR
+	yui_body.global_position = PARK_ANCHOR + Vector3(1.0, 0.0, 0.0)
+	var after_cooldown_events: Array = runtime.evaluate_social_proximity()
+	_expect(after_cooldown_events.size() == 1, "A new encounter may be recorded after the cooldown expires.")
+
+	# Clear any interaction cooldown before explicit requests.
+	mina_body.global_position = SCHOOL_ANCHOR
+	yui_body.global_position = BOOKSHOP_ANCHOR
+	runtime.advance_minutes(6)
+
+	mina_body.global_position = PARK_ANCHOR
+	yui_body.global_position = PARK_ANCHOR + Vector3(1.0, 0.0, 0.0)
 	var accepted_interaction: Dictionary = runtime.request_social_interaction("mina", "yui", "greeting")
 	_expect(accepted_interaction.get("event_type") == "npc.social.interaction.accepted", "Runtime should route an eligible greeting through authoritative validation.")
 	_expect(runtime.request_social_interaction("mina", "yui", "greeting").is_empty(), "Repeated interaction requests must respect the interaction cooldown.")
+
 	runtime.get("simulation_world").social_profiles["yui"] = {"response_policy": "decline"}
+	mina_body.global_position = SCHOOL_ANCHOR
+	yui_body.global_position = BOOKSHOP_ANCHOR
 	runtime.advance_minutes(5)
+	mina_body.global_position = PARK_ANCHOR
+	yui_body.global_position = PARK_ANCHOR + Vector3(1.0, 0.0, 0.0)
 	var declined_interaction: Dictionary = runtime.request_social_interaction("mina", "yui", "greeting")
 	_expect(declined_interaction.get("event_type") == "npc.social.interaction.declined", "Runtime should preserve a target's refusal as a valid outcome.")
 
 	# The shared runtime may autonomously initiate a deterministic interaction when profiles allow it.
 	runtime.get("simulation_world").social_profiles["mina"] = {"initiative": 0.0, "temperament": "balanced"}
 	runtime.get("simulation_world").social_profiles["yui"] = {"initiative": 1.0, "temperament": "outgoing"}
-	runtime.get("simulation_world").npc_agents["mina"].current_location_id = "park"
-	runtime.get("simulation_world").npc_agents["yui"].current_location_id = "park"
-	mina_body.global_position = Vector3(0.0, 0.9, 0.0)
-	yui_body.global_position = Vector3(1.0, 0.9, 0.0)
 	var autonomous_events: Array = runtime.evaluate_autonomous_social_intents()
 	_expect(autonomous_events.size() == 1, "An eligible outgoing NPC should autonomously initiate one interaction.")
 	if autonomous_events.size() == 1:
