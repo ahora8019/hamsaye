@@ -18,6 +18,9 @@ func _run_tests() -> void:
 	_test_adds_day_to_transition_events()
 	_test_rejects_invalid_deltas_without_mutation()
 	_test_snapshots_npcs_in_stable_order()
+	_test_memory_requires_explicit_event_observation()
+	_test_same_event_can_be_remembered_differently()
+	_test_rejects_unknown_memory_targets_and_events()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
