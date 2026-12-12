@@ -159,7 +159,7 @@ func _build_npc_simulation_runtime() -> void:
 	var runtime := Node.new()
 	runtime.name = "NpcSimulationRuntime"
 	runtime.set_script(NPC_SIMULATION_RUNTIME_SCRIPT)
-	runtime.configure([
+	runtime.call("configure", [
 		{
 			"npc_id": "mina",
 			"schedule": [
