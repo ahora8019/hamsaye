@@ -8,6 +8,7 @@ const GREEN_COLOR := Color(0.30, 0.43, 0.31)
 const BUILDING_COLOR := Color(0.68, 0.65, 0.59)
 const SHOP_COLOR := Color(0.72, 0.57, 0.43)
 const WATER_COLOR := Color(0.25, 0.48, 0.58, 0.72)
+const ROUTE_GRAPH_SCRIPT = preload("res://scripts/world/location_route_graph.gd")
 
 
 func _ready() -> void:
@@ -18,6 +19,14 @@ func _ready() -> void:
 	_build_pedestrian_loop()
 	_build_waterway_reserve()
 	_build_outer_hills()
+	_build_route_graph()
+
+
+func _build_route_graph() -> void:
+	var route_graph := Node.new()
+	route_graph.name = "LocationRouteGraph"
+	route_graph.set_script(ROUTE_GRAPH_SCRIPT)
+	add_child(route_graph)
 
 
 func _build_school() -> void:
