@@ -29,3 +29,7 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/npc_schedule_agent_test.gd
       - name: Run simulation world tests
         run: godot --headless --path . --script res://tests/godot/simulation_world_test.gd
+      - name: Run world event log tests
+        run: godot --headless --path . --script res://tests/godot/world_event_log_test.gd
+      - name: Run NPC memory agent tests
+        run: godot --headless --path . --script res://tests/godot/npc_memory_agent_test.gd
