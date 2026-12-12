@@ -1,0 +1,82 @@
+extends SceneTree
+
+var failures: int = 0
+
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	var packed := load("res://scenes/main.tscn") as PackedScene
+	_expect(packed != null, "Main scene must load for shared NPC simulation integration.")
+	if packed == null:
+		quit(1)
+		return
+
+	var world := packed.instantiate()
+	root.add_child(world)
+	await process_frame
+	var slice := world.get_node_or_null("FirstSlice")
+	var runtime := slice.get_node_or_null("NpcSimulationRuntime") if slice != null else null
+	var mina := slice.get_node_or_null("Npc_Mina") if slice != null else null
+	var yui := slice.get_node_or_null("Npc_Yui") if slice != null else null
+
+	_expect(runtime != null, "FirstSlice must own one shared NPC simulation runtime.")
+	_expect(mina != null and yui != null, "FirstSlice must instantiate both scheduled NPC actors.")
+	if runtime == null or mina == null or yui == null:
+		quit(1)
+		return
+
+	_expect(mina.simulation_runtime == runtime, "Mina must consume the shared runtime.")
+	_expect(yui.simulation_runtime == runtime, "Yui must consume the same shared runtime.")
+	_expect(runtime.simulation_world.snapshot().npcs.size() == 2, "The shared SimulationWorld must own both NPCs.")
+
+	var mina_body := mina.get_node("Body") as CharacterBody3D
+	var yui_body := yui.get_node("Body") as CharacterBody3D
+	var mina_start := mina_body.global_position
+	var yui_start := yui_body.global_position
+
+	var first_events: Array = runtime.advance_minutes(1)
+	_expect(runtime.get_npc_snapshot("mina").get("location_id") == "cafe", "Mina must transition to the cafe at 07:01.")
+	_expect(runtime.get_npc_snapshot("yui").get("location_id") == "residential", "Yui must retain her own residential schedule at 07:01.")
+	_expect(_has_transition(first_events, "mina", "visit_cafe"), "The central runtime must emit Mina's transition.")
+	_expect(not _has_npc_transition(first_events, "yui"), "The central runtime must not invent a Yui transition.")
+
+	var second_events: Array = runtime.advance_minutes(1)
+	_expect(runtime.get_npc_snapshot("yui").get("location_id") == "park", "Yui must transition independently to the park at 07:02.")
+	_expect(_has_transition(second_events, "yui", "morning_at_park"), "The central runtime must emit Yui's transition.")
+	_expect(mina.simulation_runtime == yui.simulation_runtime, "Advancing one NPC must not split the shared simulation owner.")
+
+	for _frame in range(30):
+		await physics_frame
+	_expect(mina_body.global_position.distance_to(mina_start) > 0.05, "Mina's actor must move after the shared schedule dispatch.")
+	_expect(yui_body.global_position.distance_to(yui_start) > 0.05, "Yui's actor must move after the shared schedule dispatch.")
+
+	if failures > 0:
+		push_error("Shared NPC simulation runtime tests failed: %d" % failures)
+		quit(1)
+		return
+
+	print("Hamsaye shared NPC simulation runtime tests passed.")
+	quit(0)
+
+
+func _has_transition(events: Array, npc_id: String, activity_id: String) -> bool:
+	for event in events:
+		if str(event.get("npc_id", "")) == npc_id and str(event.get("activity_id", "")) == activity_id:
+			return true
+	return false
+
+
+func _has_npc_transition(events: Array, npc_id: String) -> bool:
+	for event in events:
+		if str(event.get("npc_id", "")) == npc_id:
+			return true
+	return false
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
