@@ -18,6 +18,7 @@ const TERMINAL_RESPONSES: Dictionary = {
 	"disengage": "disengaged"
 }
 const MAX_RETAINED_SESSIONS: int = 64
+const MAX_SESSION_DURATION_MINUTES: int = 15
 
 var _sessions: Dictionary = {}
 var _active_pair_sessions: Dictionary = {}
@@ -84,6 +85,10 @@ func submit_turn(session_id: String, speaker_id: String, response_type: String, 
 		return {"accepted": false, "reason": "not_your_turn"}
 	if absolute_minute >= 0 and absolute_minute < int(session.get("started_at_minute", 0)):
 		return {"accepted": false, "reason": "invalid_timestamp"}
+	if absolute_minute >= 0 and absolute_minute - int(session.get("started_at_minute", 0)) > MAX_SESSION_DURATION_MINUTES:
+		session["status"] = "expired"
+		_release_pair(session)
+		return {"accepted": false, "reason": "session_expired"}
 
 	var turn: Dictionary = {
 		"turn_index": session["turns"].size() + 1,
@@ -107,11 +112,13 @@ func submit_turn(session_id: String, speaker_id: String, response_type: String, 
 	return {"accepted": true, "status": str(session.get("status", "")), "session": session.duplicate(true)}
 
 
-func can_complete(session_id: String) -> bool:
+func can_complete(session_id: String, absolute_minute: int = -1) -> bool:
 	if not _sessions.has(session_id):
 		return false
 	var session: Dictionary = _sessions[session_id]
 	if str(session.get("status", "")) != "active":
+		return false
+	if absolute_minute >= 0 and absolute_minute - int(session.get("started_at_minute", 0)) > MAX_SESSION_DURATION_MINUTES:
 		return false
 	var turns_value: Variant = session.get("turns", [])
 	if not turns_value is Array or turns_value.size() < 2:
@@ -123,8 +130,8 @@ func can_complete(session_id: String) -> bool:
 	return speakers.has(str(session.get("initiator_id", ""))) and speakers.has(str(session.get("target_id", "")))
 
 
-func complete(session_id: String) -> Dictionary:
-	if not can_complete(session_id):
+func complete(session_id: String, absolute_minute: int = -1) -> Dictionary:
+	if not can_complete(session_id, absolute_minute):
 		return {}
 	var session: Dictionary = _sessions[session_id]
 	session["status"] = "completed"
@@ -143,6 +150,25 @@ func cancel(session_id: String, reason: String = "cancelled") -> Dictionary:
 	session["cancel_reason"] = reason.strip_edges()
 	_release_pair(session)
 	return session.duplicate(true)
+
+
+func expire_sessions(absolute_minute: int) -> int:
+	if absolute_minute < 0:
+		return 0
+	var expired_count := 0
+	var session_ids: Array = _sessions.keys()
+	session_ids.sort()
+	for session_id_value in session_ids:
+		var session_id := str(session_id_value)
+		var session: Dictionary = _sessions[session_id]
+		if str(session.get("status", "")) != "active":
+			continue
+		var elapsed := absolute_minute - int(session.get("started_at_minute", 0))
+		if elapsed > MAX_SESSION_DURATION_MINUTES:
+			session["status"] = "expired"
+			_release_pair(session)
+			expired_count += 1
+	return expired_count
 
 
 func cancel_for_participant(npc_id: String, reason: String = "participant_unregistered") -> int:
