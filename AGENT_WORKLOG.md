@@ -232,3 +232,17 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - TDD note: the first test-only CI attempt was blocked by a malformed test-file boundary introduced during remote chunked editing (parse error, not a product assertion). The test file was reconstructed from the clean baseline, the contract tests were re-added, and the complete suite passed. The intended missing-behavior RED assertion was therefore not independently observed.
 - Limitations: no initial goals/options are authored for Mina/Yui, no decision cadence or planner execution exists, and suggestions remain non-authoritative. No local Godot, device, FPS, export, or deployment validation is claimed.
 - Implementation commit: `6609fef`; formatting repair/reconstruction: `8b4ee15`; final integration tests: `ef7b7e8`.
+
+
+## Presence integrity review and runtime hardening — 2026-12-14
+
+- Reviewed the live `development` code and H-001 presence flow.
+- Found that `NpcSimulationRuntime.report_npc_observed_location` accepted any non-empty location ID. This could allow a fabricated location to be treated as verified co-presence.
+- Added regression coverage for rejecting an unknown route-graph location and ensuring rejected reports do not mutate presence.
+- Added route-graph validation for non-empty location reports. Empty location remains the explicit in-transit report.
+- Found that `unregister_actor` removed the actor reference but retained its last observed location. This could leave stale physical presence after actor removal.
+- Added regression coverage and fixed actor unregistration to clear the world presence to in-transit before removing the actor.
+- Test commits: `6108cd5` (unknown location) and `d5bfc21` (stale presence).
+- Fix commits: `50c462e` (route graph validation) and `57c39ae` (unregister cleanup).
+- Core CI on the current implementation head has not yet been confirmed. Earlier successful Core CI: [49166172536](https://github.com/ahora8019/hamsaye/actions/runs/49166172536) on `8d25811`.
+- Web Preview continues to fail; no local Godot, export, device, FPS, or deployment validation is claimed.
