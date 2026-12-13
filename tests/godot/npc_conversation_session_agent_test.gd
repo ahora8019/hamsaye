@@ -105,7 +105,9 @@ func _test_expires_stale_sessions_and_releases_the_pair() -> void:
 	_expect(agent.expire_sessions(516) == 1, "A session older than the maximum duration must expire.")
 	_expect(agent.get_session(session_id).get("status") == "expired", "Expired sessions must expose an explicit expired status.")
 	_expect(agent.active_session_count() == 0, "Expired sessions must release their participant pair.")
-	_expect(not agent.begin(_accepted_event(), _context(), 516).is_empty(), "An expired pair must be allowed to start a later conversation.")
+	var next_event := _accepted_event()
+	next_event["event_id"] = "interaction_002"
+	_expect(not agent.begin(next_event, _context(), 516).is_empty(), "An expired pair must be allowed to start a new conversation from a distinct accepted interaction.")
 
 
 func _test_returns_defensive_session_snapshots() -> void:
