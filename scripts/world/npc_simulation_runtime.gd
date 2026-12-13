@@ -296,6 +296,8 @@ func execute_npc_action(npc_id: String, request_id: String, decision_id: String)
 	if bool(result.get("executed", false)):
 		if str(suggestion.get("source", "")) == "goal":
 			simulation_world.complete_npc_goal(npc_id, goal_id)
+		if actors.has(npc_id) and actors[npc_id] != null and actors[npc_id].has_method("notify_action_committed"):
+			actors[npc_id].call("notify_action_committed", action_id)
 		_latest_planner_suggestions.erase(npc_id)
 	return result
 
