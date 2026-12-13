@@ -73,6 +73,8 @@ func _run_tests() -> void:
 	runtime.unregister_actor("mina")
 	_expect(runtime.get_npc_snapshot("mina").get("presence", {}).get("status") == "in_transit", "Unregistering an actor must clear its last verified physical location.")
 	_expect(runtime.get("simulation_world").record_social_encounter(["mina", "yui"], 1.0).is_empty(), "An unregistered actor must not retain stale presence that can authorize a social event.")
+	_expect(runtime.register_actor(mina), "A previously unregistered actor should be registerable again.")
+	_expect(runtime.get_npc_snapshot("mina").get("presence", {}).get("status") == "observed_at_location", "Re-registering an actor at its current physical location must restore verified presence.")
 
 	if failures > 0:
 		push_error("Shared NPC simulation runtime tests failed: %d" % failures)
