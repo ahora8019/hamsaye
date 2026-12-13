@@ -1,5 +1,7 @@
 extends SceneTree
 
+const EvidenceAgent = preload("res://scripts/simulation/npc_perception_evidence_agent.gd")
+
 var failures: int = 0
 
 
@@ -8,6 +10,8 @@ func _initialize() -> void:
 
 
 func _run_tests() -> void:
+	_test_short_lived_hearing_evidence_contract()
+
 	var packed := load("res://scenes/main.tscn") as PackedScene
 	_expect(packed != null, "Main scene must load for NPC hearing tests.")
 	if packed == null:
@@ -40,6 +44,7 @@ func _run_tests() -> void:
 		"source_id": "source",
 		"position": Vector3(45.0, 0.0, 51.0),
 		"loudness": 0.8,
+		"sound_type": "footstep",
 	}
 	var clear_result: Dictionary = perception.call(
 		"scan_hearing", "observer", observer.get_node("Body"), [event], 0.1, 30.0
@@ -64,6 +69,7 @@ func _run_tests() -> void:
 		"Heard sounds must include an observation record."
 	)
 	if clear_observations.has("footsteps-001"):
+		_expect(str(clear_observations["footsteps-001"].get("sound_type", "")) == "footstep", "Hearing observations must preserve the sound category without interpreting it as a world fact.")
 		_expect(
 			float(clear_observations["footsteps-001"].get("distance_m", -1.0)) > 5.9,
 			"Hearing observations must report source distance."
@@ -138,6 +144,55 @@ func _run_tests() -> void:
 
 	print("Hamsaye NPC hearing system tests passed.")
 	quit(0)
+
+
+func _test_short_lived_hearing_evidence_contract() -> void:
+	var agent = EvidenceAgent.new("observer")
+	var evidence := {
+		"sound_id": "sound_000001",
+		"source_id": "mina",
+		"sound_type": "footstep",
+		"distance_m": 4.0,
+		"received_loudness": 0.6,
+		"occluded": false,
+		"position": Vector3(4.0, 0.0, 2.0),
+	}
+	_expect(agent.observe_hearing(evidence, 10.0, 12.0), "A valid external hearing observation must enter the short-lived evidence buffer.")
+	var snapshot: Array = agent.get_active_evidence(10.5)
+	_expect(snapshot.size() == 1, "A fresh hearing observation must be available as active evidence.")
+	if not snapshot.is_empty():
+		_expect(snapshot[0].get("evidence_type") == "auditory_observation", "Stored data must be explicitly typed as an observation, not an authoritative world fact.")
+		_expect(snapshot[0].get("source_id") == "mina", "Evidence must preserve the perceived source.")
+	_expect(not agent.observe_hearing(evidence, 11.0, 12.0), "The same sound event must not be stored repeatedly on every perception refresh.")
+	_expect(agent.get_active_evidence(21.999).size() == 1, "Evidence must remain active before expiry.")
+	_expect(agent.get_active_evidence(22.0).is_empty(), "Evidence must expire at its exact expiry boundary.")
+
+	var invalid_agent = EvidenceAgent.new("observer")
+	var self_evidence := evidence.duplicate(true)
+	self_evidence["source_id"] = "observer"
+	_expect(not invalid_agent.observe_hearing(self_evidence, 1.0), "An NPC must not store its own sound as external evidence.")
+	var malformed := evidence.duplicate(true)
+	malformed["received_loudness"] = NAN
+	_expect(not invalid_agent.observe_hearing(malformed, 1.0), "Non-finite signal strength must be rejected.")
+	malformed = evidence.duplicate(true)
+	malformed["position"] = Vector3(INF, 0.0, 0.0)
+	_expect(not invalid_agent.observe_hearing(malformed, 1.0), "Non-finite evidence positions must be rejected.")
+	_expect(invalid_agent.get_active_evidence(1.0).is_empty(), "Rejected evidence must not mutate the buffer.")
+
+	var copy_agent = EvidenceAgent.new("observer")
+	copy_agent.observe_hearing(evidence, 0.0)
+	var copied: Array = copy_agent.get_active_evidence(0.1)
+	copied[0]["source_id"] = "tampered"
+	_expect(copy_agent.get_active_evidence(0.1)[0].get("source_id") == "mina", "Returned evidence snapshots must be isolated copies.")
+
+	var bounded_agent = EvidenceAgent.new("observer")
+	for index in range(70):
+		var item: Dictionary = evidence.duplicate(true)
+		item["sound_id"] = "sound_%06d" % (index + 1)
+		bounded_agent.observe_hearing(item, float(index), 60.0)
+	var bounded: Array = bounded_agent.get_active_evidence(70.0)
+	_expect(bounded.size() == 64, "The short-lived evidence buffer must remain bounded.")
+	_expect(bounded[0].get("sound_id") == "sound_000007", "Evidence overflow must evict the oldest entries deterministically.")
 
 
 func _make_actor(actor_id: String, position: Vector3) -> Node3D:
