@@ -129,6 +129,7 @@ scripts/
 │   ├── npc_dialogue_context_agent.gd
 │   ├── npc_goal_agent.gd
 │   ├── npc_decision_agent.gd
+│   ├── npc_action_executor.gd
 │   ├── npc_internal_state.gd
 │   ├── npc_perception_evidence_agent.gd
 │   └── npc_sound_event_bus.gd
@@ -194,6 +195,6 @@ AGENT_WORKLOG.md
 - Runtime ورودی frame delta نامعتبر یا غیرمتناهی را پیش از تغییر accumulator رد می‌کند؛ یک تست رگرسیون ثابت می‌کند که `NaN` نمی‌تواند ساعت شبیه‌سازی را برای همیشه متوقف کند.
 - Fast-forward در Runtime با اجرای دقیقه‌به‌دقیقه، از نظر snapshot نهایی و ترتیب رویدادها برابر است؛ این قرارداد در تست عبور از نیمه‌شب هم بررسی می‌شود.
 
-Planner پایه اکنون در Runtime به چرخه‌ی authoritative متصل است: هر ۵ دقیقه NPCها به ترتیب شناسه ارزیابی می‌شوند، پیشنهاد آخر با زمان ارزیابی نگه‌داری می‌شود، وقفه‌ی با اولویت بالا می‌تواند پیشنهاد قبلی را supersede کند و لغو/تکمیل هدف، پیشنهاد منقضی همان هدف را فوراً پاک می‌کند. این خروجی‌ها همچنان advisory هستند؛ هیچ Action اجرا نمی‌شود. هدف‌ها و رفتارهای نهایی Mina/Yui، اجرای امن Action، navigation و اعتبارسنجی رفتار واقعی هنوز باقی‌اند.
+Planner پایه در Runtime هر ۵ دقیقه NPCها را به ترتیب شناسه ارزیابی می‌کند. Action Executor پیشنهاد را با decision ID فعلی، سن پیشنهاد، Goal فعال و action ثبت‌شده تطبیق می‌دهد؛ سپس precondition و Handler ثبت‌شده را با snapshot دفاعی فراخوانی می‌کند. request ID پس از اجرای موفق برای جلوگیری از replay نگه‌داری می‌شود. تست فعلی از Handler بی‌اثر استفاده می‌کند؛ هنوز هیچ حرکت NPC، تغییر نیاز، رویداد یا خاطره‌ی gameplay از این مسیر ساخته نمی‌شود. مرحله‌ی بعد ثبت Handlerهای کوچک و authoritative از طریق APIهای مشخص SimulationWorld است.
 
-آخرین Core CI موفق: [49170164044](https://github.com/ahora8019/hamsaye/actions/runs/49170164044) برای اتصال cadence؛ تست تکمیلی چرخه‌ی عمر هدف در حال بررسی است.
+آخرین Core CI موفق: [49172567775](https://github.com/ahora8019/hamsaye/actions/runs/49172567775)؛ شامل تست Action Execution و کل مجموعه‌ی Godot.
