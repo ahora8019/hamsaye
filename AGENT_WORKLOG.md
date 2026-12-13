@@ -336,3 +336,10 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - This test uses an explicit test placement of Mina's body in the cafe region; it does not yet prove the full natural waypoint route from school to cafe in one uninterrupted timed scene.
 - Core CI [49174454611](https://github.com/ahora8019/hamsaye/actions/runs/49174454611) passed all 34 configured steps, including scene layout, actor integration, action execution, and SimulationWorld tests.
 - Current implementation/test commit: 2af7777ab179597dbc6a9783b6b756738ffeeacb. main remains untouched.
+
+
+## Final scene cadence check — 2026-12-14
+
+- Confirmed the real FirstSlice runtime auto-executes Mina's eat_snack action only at the five-minute planner boundary after the Actor reports physical presence in cafe.
+- The integration test checks the action is not committed at minute 424, then is committed at minute 425, and verifies the performed memory and visible Eating feedback on the same scene Actor.
+- Full Core CI [49174454611](https://github.com/ahora8019/hamsaye/actions/runs/49174454611) passed all 34 configured steps. The test deliberately positions the Actor in cafe; the natural school-to-cafe waypoint journey plus action remains the next full vertical-slice verification.
