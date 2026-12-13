@@ -10,6 +10,13 @@ func _initialize() -> void:
 
 
 func _run_tests() -> void:
+	var api_probe = Runtime.new()
+	if not api_probe.has_method("register_npc_action_handler") or not api_probe.has_method("execute_npc_action"):
+		push_error("NPC action execution runtime API is not implemented yet.")
+		api_probe.free()
+		quit(1)
+		return
+	api_probe.free()
 	_test_valid_noop_execution_and_idempotency()
 	_test_unknown_npc_rejection()
 	_test_missing_goal_rejection()
