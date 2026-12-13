@@ -118,13 +118,12 @@ func get_npc_presence(npc_id: String) -> Dictionary:
 func _npc_presence(npc_id: String) -> Dictionary:
 	if not npc_agents.has(npc_id):
 		return {"status": "unknown_npc", "location_id": ""}
-	var scheduled := str(npc_agents[npc_id].snapshot().get("location_id", ""))
-	if observed_locations.has(npc_id):
-		var observed := str(observed_locations[npc_id])
-		if observed.is_empty():
-			return {"status": "in_transit", "location_id": ""}
-		return {"status": "observed_at_location", "location_id": observed}
-	return {"status": "unverified", "location_id": scheduled}
+	if not observed_locations.has(npc_id):
+		return {"status": "unverified", "location_id": ""}
+	var observed := str(observed_locations[npc_id])
+	if observed.is_empty():
+		return {"status": "in_transit", "location_id": ""}
+	return {"status": "observed_at_location", "location_id": observed}
 
 
 func snapshot() -> Dictionary:

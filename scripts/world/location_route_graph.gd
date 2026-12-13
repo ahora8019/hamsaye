@@ -28,6 +28,24 @@ func get_location_position(location_id: String) -> Vector3:
 	return LOCATION_POSITIONS.get(location_id, Vector3.ZERO)
 
 
+## Returns a location only when the physical body is within the arrival radius
+## of its world anchor. A schedule target alone never establishes presence.
+func get_location_at_position(position: Vector3, arrival_radius: float = 1.25) -> String:
+	if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+		return ""
+	if not is_finite(arrival_radius) or arrival_radius < 0.0:
+		return ""
+	var location_ids: Array = LOCATION_POSITIONS.keys()
+	location_ids.sort()
+	for location_value in location_ids:
+		var location_id := str(location_value)
+		var anchor: Vector3 = LOCATION_POSITIONS[location_id]
+		var offset := Vector2(position.x - anchor.x, position.z - anchor.z)
+		if offset.length() <= arrival_radius:
+			return location_id
+	return ""
+
+
 func get_neighbors(location_id: String) -> Array:
 	if not has_location(location_id):
 		return []

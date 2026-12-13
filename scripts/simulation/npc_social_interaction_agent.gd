@@ -15,7 +15,7 @@ const PROXIMITY_RADIUS_METERS: float = 2.5
 static func resolve_presence_location(state: Dictionary) -> String:
 	var presence_value = state.get("presence", {})
 	if presence_value is Dictionary and not presence_value.is_empty():
-		if str(presence_value.get("status", "")) == "in_transit":
+		if str(presence_value.get("status", "")) != "observed_at_location":
 			return ""
 		return str(presence_value.get("location_id", ""))
 	return str(state.get("location_id", ""))

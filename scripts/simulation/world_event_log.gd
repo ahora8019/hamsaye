@@ -6,10 +6,21 @@ var _event_ids: Dictionary = {}
 
 
 func append_event(event: Dictionary) -> bool:
-	var event_id: String = str(event.get("event_id", ""))
-	var event_type: String = str(event.get("event_type", ""))
-	var day: int = int(event.get("day", 0))
-	var minute_of_day: int = int(event.get("minute_of_day", -1))
+	var event_id_value = event.get("event_id")
+	var event_type_value = event.get("event_type")
+	var day_value = event.get("day")
+	var minute_value = event.get("minute_of_day")
+	var payload_value = event.get("payload", {})
+	if not event_id_value is String or not event_type_value is String:
+		return false
+	if not day_value is int or not minute_value is int:
+		return false
+	if not payload_value is Dictionary:
+		return false
+	var event_id: String = event_id_value.strip_edges()
+	var event_type: String = event_type_value.strip_edges()
+	var day: int = day_value
+	var minute_of_day: int = minute_value
 
 	if event_id.is_empty() or event_type.is_empty():
 		return false

@@ -9,6 +9,7 @@ var route_graph: Node
 var location_adapter: Node
 var movement_controller: CharacterBody3D
 var current_location_id: String = ""
+var _reported_presence_location: String = ""
 
 
 func _ready() -> void:
@@ -35,9 +36,15 @@ func apply_npc_snapshot(npc_state: Dictionary, initial: bool = false) -> void:
 	var destination_id := str(npc_state.get("location_id", ""))
 	if initial:
 		current_location_id = destination_id
+		_refresh_presence_from_physical_position()
 		return
 	if destination_id == current_location_id:
+		_refresh_presence_from_physical_position()
 		return
+	# A schedule transition starts travel; the scheduled destination must not be
+	# treated as physical presence until the body reaches its route anchor.
+	simulation_runtime.call("report_npc_observed_location", npc_id, "")
+	_reported_presence_location = ""
 	if destination_id.is_empty():
 		movement_controller.clear_destination()
 		current_location_id = ""
@@ -48,3 +55,17 @@ func apply_npc_snapshot(npc_state: Dictionary, initial: bool = false) -> void:
 		push_warning("NPC schedule destination could not be applied for %s: %s" % [npc_id, str(resolved.get("reason", "controller_rejected"))])
 		return
 	current_location_id = destination_id
+
+
+func _physics_process(_delta: float) -> void:
+	_refresh_presence_from_physical_position()
+
+
+func _refresh_presence_from_physical_position() -> void:
+	if route_graph == null or simulation_runtime == null or movement_controller == null:
+		return
+	var observed_location := str(route_graph.call("get_location_at_position", movement_controller.global_position, 1.25))
+	if observed_location == _reported_presence_location:
+		return
+	if bool(simulation_runtime.call("report_npc_observed_location", npc_id, observed_location)):
+		_reported_presence_location = observed_location

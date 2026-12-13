@@ -55,19 +55,21 @@ func report_npc_observed_location(npc_id: String, location_id: String) -> bool:
 func get_npc_snapshot(npc_id: String) -> Dictionary:
 	if simulation_world == null:
 		return {}
-	for npc_state in simulation_world.snapshot().get("npcs", []):
-		if str(npc_state.get("npc_id", "")) == npc_id:
-			return npc_state
-	return {}
+	return simulation_world.snapshot_npc(npc_id)
 
 
 func advance_minutes(delta_minutes: int) -> Array:
 	if simulation_world == null or delta_minutes <= 0:
 		return []
-	var events: Array = simulation_world.advance_minutes(delta_minutes)
-	_dispatch_snapshot()
-	events.append_array(evaluate_social_proximity())
-	events.append_array(evaluate_autonomous_social_intents())
+	var events: Array = []
+	# Runtime work is part of the minute pipeline too: scene dispatch, physical
+	# encounters, and autonomous intents must be evaluated at every intermediate
+	# minute, not once after a large fast-forward batch.
+	for _minute in range(delta_minutes):
+		events.append_array(simulation_world.advance_minutes(1))
+		_dispatch_snapshot()
+		events.append_array(evaluate_social_proximity())
+		events.append_array(evaluate_autonomous_social_intents())
 	return events
 
 
