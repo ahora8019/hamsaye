@@ -61,6 +61,32 @@ func _run_tests() -> void:
 	var visible_again: Dictionary = perception.scan("observer", observer.get_node("Body"), [nearby], 12.0)
 	_expect(visible_again.get("visible_npc_ids", []) == ["nearby"], "Removing the occluder must restore line-of-sight perception.")
 
+
+	var forward := _make_actor("forward", Vector3(45.0, 0.0, 39.0))
+	var behind := _make_actor("behind", Vector3(45.0, 0.0, 51.0))
+	var side := _make_actor("side", Vector3(51.0, 0.0, 45.0))
+	slice.add_child(forward)
+	slice.add_child(behind)
+	slice.add_child(side)
+	await physics_frame
+	var observer_body := observer.get_node("Body") as Node3D
+	observer_body.look_at(observer_body.global_position + Vector3.FORWARD, Vector3.UP)
+	var directional: Dictionary = perception.scan(
+		"observer", observer_body, [side, behind, forward], 12.0, 90.0
+	)
+	_expect(
+		directional.get("visible_npc_ids", []) == ["forward"],
+		"A 90-degree field of view must detect an NPC in front and reject side and rear NPCs."
+	)
+	var zero_fov: Dictionary = perception.scan(
+		"observer", observer_body, [forward], 12.0, 0.0
+	)
+	_expect(zero_fov.get("visible_npc_ids", []).is_empty(), "A zero-degree field of view must fail closed.")
+	var oversized_fov: Dictionary = perception.scan(
+		"observer", observer_body, [forward], 12.0, 361.0
+	)
+	_expect(oversized_fov.get("visible_npc_ids", []).is_empty(), "A field of view above 360 degrees must fail closed.")
+
 	var invalid_range: Dictionary = perception.scan("observer", observer.get_node("Body"), [nearby], -1.0)
 	_expect(invalid_range.get("visible_npc_ids", []).is_empty(), "Invalid perception ranges must fail closed.")
 
