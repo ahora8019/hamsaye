@@ -40,6 +40,8 @@ func _run_tests() -> void:
 
 	var first_events: Array = runtime.advance_minutes(1)
 	_expect(runtime.get_npc_snapshot("mina").get("presence", {}).get("status") == "in_transit", "A schedule change must mark the NPC in transit until its body reaches the destination.")
+	_expect(not runtime.report_npc_observed_location("mina", "not_a_real_location"), "Runtime must reject location IDs that are not in the authored route graph.")
+	_expect(runtime.get_npc_snapshot("mina").get("presence", {}).get("status") == "in_transit", "Rejected location reports must not alter verified presence.")
 	_expect(runtime.get_npc_snapshot("mina").get("location_id") == "cafe", "Mina must transition to the cafe at 07:01.")
 	_expect(runtime.get_npc_snapshot("yui").get("location_id") == "residential", "Yui must retain her own residential schedule at 07:01.")
 	_expect(_has_transition(first_events, "mina", "visit_cafe"), "The central runtime must emit Mina's transition.")
