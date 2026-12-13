@@ -18,6 +18,7 @@ var social_profiles: Dictionary = {}
 var internal_state_agents: Dictionary = {}
 var goal_agents: Dictionary = {}
 var decision_agents: Dictionary = {}
+var _action_sequence_by_npc: Dictionary = {}
 var social_agent = SocialAgent.new()
 
 ## Values: String location id reported by the scene layer, or "" while the NPC
@@ -197,6 +198,62 @@ func set_npc_need(npc_id: String, need_name: String, value: Variant) -> bool:
 	if not internal_state_agents.has(npc_id):
 		return false
 	return internal_state_agents[npc_id].set_need(need_name, value)
+
+
+## First typed gameplay action. The action definition is code-owned: callers
+## cannot choose an arbitrary need, delta, or location. Physical presence is
+## revalidated here at the authoritative commit boundary.
+func commit_npc_action(npc_id: String, action_id: String) -> Dictionary:
+	if not npc_agents.has(npc_id) or not internal_state_agents.has(npc_id):
+		return {"committed": false, "reason": "unknown_npc"}
+	if action_id != "eat_snack":
+		return {"committed": false, "reason": "unsupported_action"}
+
+	var presence: Dictionary = _npc_presence(npc_id)
+	if str(presence.get("status", "")) != "observed_at_location" or str(presence.get("location_id", "")) != "cafe":
+		return {"committed": false, "reason": "invalid_physical_presence"}
+
+	var state_snapshot: Dictionary = internal_state_agents[npc_id].snapshot()
+	var needs: Dictionary = state_snapshot.get("needs", {})
+	var hunger_before := float(needs.get("hunger", -1.0))
+	if hunger_before < 0.1 or hunger_before > 1.0:
+		return {"committed": false, "reason": "action_not_needed"}
+
+	var hunger_after := maxf(0.0, hunger_before - 0.25)
+	var sequence := int(_action_sequence_by_npc.get(npc_id, 0)) + 1
+	var event_id := "d%d_m%d_npc_%s_action_eat_snack_%d" % [clock.day, clock.minute_of_day, npc_id, sequence]
+	var event := {
+		"event_id": event_id,
+		"event_type": "npc.need.action.committed",
+		"day": int(clock.day),
+		"minute_of_day": int(clock.minute_of_day),
+		"npc_id": npc_id,
+		"payload": {
+			"actor_id": npc_id,
+			"action_id": "eat_snack",
+			"location_id": "cafe",
+			"need": "hunger",
+			"need_before": hunger_before,
+			"need_after": hunger_after,
+		},
+	}
+	if not event_log.append_event(event):
+		return {"committed": false, "reason": "event_commit_rejected"}
+
+	# All validation is complete before the authoritative event is appended.
+	# These writes are deterministic and cannot fail for the validated inputs.
+	internal_state_agents[npc_id].set_need("hunger", hunger_after)
+	var stored_event: Dictionary = event_log.get_event(event_id)
+	if not memory_agents[npc_id].observe_event(stored_event, "performed", 1.0):
+		push_error("Committed NPC action could not be recorded as a performed memory: %s" % event_id)
+	_action_sequence_by_npc[npc_id] = sequence
+	return {
+		"committed": true,
+		"event_id": event_id,
+		"action_id": "eat_snack",
+		"need_before": hunger_before,
+		"need_after": hunger_after,
+	}
 
 
 ## Register a goal on the NPC-owned goal agent. Goals remain proposals;
