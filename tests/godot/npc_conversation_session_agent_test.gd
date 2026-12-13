@@ -14,6 +14,7 @@ func _run_tests() -> void:
 	_test_decline_ignore_and_disengage_never_complete()
 	_test_rejects_duplicate_active_pair_and_invalid_responses()
 	_test_returns_defensive_session_snapshots()
+	_test_expires_stale_sessions_and_releases_the_pair()
 	if failures > 0:
 		push_error("NPC conversation session agent tests failed: %d" % failures)
 		quit(1)
@@ -94,6 +95,17 @@ func _test_rejects_duplicate_active_pair_and_invalid_responses() -> void:
 	_expect(not agent.submit_turn(session_id, "yui", "invented_action").get("accepted", false), "Unknown response actions must be rejected.")
 	_expect(not agent.submit_turn(session_id, "outsider", "answer").get("accepted", false), "Non-participants must not submit turns.")
 	_expect(agent.submit_turn(session_id, "yui", "answer").get("accepted", false), "A valid response must still be accepted after rejected attempts.")
+
+
+func _test_expires_stale_sessions_and_releases_the_pair() -> void:
+	var agent = ConversationAgent.new()
+	var session: Dictionary = agent.begin(_accepted_event(), _context(), 500)
+	var session_id := str(session.get("session_id", ""))
+	_expect(agent.expire_sessions(515) == 0, "A session at the duration boundary must remain active.")
+	_expect(agent.expire_sessions(516) == 1, "A session older than the maximum duration must expire.")
+	_expect(agent.get_session(session_id).get("status") == "expired", "Expired sessions must expose an explicit expired status.")
+	_expect(agent.active_session_count() == 0, "Expired sessions must release their participant pair.")
+	_expect(not agent.begin(_accepted_event(), _context(), 516).is_empty(), "An expired pair must be allowed to start a later conversation.")
 
 
 func _test_returns_defensive_session_snapshots() -> void:
