@@ -123,7 +123,11 @@ scripts/
 │   ├── world_event_log.gd
 │   ├── npc_social_interaction_agent.gd
 │   ├── npc_social_intent_scheduler.gd
-│   ├── npc_dialogue_context_agent.gd\n│   ├── npc_goal_agent.gd\n│   ├── npc_internal_state.gd\n│   ├── npc_perception_evidence_agent.gd\n│   └── npc_sound_event_bus.gd
+│   ├── npc_dialogue_context_agent.gd
+│   ├── npc_goal_agent.gd
+│   ├── npc_internal_state.gd
+│   ├── npc_perception_evidence_agent.gd
+│   └── npc_sound_event_bus.gd
 └── world/
     ├── npc_simulation_runtime.gd
     ├── npc_actor.gd
@@ -153,8 +157,9 @@ AGENT_WORKLOG.md
 5. ✅ Event Log، حافظه‌ی شخصی و قراردادهای اعتبارسنجی.
 6. 🟡 تعامل اجتماعی مستقل و زمینه‌ی گفتگوی مبتنی بر شواهد؛ مکالمه‌ی واقعی باقی مانده.
 7. 🟡 تشخیص مکانی، میدان دید جهت‌دار، شنوایی و شواهد شنیداری کوتاه‌مدت انجام شده؛ حافظه‌ی بلندمدت مبتنی بر شواهد و ناوبری واقعی باقی مانده است.
-8. 🟡 پایه‌ی نیازها، وضعیت احساسی و اولویت‌بندی اهداف وجود دارد؛ اتصال به Runtime و اجرای خودکار Planner باقی مانده است.\n9. ⚪ ذخیره‌سازی، Replay، LOD و سناریوهای شبیه‌سازی بزرگ‌تر.
-9. ⚪ هنر نهایی، انیمیشن، صدا، پروفایلینگ و آماده‌سازی انتشار.
+8. 🟡 پایه‌ی نیازها، وضعیت احساسی و اولویت‌بندی اهداف وجود دارد؛ اتصال به Runtime و اجرای خودکار Planner باقی مانده است.
+9. ⚪ ذخیره‌سازی، Replay، LOD و سناریوهای شبیه‌سازی بزرگ‌تر.
+10. ⚪ هنر نهایی، انیمیشن، صدا، پروفایلینگ و آماده‌سازی انتشار.
 
 ## 🌱 شاخه‌ها
 
