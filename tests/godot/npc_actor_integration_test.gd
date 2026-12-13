@@ -49,6 +49,31 @@ func _run_tests() -> void:
 	var sound_events: Array = runtime.call("get_active_sound_events")
 	_expect(_has_footstep_sound(sound_events, "mina"), "NPC locomotion must publish a transient footstep sound event.")
 
+	# A second NPC must be able to hear the emitted event, while the observation
+	# remains transient and does not become an authoritative memory by itself.
+	var listener = slice.get_node_or_null("Npc_Yui")
+	var listener_body := listener.get_node_or_null("Body") as CharacterBody3D if listener != null else null
+	_expect(listener_body != null, "A second NPC actor must be available as a hearing listener.")
+	if listener_body != null:
+		controller.global_position = Vector3(45.0, 0.0, 45.0)
+		listener_body.global_position = Vector3(45.0, 0.0, 51.0)
+		var sound_event: Dictionary = runtime.call(
+			"publish_sound_event", "mina", controller.global_position, 0.8, "voice", 1.0
+		)
+		_expect(not sound_event.is_empty(), "Runtime must accept a valid transient sound event.")
+		var memory_count_before: int = runtime.get_npc_snapshot("yui").get("memories", []).size()
+		listener.call("_refresh_perception")
+		var hearing_snapshot: Dictionary = listener.get("current_hearing")
+		_expect(
+			hearing_snapshot.get("heard_sound_ids", []).has(sound_event.get("sound_id", "")),
+			"A nearby NPC must receive the sound through its actor-level hearing refresh."
+		)
+		var memory_count_after: int = runtime.get_npc_snapshot("yui").get("memories", []).size()
+		_expect(
+			memory_count_after == memory_count_before,
+			"Hearing alone must not write an authoritative NPC memory."
+		)
+
 	if failures > 0:
 		push_error("NPC actor integration tests failed: %d" % failures)
 		quit(1)
