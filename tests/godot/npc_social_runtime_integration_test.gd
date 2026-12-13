@@ -68,6 +68,10 @@ func _run_tests() -> void:
 
 	_expect(runtime.evaluate_social_proximity().is_empty(), "A pair must not create duplicate encounters during the cooldown.")
 	runtime.advance_minutes(29)
+	# Runtime ticks correctly mark actors as in transit when their schedules move.
+	# This test controls physical presence explicitly because it fast-forwards without physics.
+	runtime.report_npc_observed_location("mina", "school")
+	runtime.report_npc_observed_location("yui", "school")
 	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter cooldown must remain active before 30 simulation minutes.")
 	var after_cooldown_events: Array = runtime.advance_minutes(1)
 	_expect(_has_event_type(after_cooldown_events, "npc.social.encounter"), "A new encounter may be recorded after the cooldown expires.")
