@@ -84,6 +84,20 @@ func _run_tests() -> void:
 	_expect(runtime.report_npc_observed_location("yui", "cafe"), "Yui's test presence should be set to the same authored cafe district.")
 	var nearby_context: Dictionary = runtime.build_dialogue_context("mina", "yui", "greeting")
 	_expect(not nearby_context.is_empty(), "Nearby co-present NPCs should receive a dialogue context.")
+
+	var started: Dictionary = runtime.begin_conversation("mina", "yui", "greeting")
+	_expect(started.get("started", false), "An accepted in-range social interaction should start a conversation session.")
+	var session_id := str(started.get("session", {}).get("session_id", ""))
+	_expect(not session_id.is_empty(), "A started conversation must expose its session ID.")
+	if not session_id.is_empty():
+		_expect(runtime.submit_conversation_response(session_id, "yui", "answer").get("accepted", false), "The target must be able to answer the opening.")
+		_expect(runtime.submit_conversation_response(session_id, "mina", "ask_back").get("accepted", false), "The initiator must be able to take the second turn.")
+		var completed: Dictionary = runtime.complete_conversation(session_id, "shared_cafe_chat")
+		var conversation_event: Dictionary = completed.get("event", {})
+		_expect(conversation_event.get("event_type") == "npc.social.conversation.completed", "Only explicit completion after both turns should commit the completed-conversation event.")
+		_expect(runtime.get_conversation_session(session_id).get("status") == "completed", "The runtime session should close as completed after the world event commits.")
+		_expect(_has_memory_event(runtime.get_npc_snapshot("mina").get("memories", []), str(conversation_event.get("event_id", ""))), "The initiator should receive their own completed-conversation memory.")
+		_expect(_has_memory_event(runtime.get_npc_snapshot("yui").get("memories", []), str(conversation_event.get("event_id", ""))), "The target should receive their own completed-conversation memory.")
 	yui_body.global_position = shared_position + Vector3(10.0, 0.0, 0.0)
 	_expect(runtime.report_npc_observed_location("yui", "cafe"), "The far-away test actor should remain in the same authored district.")
 	_expect(runtime.build_dialogue_context("mina", "yui", "greeting").is_empty(), "NPCs in the same district but outside interaction range must not receive a dialogue context.")
@@ -115,3 +129,12 @@ func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+
+func _has_memory_event(memories: Array, event_id: String) -> bool:
+	if event_id.is_empty():
+		return false
+	for memory_value in memories:
+		if memory_value is Dictionary and str(memory_value.get("event_id", "")) == event_id:
+			return true
+	return false
