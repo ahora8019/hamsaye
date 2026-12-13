@@ -24,6 +24,7 @@ func _run_tests() -> void:
 	_test_stale_decision_rejection()
 	_test_unregistered_action_rejection()
 	_test_failed_precondition_rejection()
+	_test_eat_snack_commits_only_at_cafe()
 
 	if failures > 0:
 		push_error("NPC action execution runtime tests failed: %d" % failures)
@@ -128,6 +129,49 @@ func _test_failed_precondition_rejection() -> void:
 	_expect(result.get("executed") == false and result.get("reason") == "precondition_failed", "A failed action precondition must reject execution.")
 	_expect(runtime.get("simulation_world").event_log.size() == event_count_before, "Rejected actions must not append world events.")
 	_expect(runtime.get_npc_snapshot("mina").get("memories", []) == memories_before, "Rejected actions must not create memories.")
+	runtime.free()
+
+
+func _test_eat_snack_commits_only_at_cafe() -> void:
+	var runtime = Runtime.new()
+	runtime.configure([{"npc_id": "mina"}], 1, 420)
+	_expect(runtime.add_npc_goal("mina", {
+		"goal_id": "eat_lunch",
+		"kind": "short_term",
+		"action": "eat_snack",
+		"need": "hunger",
+		"priority": 0.8,
+	}), "Mina's snack goal should be accepted.")
+	_expect(runtime.register_npc_behavior_option("mina", {
+		"option_id": "eat_snack_option",
+		"action": "eat_snack",
+		"serves_needs": ["hunger"],
+	}), "The snack behavior option should be accepted.")
+	var world = runtime.get("simulation_world")
+	var before_hunger := float(runtime.get_npc_snapshot("mina").get("internal_state", {}).get("needs", {}).get("hunger", -1.0))
+	runtime.advance_minutes(5)
+	var suggestion: Dictionary = runtime.get_npc_planner_suggestion("mina")
+	_expect(suggestion.get("action") == "eat_snack", "The planner should select Mina's authored snack goal.")
+	var blocked: Dictionary = runtime.execute_npc_action("mina", "snack_without_presence", str(suggestion.get("decision_id", "")))
+	_expect(blocked.get("executed") == false and blocked.get("reason") == "precondition_failed", "Mina must not eat when her physical presence at the cafe is unverified.")
+	_expect(world.event_log.size() == 0, "A rejected snack action must not create a world event.")
+	_expect(is_equal_approx(float(runtime.get_npc_snapshot("mina").get("internal_state", {}).get("needs", {}).get("hunger", -1.0)), before_hunger + 0.004), "A rejected snack action must not change hunger.")
+
+	_expect(world.report_npc_observed_location("mina", "cafe"), "The world fixture should report Mina physically at the cafe.")
+	# Re-evaluate to issue a fresh decision after the rejected precondition.
+	runtime.advance_minutes(5)
+	suggestion = runtime.get_npc_planner_suggestion("mina")
+	var committed: Dictionary = runtime.execute_npc_action("mina", "snack_at_cafe", str(suggestion.get("decision_id", "")))
+	_expect(committed.get("executed") == true, "A registered snack action should commit when Mina is physically at the cafe.")
+	_expect(world.event_log.size() == 1, "A successful snack action should append exactly one authoritative event.")
+	var event: Dictionary = world.event_log.snapshot()[0]
+	_expect(event.get("event_type") == "npc.need.action.committed", "The snack should be represented by an authoritative action event.")
+	_expect(event.get("payload", {}).get("action_id") == "eat_snack", "The event should identify the committed typed action.")
+	var after_hunger := float(runtime.get_npc_snapshot("mina").get("internal_state", {}).get("needs", {}).get("hunger", -1.0))
+	_expect(after_hunger < before_hunger + 0.01, "Eating a snack should reduce hunger.")
+	var memories: Array = runtime.get_npc_snapshot("mina").get("memories", [])
+	_expect(memories.size() == 1 and memories[0].get("source") == "performed", "Mina should retain a personal performed-action memory.")
+	_expect(not runtime.get("simulation_world").goal_agents["mina"].active_goals().any(func(goal): return goal.get("goal_id") == "eat_lunch"), "A committed snack action should complete its linked goal.")
 	runtime.free()
 
 
