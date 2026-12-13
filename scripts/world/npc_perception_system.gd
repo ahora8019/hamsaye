@@ -95,4 +95,5 @@ func _has_line_of_sight(
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
 	var hit: Dictionary = space_state.intersect_ray(query)
+	print("PERCEPTION_DEBUG hit=", hit, " from=", from_position, " to=", to_position, " target=", target_body)
 	return not hit.is_empty() and hit.get("collider") == target_body
