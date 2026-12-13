@@ -15,6 +15,8 @@ func _run_tests() -> void:
 	_test_ignores_low_confidence_inference_and_unknown_events()
 	_test_rejects_invalid_conversation_context()
 	_test_distinguishes_recent_interactions_from_completed_conversations()
+	_test_uses_unexpired_heard_evidence_as_a_question_only()
+	_test_ignores_expired_or_foreign_heard_evidence()
 	if failures > 0:
 		push_error("NPC dialogue context agent tests failed: %d" % failures)
 		quit(1)
@@ -41,6 +43,21 @@ func _memory(event_id: String, event_type: String, day: int, minute: int, source
 		"source": source,
 		"confidence": confidence,
 		"details": details,
+	}
+
+
+func _heard_evidence(observer_id: String = "mina") -> Dictionary:
+	return {
+		"evidence_type": "auditory_observation",
+		"observer_id": observer_id,
+		"sound_id": "sound_001",
+		"source_id": "npc_c",
+		"sound_type": "footstep",
+		"distance_m": 3.5,
+		"received_loudness": 0.42,
+		"occluded": false,
+		"observed_at_seconds": 18.0,
+		"expires_at_seconds": 30.0,
 	}
 
 
@@ -99,6 +116,7 @@ func _expect(condition: bool, message: String) -> void:
 		failures += 1
 		push_error(message)
 
+
 func _test_distinguishes_recent_interactions_from_completed_conversations() -> void:
 	var agent = DialogueContextAgent.new()
 	var accepted := _memory("acc_1", "npc.social.interaction.accepted", 1, 510, "witnessed", 1.0, {"location_id": "school"})
@@ -114,3 +132,34 @@ func _test_distinguishes_recent_interactions_from_completed_conversations() -> v
 	var private_context: Dictionary = agent.build_context("mina", _state("studying", "school", [completed]), "yui", _state("studying", "school"), "brief_question", 515)
 	_expect(private_context.get("topic_id") == "shared_conversation", "The topic stays grounded in the initiator's own memory.")
 	_expect(private_context.get("shared_knowledge") == false, "The initiator must not assume the target remembers the completed conversation.")
+
+
+func _test_uses_unexpired_heard_evidence_as_a_question_only() -> void:
+	var agent = DialogueContextAgent.new()
+	var context: Dictionary = agent.build_context(
+		"mina", _state(), "yui", _state(), "greeting", 515, [_heard_evidence()], 20.0
+	)
+	_expect(context.get("topic_id") == "recent_sound", "A recent sound may provide a cautious conversation topic.")
+	_expect(context.get("evidence_type") == "auditory_observation", "The context must preserve that this is sensory evidence, not a world event.")
+	_expect(context.get("evidence_event_id", "") == "", "A sound observation must not invent an authoritative event id.")
+	_expect(context.get("shared_knowledge") == false, "The target must not be assumed to have heard the same sound.")
+	_expect(context.get("opening_mode") == "ask", "A sound observation must prompt a question rather than an assertion.")
+	_expect(context.get("heard_sound_type") == "footstep", "The sound category should remain available to dialogue.")
+	_expect(context.get("heard_sound_loudness") == 0.42, "Received loudness should be retained as signal strength, not confidence.")
+
+
+func _test_ignores_expired_or_foreign_heard_evidence() -> void:
+	var agent = DialogueContextAgent.new()
+	var expired := _heard_evidence()
+	expired["expires_at_seconds"] = 20.0
+	var foreign := _heard_evidence("yui")
+	var self_sound := _heard_evidence()
+	self_sound["source_id"] = "mina"
+	var malformed := _heard_evidence()
+	malformed["received_loudness"] = NAN
+	for evidence in [expired, foreign, self_sound, malformed]:
+		var context: Dictionary = agent.build_context(
+			"mina", _state(), "yui", _state(), "greeting", 515, [evidence], 20.0
+		)
+		_expect(context.get("topic_id") == "school_day", "Expired, foreign, self-originated, or malformed sound evidence must be ignored.")
+		_expect(context.get("evidence_type", "") == "", "Rejected auditory evidence must not leak into dialogue context.")
