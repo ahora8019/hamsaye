@@ -278,3 +278,13 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - TDD test history: initial test run exposed an assertion naming mismatch for `completed_turn_count`; corrected to the actual contract. Expiry test exposed an invalid fixture reusing one accepted event ID; corrected to use a distinct accepted event. Final Core CI [49168638688](https://github.com/ahora8019/hamsaye/actions/runs/49168638688) passed.
 - Key commits: session state machine `7b62af4`; active-pair guard `4e08ae4`; runtime integration `9515c2b`; runtime test `a347e40`; session expiry `4542591` / `4f93e9b`; completion commit-boundary test `71f6e77`; corrected expiry fixture `83881e4`.
 - No natural-language generation, speech playback, player-facing conversation UI, or player-typed dialogue input is claimed. Web Preview remains failed/unverified; no local Godot, device, export, or FPS profiling is claimed.
+
+
+## Runtime authority and clock hardening — 2026-12-14
+
+- Added `tests/godot/npc_runtime_authority_test.gd` and wired it into Core CI. The test verifies that NPC decision proposals remain advisory: no authoritative Event Log writes, no memory writes, and caller mutation of the returned proposal cannot mutate the agent's retained decision.
+- The same test reproduced a real-time clock bug: `_process(NAN)` contaminated `_minute_accumulator`, so later valid frame deltas could never advance the simulation clock. RED: [49169206952](https://github.com/ahora8019/hamsaye/actions/runs/49169206952), failing only at the expected valid-frame recovery assertion.
+- Fixed `_process` to reject non-finite/non-positive frame deltas before changing either real-time accumulator, and to reject a non-finite configured seconds-per-minute value. GREEN: [49169299601](https://github.com/ahora8019/hamsaye/actions/runs/49169299601).
+- Added Runtime-level batch/step parity coverage: five-minute fast-forward versus five one-minute calls across midnight, comparing both authoritative snapshots and ordered emitted events. Full Core CI: [49169394111](https://github.com/ahora8019/hamsaye/actions/runs/49169394111) passed.
+- Commits: authority test + CI wiring `9ebf67a`; runtime frame-delta fix `f864c3d`; runtime batch/step parity test `ed670b7`.
+- No local Godot, device, export, Web Preview, FPS, or real performance benchmark is claimed. Web Preview remains failed/unverified.
