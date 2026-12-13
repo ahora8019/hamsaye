@@ -272,10 +272,9 @@ func request_social_interaction_outcome(initiator_id: String, target_id: String,
 	return outcome
 
 
-## H-001: two NPCs share one interaction site only when their reported presence
-## locations match and are non-empty. "unverified" presence keeps the scheduled
-## fallback so scenes without a presence reporter keep working until the
-## perception layer replaces it.
+## H-001: two NPCs share one interaction site only when their reported physical
+## presence resolves to the same non-empty district. Unverified and in-transit
+## NPCs fail closed; scheduled destinations never establish co-presence.
 func _presence_locations_match(first_id: String, second_id: String) -> bool:
 	if simulation_world == null:
 		return false

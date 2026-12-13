@@ -56,7 +56,13 @@ func _run_tests() -> void:
 	var route_graph = slice.get_node("LocationRouteGraph")
 	mina_body.global_position = route_graph.get_location_position("cafe") + Vector3(0.0, 0.9, 0.0)
 	await physics_frame
-	_expect(runtime.get_npc_snapshot("mina").get("presence", {}) == {"status": "observed_at_location", "location_id": "cafe"}, "The actor must report physical arrival only after its body reaches the destination anchor.")
+	_expect(runtime.get_npc_snapshot("mina").get("presence", {}) == {"status": "observed_at_location", "location_id": "cafe"}, "The actor must report physical arrival after entering the cafe district.")
+	mina_body.global_position = Vector3(17.0, 0.9, 8.0)
+	await physics_frame
+	_expect(runtime.get_npc_snapshot("mina").get("presence", {}) == {"status": "observed_at_location", "location_id": "cafe"}, "The actor must remain present inside the cafe district away from its route anchor.")
+	mina_body.global_position = Vector3(0.0, 0.9, 25.0)
+	await physics_frame
+	_expect(runtime.get_npc_snapshot("mina").get("presence", {}) == {"status": "in_transit", "location_id": ""}, "The actor must become unlocated after leaving every authored district.")
 	_expect(yui_body.global_position.distance_to(yui_start) > 0.05, "Yui's actor must move after the shared schedule dispatch.")
 
 	if failures > 0:
