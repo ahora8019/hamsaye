@@ -14,6 +14,7 @@ func _run_tests() -> void:
 	_test_uses_activity_fallback_without_inventing_evidence()
 	_test_ignores_low_confidence_inference_and_unknown_events()
 	_test_rejects_invalid_conversation_context()
+	_test_distinguishes_recent_interactions_from_completed_conversations()
 	if failures > 0:
 		push_error("NPC dialogue context agent tests failed: %d" % failures)
 		quit(1)
@@ -97,3 +98,19 @@ func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+func _test_distinguishes_recent_interactions_from_completed_conversations() -> void:
+	var agent = DialogueContextAgent.new()
+	var accepted := _memory("acc_1", "npc.social.interaction.accepted", 1, 510, "witnessed", 1.0, {"location_id": "school"})
+	var context: Dictionary = agent.build_context("mina", _state("studying", "school", [accepted]), "yui", _state("studying", "school"), "greeting", 515)
+	_expect(context.get("topic_id") == "recent_interaction", "An accepted interaction is evidence of a recent interaction, not of a completed conversation.")
+	_expect(context.get("evidence_event_id") == "acc_1", "The accepted interaction should stay the supporting evidence.")
+
+	var completed := _memory("done_1", "npc.social.conversation.completed", 1, 510, "witnessed", 1.0, {"location_id": "school"})
+	var shared_context: Dictionary = agent.build_context("mina", _state("studying", "school", [completed]), "yui", _state("studying", "school", [completed]), "brief_question", 515)
+	_expect(shared_context.get("topic_id") == "shared_conversation", "Only an explicitly recorded completed conversation may use the shared_conversation topic.")
+	_expect(shared_context.get("shared_knowledge") == true, "A recorded completed conversation remembered by both NPCs is shared knowledge.")
+
+	var private_context: Dictionary = agent.build_context("mina", _state("studying", "school", [completed]), "yui", _state("studying", "school"), "brief_question", 515)
+	_expect(private_context.get("topic_id") == "shared_conversation", "The topic stays grounded in the initiator's own memory.")
+	_expect(private_context.get("shared_knowledge") == false, "The initiator must not assume the target remembers the completed conversation.")

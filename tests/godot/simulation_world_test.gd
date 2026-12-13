@@ -32,6 +32,7 @@ func _run_tests() -> void:
 	_test_rejects_non_finite_confidence_for_world_memories()
 	_test_batch_advance_equals_single_minute_steps()
 	_test_per_npc_snapshot_contract_scales()
+	_test_records_explicit_completed_conversations()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -153,6 +154,7 @@ func _test_processes_intermediate_schedule_transitions() -> void:
 		_expect(events[2]["activity_id"] == "club", "Third transition should enter club.")
 		_expect(events[3]["minute_of_day"] == 540, "Fourth transition should occur when club ends.")
 		_expect(events[3]["activity_id"] == "idle", "Fourth transition should return to idle.")
+
 
 
 func _test_memory_requires_explicit_event_observation() -> void:
@@ -421,3 +423,21 @@ func _test_per_npc_snapshot_contract_scales() -> void:
 			memory_max = maxi(memory_max, count)
 		_expect(int(metrics.get("memory_count", -1)) == memory_total, "Metrics must report total memories across NPCs (N=%d)." % npc_count)
 		_expect(int(metrics.get("max_memories_per_npc", -1)) == memory_max, "Metrics must report the largest per-NPC memory count (N=%d)." % npc_count)
+
+func _test_records_explicit_completed_conversations() -> void:
+	# H-005 contract: the shared_conversation topic may only be grounded in an
+	# explicitly recorded completed conversation, committed by the world.
+	var world = SimulationWorld.new([
+		{"npc_id": "mina", "schedule": [{"activity_id": "studying", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
+		{"npc_id": "yui", "schedule": [{"activity_id": "studying", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
+	], 1, 420)
+	var event: Dictionary = world.record_completed_conversation(["mina", "yui"], "library_study")
+	_expect(str(event.get("event_type", "")) == "npc.social.conversation.completed", "A completed conversation must be committed as its own event type.")
+	_expect(world.event_log.size() == 1, "The completed conversation must enter the authoritative event log exactly once.")
+	_expect(world.snapshot()["npcs"][0]["memories"].size() == 1 and world.snapshot()["npcs"][1]["memories"].size() == 1, "Both participants must remember the completed conversation.")
+
+	var log_size: int = world.event_log.size()
+	_expect(world.record_completed_conversation(["mina", "mina"], "self_talk").is_empty(), "A single-participant conversation must be rejected.")
+	_expect(world.record_completed_conversation(["mina", "ghost"], "unknown").is_empty(), "Unknown participants must be rejected.")
+	_expect(world.record_completed_conversation(["mina"], "alone").is_empty(), "Malformed participant lists must be rejected.")
+	_expect(world.event_log.size() == log_size, "Rejected completed conversations must not mutate the event log.")
