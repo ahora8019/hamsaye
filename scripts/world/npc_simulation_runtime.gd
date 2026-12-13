@@ -86,10 +86,12 @@ func _process(delta: float) -> void:
 func _dispatch_snapshot() -> void:
 	if simulation_world == null:
 		return
-	var snapshot: Dictionary = simulation_world.snapshot()
-	for npc_state in snapshot.get("npcs", []):
-		var npc_id := str(npc_state.get("npc_id", ""))
-		if actors.has(npc_id):
+	var npc_ids: Array = actors.keys()
+	npc_ids.sort()
+	for npc_id_value in npc_ids:
+		var npc_id := str(npc_id_value)
+		var npc_state: Dictionary = simulation_world.snapshot_npc(npc_id)
+		if not npc_state.is_empty() and actors.has(npc_id):
 			actors[npc_id].apply_npc_snapshot(npc_state)
 
 
@@ -142,6 +144,10 @@ func evaluate_autonomous_social_intents() -> Array:
 
 	var npc_ids: Array = actors.keys()
 	npc_ids.sort()
+	var npc_states: Dictionary = {}
+	for npc_id_value in npc_ids:
+		var npc_id := str(npc_id_value)
+		npc_states[npc_id] = get_npc_snapshot(npc_id)
 	var clock_state: Dictionary = simulation_world.clock.snapshot()
 	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
 	var engaged_npcs: Dictionary = {}
@@ -152,8 +158,8 @@ func evaluate_autonomous_social_intents() -> Array:
 			var second_id := str(npc_ids[second_index])
 			if engaged_npcs.has(first_id) or engaged_npcs.has(second_id):
 				continue
-			var first_state: Dictionary = get_npc_snapshot(first_id)
-			var second_state: Dictionary = get_npc_snapshot(second_id)
+			var first_state: Dictionary = npc_states.get(first_id, {})
+			var second_state: Dictionary = npc_states.get(second_id, {})
 			var proposal: Dictionary = _social_intent_scheduler.propose_pair(
 				first_id,
 				first_state,
@@ -271,8 +277,10 @@ func request_social_interaction_outcome(initiator_id: String, target_id: String,
 ## fallback so scenes without a presence reporter keep working until the
 ## perception layer replaces it.
 func _presence_locations_match(first_id: String, second_id: String) -> bool:
-	var first_presence: Dictionary = get_npc_snapshot(first_id).get("presence", {})
-	var second_presence: Dictionary = get_npc_snapshot(second_id).get("presence", {})
+	if simulation_world == null:
+		return false
+	var first_presence: Dictionary = simulation_world.get_npc_presence(first_id)
+	var second_presence: Dictionary = simulation_world.get_npc_presence(second_id)
 	var first_location := str(first_presence.get("location_id", ""))
 	var second_location := str(second_presence.get("location_id", ""))
 	if first_location.is_empty() or second_location.is_empty():

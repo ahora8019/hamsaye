@@ -16,8 +16,8 @@ var social_agent = SocialAgent.new()
 
 ## Values: String location id reported by the scene layer, or "" while the NPC
 ## is moving between locations. NPCs never reported by the scene layer stay
-## "unverified" and fall back to their scheduled destination until a future
-## perception/location-resolver layer replaces this temporary rule.
+## "unverified" and expose no physical location; their scheduled destination
+## remains separately available in the NPC snapshot.
 var observed_locations: Dictionary = {}
 
 
@@ -109,8 +109,8 @@ func report_npc_observed_location(npc_id: String, location_id: String) -> bool:
 
 
 ## Presence contract shared by encounter validation, interaction validation,
-## and snapshots. "unverified" keeps the pre-presence behaviour (scheduled
-## destination as a provisional location) until perception replaces it.
+## and snapshots. "unverified" deliberately has no physical location until
+## the scene layer reports an observed route-anchor location.
 func get_npc_presence(npc_id: String) -> Dictionary:
 	return _npc_presence(npc_id)
 
