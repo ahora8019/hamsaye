@@ -76,6 +76,12 @@ func _physics_process(delta: float) -> void:
 		_refresh_perception()
 
 
+## Runtime calls this before registration so the next physical-position
+## sample is reported even if the actor was previously unregistered.
+func reset_presence_report_cache() -> void:
+	_reported_presence_location = ""
+
+
 func get_npc_id() -> String:
 	return npc_id
 
