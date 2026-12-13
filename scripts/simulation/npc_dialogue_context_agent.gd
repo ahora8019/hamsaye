@@ -9,7 +9,8 @@ const ALLOWED_SOURCES: Array[String] = ["witnessed", "told", "inferred", "public
 const RELEVANT_EVENT_TYPES: Array[String] = [
 	"npc.activity.changed",
 	"npc.social.encounter",
-	"npc.social.interaction.accepted"
+	"npc.social.interaction.accepted",
+	"npc.social.conversation.completed"
 ]
 const MAX_MEMORY_AGE_MINUTES: int = 180
 const MIN_INFERENCE_CONFIDENCE: float = 0.6
@@ -133,6 +134,8 @@ func _topic_for_memory(memory: Dictionary) -> String:
 	if event_type == "npc.social.encounter":
 		return "recent_encounter"
 	if event_type == "npc.social.interaction.accepted":
+		return "recent_interaction"
+	if event_type == "npc.social.conversation.completed":
 		return "shared_conversation"
 	var details: Dictionary = memory.get("details", {})
 	return _topic_for_activity(str(details.get("activity_id", "")))

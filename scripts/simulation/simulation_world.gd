@@ -174,6 +174,54 @@ func _npc_snapshot(npc_id: String) -> Dictionary:
 	return npc_snapshot
 
 
+## Explicitly record a completed conversation between two co-present NPCs
+## (H-005). This is the only path that produces "npc.social.conversation.
+## completed" events, so the "shared_conversation" dialogue topic stays
+## grounded in an authoritative, mutually remembered fact. Rejected proposals
+## mutate nothing.
+func record_completed_conversation(participant_ids: Array, summary_topic: String = "") -> Dictionary:
+	if participant_ids.size() != 2:
+		return {}
+
+	var first_id := str(participant_ids[0])
+	var second_id := str(participant_ids[1])
+	if first_id.is_empty() or second_id.is_empty() or first_id == second_id:
+		return {}
+	if not npc_agents.has(first_id) or not npc_agents.has(second_id):
+		return {}
+
+	var ordered_ids: Array[String] = [first_id, second_id]
+	ordered_ids.sort()
+	var first_presence := _npc_presence(ordered_ids[0])
+	var second_presence := _npc_presence(ordered_ids[1])
+	var location_id := str(first_presence.get("location_id", ""))
+	if location_id.is_empty() or location_id != str(second_presence.get("location_id", "")):
+		return {}
+
+	var day := int(clock.day)
+	var minute := int(clock.minute_of_day)
+	var event_id := "d%d_m%d_social_conversation_completed_%s_%s" % [day, minute, ordered_ids[0], ordered_ids[1]]
+	var event := {
+		"event_id": event_id,
+		"event_type": "npc.social.conversation.completed",
+		"day": day,
+		"minute_of_day": minute,
+		"payload": {
+			"participant_ids": ordered_ids,
+			"location_id": location_id,
+			"summary_topic": str(summary_topic),
+			"presence_statuses": [str(first_presence.get("status", "")), str(second_presence.get("status", ""))],
+		}
+	}
+	if not event_log.append_event(event):
+		return {}
+
+	var stored_event: Dictionary = event_log.get_event(event_id)
+	for npc_id in ordered_ids:
+		memory_agents[npc_id].observe_event(stored_event, "witnessed", 1.0)
+	return stored_event
+
+
 func record_social_encounter(participant_ids: Array, distance_m: float) -> Dictionary:
 	if participant_ids.size() != 2 or not is_finite(distance_m):
 		return {}
