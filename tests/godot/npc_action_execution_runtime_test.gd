@@ -159,8 +159,9 @@ func _test_eat_snack_commits_only_at_cafe() -> void:
 	_expect(is_equal_approx(float(runtime.get_npc_snapshot("mina").get("internal_state", {}).get("needs", {}).get("hunger", -1.0)), before_hunger + 0.004), "A rejected snack action must not change hunger.")
 
 	_expect(world.report_npc_observed_location("mina", "cafe"), "The world fixture should report Mina physically at the cafe.")
-	# Re-evaluate to issue a fresh decision after the rejected precondition.
-	runtime.advance_minutes(5)
+	# Re-evaluate directly so this test exercises the explicit execution API;
+	# the automatic-dispatch path is covered separately below.
+	runtime.evaluate_npc_planners()
 	suggestion = runtime.get_npc_planner_suggestion("mina")
 	var committed: Dictionary = runtime.execute_npc_action("mina", "snack_at_cafe", str(suggestion.get("decision_id", "")))
 	_expect(committed.get("executed") == true, "A registered snack action should commit when Mina is physically at the cafe.")
