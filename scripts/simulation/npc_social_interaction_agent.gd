@@ -5,6 +5,22 @@ class_name HamsayeNpcSocialInteractionAgent
 const PROXIMITY_RADIUS_METERS: float = 2.5
 
 
+## Shared presence contract resolver. NPC state snapshots carry a "presence"
+## dictionary produced by the simulation world ("observed_at_location",
+## "in_transit", or "unverified"). States without presence fall back to their
+## scheduled location id, preserving the behaviour of tests and callers that
+## build state dictionaries directly. A future perception or location-resolver
+## layer only needs to feed the world's observed-location registry; this
+## resolution rule stays the single seam to replace.
+static func resolve_presence_location(state: Dictionary) -> String:
+	var presence_value = state.get("presence", {})
+	if presence_value is Dictionary and not presence_value.is_empty():
+		if str(presence_value.get("status", "")) == "in_transit":
+			return ""
+		return str(presence_value.get("location_id", ""))
+	return str(state.get("location_id", ""))
+
+
 func propose_pair(npc_a_id: String, position_a: Vector3, npc_b_id: String, position_b: Vector3) -> Dictionary:
 	if npc_a_id.is_empty() or npc_b_id.is_empty() or npc_a_id == npc_b_id:
 		return {}
@@ -32,14 +48,14 @@ const ALLOWED_INTENTS: Array[String] = ["greeting", "brief_question", "invite_to
 
 
 func evaluate_interaction(
-	initiator_id: String,
-	initiator_state: Dictionary,
-	target_id: String,
-	target_state: Dictionary,
-	intent: String,
-	distance_m: float,
-	initiator_profile: Dictionary = {},
-	target_profile: Dictionary = {}
+		initiator_id: String,
+		initiator_state: Dictionary,
+		target_id: String,
+		target_state: Dictionary,
+		intent: String,
+		distance_m: float,
+		initiator_profile: Dictionary = {},
+		target_profile: Dictionary = {}
 ) -> Dictionary:
 	if initiator_id.is_empty() or target_id.is_empty() or initiator_id == target_id:
 		return {}
@@ -48,8 +64,10 @@ func evaluate_interaction(
 	if distance_m < 0.0 or distance_m > PROXIMITY_RADIUS_METERS:
 		return {}
 
-	var initiator_location := str(initiator_state.get("location_id", ""))
-	var target_location := str(target_state.get("location_id", ""))
+	# Presence locations, not scheduled destinations, decide whether two NPCs
+	# share one interaction site. An NPC that is in transit is present nowhere.
+	var initiator_location := resolve_presence_location(initiator_state)
+	var target_location := resolve_presence_location(target_state)
 	if initiator_location.is_empty() or initiator_location != target_location:
 		return {}
 

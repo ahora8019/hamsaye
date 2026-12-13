@@ -12,20 +12,23 @@ const TEMPERAMENT_INTENTS := {
 
 
 func propose_pair(
-	first_id: String,
-	first_state: Dictionary,
-	first_profile: Dictionary,
-	second_id: String,
-	second_state: Dictionary,
-	second_profile: Dictionary,
-	absolute_minute: int
+		first_id: String,
+		first_state: Dictionary,
+		first_profile: Dictionary,
+		second_id: String,
+		second_state: Dictionary,
+		second_profile: Dictionary,
+		absolute_minute: int
 ) -> Dictionary:
 	if first_id.is_empty() or second_id.is_empty() or first_id == second_id:
 		return {}
 	if absolute_minute < 0:
 		return {}
-	var first_location := str(first_state.get("location_id", ""))
-	var second_location := str(second_state.get("location_id", ""))
+	# Autonomous proposals require one shared presence location. Scheduled
+	# destinations alone are not enough: NPCs that are still travelling are
+	# present nowhere and must not initiate social contact.
+	var first_location := SocialAgent.resolve_presence_location(first_state)
+	var second_location := SocialAgent.resolve_presence_location(second_state)
 	if first_location.is_empty() or first_location != second_location:
 		return {}
 	if str(first_state.get("social_availability", "available")) != "available":

@@ -2,6 +2,8 @@ extends RefCounted
 class_name HamsayeNpcDialogueContextAgent
 ## Builds a bounded, evidence-aware dialogue context. It does not generate prose or mutate world state.
 
+const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_agent.gd")
+
 const ALLOWED_INTENTS: Array[String] = ["greeting", "brief_question", "invite_to_talk"]
 const ALLOWED_SOURCES: Array[String] = ["witnessed", "told", "inferred", "public"]
 const RELEVANT_EVENT_TYPES: Array[String] = [
@@ -14,20 +16,22 @@ const MIN_INFERENCE_CONFIDENCE: float = 0.6
 
 
 func build_context(
-	initiator_id: String,
-	initiator_state: Dictionary,
-	target_id: String,
-	target_state: Dictionary,
-	intent: String,
-	absolute_minute: int
+		initiator_id: String,
+		initiator_state: Dictionary,
+		target_id: String,
+		target_state: Dictionary,
+		intent: String,
+		absolute_minute: int
 ) -> Dictionary:
 	if initiator_id.is_empty() or target_id.is_empty() or initiator_id == target_id:
 		return {}
 	if not ALLOWED_INTENTS.has(intent) or absolute_minute < 0:
 		return {}
 
-	var location_id := str(initiator_state.get("location_id", ""))
-	if location_id.is_empty() or location_id != str(target_state.get("location_id", "")):
+	# Presence locations decide where the conversation happens; scheduled
+	# destinations are only a fallback for states without presence data.
+	var location_id := SocialAgent.resolve_presence_location(initiator_state)
+	if location_id.is_empty() or location_id != SocialAgent.resolve_presence_location(target_state):
 		return {}
 	if str(initiator_state.get("social_availability", "available")) != "available":
 		return {}
