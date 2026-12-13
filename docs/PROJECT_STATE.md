@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `5a7f171fe1f9bf6df8d0cdd3720c8a77dca5f24c`
+Verified implementation head: `2af7777ab179597dbc6a9783b6b756738ffeeacb`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -61,7 +61,7 @@ Verified implementation head: `5a7f171fe1f9bf6df8d0cdd3720c8a77dca5f24c`
 - TDD RED for the actor feedback hook: [49173982481](https://github.com/ahora8019/hamsaye/actions/runs/49173982481) failed because the hook was absent. GREEN: [49174023181](https://github.com/ahora8019/hamsaye/actions/runs/49174023181) passed all 34 configured steps. The additional Runtime -> World -> Actor integration test passed in [49174162787](https://github.com/ahora8019/hamsaye/actions/runs/49174162787).
 - Relevant implementation commits: world action 7a3f784; performed-memory provenance ba1949e; Runtime handler e420013; automatic dispatch 1f312a9; Mina's authored goal fc3245a; decision-source hardening 3fef2f0; Actor feedback 3581feb; Runtime notification 40bddeb.
 - Latest Web Preview run [49174161406](https://github.com/ahora8019/hamsaye/actions/runs/49174161406) failed. No local Godot run, real-device test, FPS benchmark, export verification, or successful Web Preview is claimed.
-- Remaining vertical-slice gap: the pieces are tested in the runtime and actor integration harness, but there is not yet a full timed scene test proving Mina naturally walks from school to cafe, becomes physically present, and automatically performs the action in one continuous run. No eating animation, food inventory, player action, save/load, or replay is implemented.
+- A scene integration test now places Mina's Actor in the cafe region, refreshes the route-graph-backed physical-presence report, advances to the next five-minute planner boundary, and verifies the automatic world commit, performed memory, and visible Eating feedback. The remaining vertical-slice gap is verifying the complete natural waypoint journey from school to cafe followed by the autonomous action in one uninterrupted scene run. No eating animation, food inventory, player action, save/load, or replay is implemented.
 
 ## Validation evidence
 - Core CI [49168638688](https://github.com/ahora8019/hamsaye/actions/runs/49168638688) passed on implementation/test commit `83881e4`; import validation, scene smoke, layout, and all configured Godot test scripts passed, including the new conversation-session and shared-runtime lifecycle tests.
