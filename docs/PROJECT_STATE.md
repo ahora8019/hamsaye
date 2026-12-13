@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `ed670b78bdff89b03826203996c46ad135025bb0`
+Verified implementation head: `b0574518be56da7076d0b93d1e2f4e06ea346406`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -29,15 +29,16 @@ Verified implementation head: `ed670b78bdff89b03826203996c46ad135025bb0`
 - Per-NPC short-lived auditory evidence buffers: deduplicated sound observations, 64-entry cap, 12-second default expiry, source attribution, and no assertion that the implied sound event occurred.
 - Hearing excludes the observer's own emitted sounds. Hearing observations remain separate from long-term memories and authoritative world events.
 - World-owned deterministic internal state per NPC for hunger, energy, social need, stress, and derived emotional state. It advances once per authoritative world minute after schedule resolution, supports awake/sleep drift, validated need stimuli, snapshots, and threshold-crossing observations.
-- Per-NPC goal and decision agents owned by `SimulationWorld`. Goal ranking consumes the NPC's current internal-needs snapshot; decision scoring returns an advisory suggestion and supports deterministic interrupts. The pipeline does not execute actions or mutate authoritative world state.
+- Per-NPC goal and decision agents owned by `SimulationWorld`. Goal ranking consumes the NPC's current internal-needs snapshot; the five-minute Runtime planner evaluates in stable NPC-ID order and stores timestamped advisory suggestions.
+- `HamsayeNpcActionExecutor` is a separate registered-handler boundary. Runtime revalidates the current decision ID, suggestion age, active goal/action match, and handler registration before dispatch; handlers must pass a precondition and return a committed result. Request IDs prevent a successful request from being replayed.
 
 ## Known limitations
 - District-region presence is coarse spatial classification, not building-interior detection.
 - Hearing uses a deliberately simple attenuation model, not a physical/acoustic simulation. No actual audio clip playback, speech recognition, semantic sound classification, light/stealth model, or non-NPC object perception exists.
 - Footstep sound events are currently emitted for NPC locomotion only; player, weather, doors, objects, and authored ambient sources are not wired.
 - Auditory evidence is short-lived and per-NPC. It can now be passed to dialogue context as a question-only cue; it is still not promoted into long-term memory and must remain distinguishable from witnessed world events.
-- Internal needs/emotional state advance with the authoritative simulation clock after each minute's schedule resolution. They are exposed to goal ranking, but do not yet drive an autonomous decision cadence, action planner, navigation, or animation.
-- Goal ranking is connected to live internal state and decision scoring. Goals and behavior options are not yet authored for Mina/Yui, and no autonomous planner or action execution layer exists.
+- Internal needs/emotional state advance with the authoritative simulation clock after each minute's schedule resolution. Goal ranking consumes these snapshots and the Runtime planner evaluates every five minutes; needs still do not drive navigation, animation, or a real gameplay action.
+- Goal ranking, decision scoring, and five-minute planner cadence are integrated. Goals and behavior options are not yet authored for Mina/Yui. The action executor currently has only a no-op test handler; no gameplay action handler, actor movement, or authoritative action event is wired.
 - Custom needs are extensibility hooks; they do not yet influence emotional state or decisions unless explicitly used as inputs to a future consumer.
 - Waypoint movement has no full obstacle avoidance or NavigationServer/NavMesh pathfinding.
 - Dialogue context and turn-taking are implemented, but no natural-language generation, player-facing conversation UI, speech/audio playback, or player-to-NPC typed conversation flow exists yet.
@@ -45,6 +46,16 @@ Verified implementation head: `ed670b78bdff89b03826203996c46ad135025bb0`
 - No persistent save/load, deterministic replay, simulation LOD, or full-day multi-NPC scenario.
 - No final art, character animation, device FPS profiling, or real-device validation.
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
+
+## Action execution boundary — 2026-12-14
+
+- Added `scripts/simulation/npc_action_executor.gd` as a separate registry for explicitly registered action IDs, preconditions, and handlers. The executor has no direct world or scene reference and passes defensive context copies to callbacks.
+- Added Runtime APIs `register_npc_action_handler` and `execute_npc_action`. Runtime accepts only a current `suggested` decision whose ID still matches the Decision Agent, whose age is within the planner interval, and whose source is an active goal whose action matches the suggestion.
+- Unknown NPCs, stale decisions, missing/cancelled/completed goals, unsupported suggestion sources, unregistered actions, failed preconditions, and duplicate request IDs are rejected. Successful request IDs are retained for the simulation session to prevent replay.
+- The current integration test uses a no-op handler only. It proves dispatch and idempotency without creating Event Log entries or memories; no gameplay action, actor movement, need mutation, or authoritative action event is wired yet.
+- TDD RED: [49172424341](https://github.com/ahora8019/hamsaye/actions/runs/49172424341) failed because the Runtime action-execution API was absent. GREEN: [49172567775](https://github.com/ahora8019/hamsaye/actions/runs/49172567775) passed import validation and the complete configured Godot test suite, including the new action-execution runtime test.
+- Commits: action test contract `163eeb0`; CI test wiring `84baa97`; explicit API-existence RED guard `2ff1132`; executor `9c19afd`; Runtime validation/dispatch `b057451`.
+- Web Preview on the implementation commit still failed. No local Godot, device, export, FPS, or deployment validation is claimed.
 
 ## Validation evidence
 - Core CI [49168638688](https://github.com/ahora8019/hamsaye/actions/runs/49168638688) passed on implementation/test commit `83881e4`; import validation, scene smoke, layout, and all configured Godot test scripts passed, including the new conversation-session and shared-runtime lifecycle tests.
@@ -60,10 +71,10 @@ Verified implementation head: `ed670b78bdff89b03826203996c46ad135025bb0`
 - No local Godot run or real-device run is claimed.
 
 ## Immediate next work
-1. Author initial goals and behavior options for Mina/Yui, then define a deterministic decision cadence.
-2. Build the proposal-only planner with explicit active-goal, interruption, cancellation, and revalidation semantics; keep action execution behind validated world APIs.
-3. Define a separate, provenance-safe policy for whether auditory observations may ever become long-term memories; preserve source, signal strength, expiry, and uncertainty. Dialogue use alone must never promote evidence.
-4. Add player-to-NPC typed dialogue input and a presentation/UI layer without allowing UI or model suggestions to mutate authoritative state.
+1. Author a small set of explicit daily goals and behavior options for Mina/Yui.
+2. Add the first typed gameplay Action Handler, with a matching `SimulationWorld` validation/commit API; begin with one harmless action and keep movement out until its preconditions and cancellation semantics are tested.
+3. Connect the first accepted action to a visible NPC response in the greybox, without letting planner suggestions or UI write directly to world state.
+4. Add player-to-NPC typed dialogue input and a presentation layer while preserving the existing conversation state machine and provenance rules.
 5. Add persistence and deterministic replay before expanding simulation scale.
 
 
