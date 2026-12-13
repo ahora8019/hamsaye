@@ -31,6 +31,7 @@ func _run_tests() -> void:
 	_expect(mina.simulation_runtime == runtime, "Mina must consume the shared runtime.")
 	_expect(yui.simulation_runtime == runtime, "Yui must consume the same shared runtime.")
 	_expect(runtime.get("simulation_world").snapshot().get("npcs", []).size() == 2, "The shared SimulationWorld must own both NPCs.")
+	_expect(runtime.get_npc_snapshot("mina") == runtime.get("simulation_world").snapshot_npc("mina"), "Runtime per-NPC snapshots must match the world's direct per-NPC API.")
 
 	var mina_body := mina.get_node("Body") as CharacterBody3D
 	var yui_body := yui.get_node("Body") as CharacterBody3D
@@ -38,6 +39,7 @@ func _run_tests() -> void:
 	var yui_start := yui_body.global_position
 
 	var first_events: Array = runtime.advance_minutes(1)
+	_expect(runtime.get_npc_snapshot("mina").get("presence", {}).get("status") == "in_transit", "A schedule change must mark the NPC in transit until its body reaches the destination.")
 	_expect(runtime.get_npc_snapshot("mina").get("location_id") == "cafe", "Mina must transition to the cafe at 07:01.")
 	_expect(runtime.get_npc_snapshot("yui").get("location_id") == "residential", "Yui must retain her own residential schedule at 07:01.")
 	_expect(_has_transition(first_events, "mina", "visit_cafe"), "The central runtime must emit Mina's transition.")
@@ -51,6 +53,10 @@ func _run_tests() -> void:
 	for _frame in range(30):
 		await physics_frame
 	_expect(mina_body.global_position.distance_to(mina_start) > 0.05, "Mina's actor must move after the shared schedule dispatch.")
+	var route_graph = slice.get_node("LocationRouteGraph")
+	mina_body.global_position = route_graph.get_location_position("cafe") + Vector3(0.0, 0.9, 0.0)
+	await physics_frame
+	_expect(runtime.get_npc_snapshot("mina").get("presence", {}) == {"status": "observed_at_location", "location_id": "cafe"}, "The actor must report physical arrival only after its body reaches the destination anchor.")
 	_expect(yui_body.global_position.distance_to(yui_start) > 0.05, "Yui's actor must move after the shared schedule dispatch.")
 
 	if failures > 0:

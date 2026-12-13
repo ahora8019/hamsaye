@@ -1,5 +1,11 @@
 extends SceneTree
 
+class DummyNpcActor:
+	extends Node3D
+	var npc_id: String = ""
+	func apply_npc_snapshot(_state: Dictionary, _initial: bool = false) -> void:
+		pass
+
 var failures: int = 0
 
 
