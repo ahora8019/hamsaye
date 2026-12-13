@@ -126,3 +126,14 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Local verification: all 19 Godot suites pass (import, scene smoke, layout, routing, adapters, movement, actor/runtime integration, clock, schedules, world, social decision/interaction/availability/intent, dialogue context, event log, memory). GitHub Actions Core checks run on every push to development; the H-005 interim commits failed as expected while the prepared H-006 red tests were still in place, and the final H-006 commit e29604c completed successfully (Core checks run 148), matching a local scratch-worktree rerun of all 19 suites.
 - **Scope/limitations:** structural metrics are counts, not profiling; the completed-conversation recording path is authoritative but not yet wired to any scene-level conversation flow; no dialogue prose, animation, relationship scoring, persistence, or cloud AI is involved.
 - **Next task:** wire conversation flow to the recording path, then perception/location resolution to retire the "unverified" fallback documented on `observed_locations`.
+
+
+## Runtime consistency and validation hardening — 2026-12-14
+
+- **H-001 follow-up:** removed the scheduled-destination fallback from physical presence. Unobserved NPCs now expose `unverified` with an empty physical location; social interactions, encounters, and completed conversations require `observed_at_location`. A route-anchor resolver and actor-side reporting mark schedule transitions as transit and report arrival only when the physical body reaches a location anchor.
+- **H-003 follow-up:** moved runtime dispatch, proximity evaluation, and autonomous social intent evaluation into the one-minute loop. A batched runtime advance now evaluates every intermediate social opportunity in the same order as repeated one-minute advances.
+- **H-004 follow-up:** runtime `get_npc_snapshot` delegates directly to `SimulationWorld.snapshot_npc`, avoiding repeated full-world snapshots in pair loops.
+- **H-006 follow-up:** Event Log and Memory Agent reject wrong-typed IDs/types/timestamps and non-dictionary payloads before mutation; identifiers are trimmed and validated as non-empty strings.
+- Regression tests now cover unverified presence, physical arrival, batched-vs-stepped runtime parity, direct per-NPC snapshot consistency, and malformed event/memory shapes.
+- Test-first history: regression tests were committed before implementation in `2139bc2`; implementation follow-ups are `a8fe602` and `a527549`. The current CI run must pass before this follow-up is considered complete.
+- No FPS, device-performance, NavMesh, or full-perception claim is made.
