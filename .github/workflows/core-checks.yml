@@ -31,6 +31,8 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/npc_location_adapter_test.gd
       - name: Run NPC movement controller tests
         run: godot --headless --path . --script res://tests/godot/npc_movement_controller_test.gd
+      - name: Run NPC perception system tests
+        run: godot --headless --path . --script res://tests/godot/npc_perception_system_test.gd
       - name: Run NPC actor integration tests
         run: godot --headless --path . --script res://tests/godot/npc_actor_integration_test.gd
       - name: Run shared NPC simulation runtime tests
