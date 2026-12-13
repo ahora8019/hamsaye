@@ -34,6 +34,9 @@ func _run_tests() -> void:
 	_test_batch_advance_equals_single_minute_steps()
 	_test_per_npc_snapshot_contract_scales()
 	_test_records_explicit_completed_conversations()
+	_test_internal_state_is_advanced_by_authoritative_world_ticks()
+	_test_internal_state_sleep_uses_schedule_metadata()
+	_test_internal_state_batch_matches_stepped_world_progression()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -465,3 +468,47 @@ func _test_records_explicit_completed_conversations() -> void:
 	_expect(world.record_completed_conversation(["mina", "ghost"], "unknown").is_empty(), "Unknown participants must be rejected.")
 	_expect(world.record_completed_conversation(["mina"], "alone").is_empty(), "Malformed participant lists must be rejected.")
 	_expect(world.event_log.size() == log_size, "Rejected completed conversations must not mutate the event log.")
+
+
+func _test_internal_state_is_advanced_by_authoritative_world_ticks() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "npc_a", "schedule": []}
+	], 1, 600)
+	var before: Dictionary = world.snapshot_npc("npc_a").get("internal_state", {})
+	_expect(not before.is_empty(), "Every world NPC snapshot must expose its owned internal needs state.")
+	world.advance_minutes(10)
+	var after: Dictionary = world.snapshot_npc("npc_a").get("internal_state", {})
+	_expect(float(after.get("needs", {}).get("hunger", -1.0)) > float(before.get("needs", {}).get("hunger", 1.0)), "World ticks must advance awake hunger without a separate caller.")
+	_expect(float(after.get("needs", {}).get("energy", 1.0)) < float(before.get("needs", {}).get("energy", 0.0)), "World ticks must drain awake energy.")
+	_expect(float(after.get("needs", {}).get("social_need", -1.0)) > float(before.get("needs", {}).get("social_need", 1.0)), "World ticks must advance awake social need.")
+	_expect(world.snapshot_npc("missing_npc").is_empty(), "Unknown NPCs must not receive internal state snapshots.")
+
+
+func _test_internal_state_sleep_uses_schedule_metadata() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "npc_a", "schedule": [
+			{"activity_id": "sleep", "location_id": "home", "start_minute": 600, "end_minute": 720, "sleeping": true}
+		]}
+	], 1, 600)
+	var before: Dictionary = world.snapshot_npc("npc_a").get("internal_state", {})
+	world.advance_minutes(10)
+	var after: Dictionary = world.snapshot_npc("npc_a").get("internal_state", {})
+	_expect(world.snapshot_npc("npc_a").get("is_sleeping") == true, "Schedule metadata must identify sleeping NPCs.")
+	_expect(float(after.get("needs", {}).get("energy", 0.0)) > float(before.get("needs", {}).get("energy", 1.0)), "Sleeping NPCs must recover energy through world ticks.")
+	_expect(float(after.get("needs", {}).get("hunger", 0.0)) > float(before.get("needs", {}).get("hunger", 0.0)), "Hunger must still rise while sleeping.")
+	_expect(is_equal_approx(float(after.get("needs", {}).get("hunger", 0.0)) - float(before.get("needs", {}).get("hunger", 0.0)), 0.004), "Sleeping hunger drift must use the documented per-minute rate.")
+	_expect(is_equal_approx(float(after.get("needs", {}).get("social_need", 0.0)), float(before.get("needs", {}).get("social_need", 0.0))), "Social need must not accumulate during sleep.")
+
+
+func _test_internal_state_batch_matches_stepped_world_progression() -> void:
+	var schedule := [
+		{"activity_id": "awake", "location_id": "school", "start_minute": 400, "end_minute": 610},
+		{"activity_id": "sleep", "location_id": "home", "start_minute": 610, "end_minute": 700, "sleeping": true},
+		{"activity_id": "awake", "location_id": "school", "start_minute": 700, "end_minute": 900},
+	]
+	var batched = SimulationWorld.new([{"npc_id": "npc_a", "schedule": schedule}], 1, 590)
+	var stepped = SimulationWorld.new([{"npc_id": "npc_a", "schedule": schedule}], 1, 590)
+	batched.advance_minutes(330)
+	for _minute in range(330):
+		stepped.advance_minutes(1)
+	_expect(batched.snapshot() == stepped.snapshot(), "Internal needs, sleep transitions, threshold observations, and clock must match across batched and stepped world ticks.")
