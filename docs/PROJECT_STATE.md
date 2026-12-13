@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `92ba4f55a11ff2964409309061f26db0d2ced8a9`
+Verified implementation head: `0db2306571f3726b1e7b1c1a3cc8f86482c4a8f9`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -92,5 +92,9 @@ Verified implementation head: `92ba4f55a11ff2964409309061f26db0d2ced8a9`
 ## Standalone NPC needs and goals foundations
 - Internal state models hunger, energy, social need, stress, derived emotional state, awake/sleep drift, and threshold crossings. It is not yet connected to the authoritative simulation clock.
 - Goal agent supports short-/long-term goal records, active/cancelled/completed states, validated priority updates, deterministic need urgency, location-match boost, and stable tie-breaking. It returns ranked copies only; it does not plan or execute actions.
-- Both systems are offline and independent of the player. No relationship score or affection meter is introduced.
-- Goal tests are now part of Core CI; [49161297552](https://github.com/ahora8019/hamsaye/actions/runs/49161297552) passed all 23 suites.
+- Decision agent consumes a needs snapshot and ranked goals, scores registered behavior options, and returns one advisory suggestion. Deterministic interrupts may supersede a suggestion; the agent has no world/scene access and never executes actions. It is not yet wired into a live autonomous planner.
+- Internal needs are now owned by `SimulationWorld` and advance once per authoritative world minute after that minute's schedule resolution. Awake/sleep drift is applied using the schedule agent's `is_sleeping` state; schedule blocks may set `sleeping: true/false`, with `sleep`/`sleeping`/`asleep` activity names as a backwards-compatible fallback.
+- Every NPC snapshot now includes its internal-state snapshot and sleep flag. Validated world APIs expose need stimuli and threshold-crossing observations; those observations remain separate from the authoritative Event Log.
+- Determinism is covered by batched-versus-stepped world progression, including schedule transitions. No relationship score or affection meter is introduced.
+- TDD RED: [49164283570](https://github.com/ahora8019/hamsaye/actions/runs/49164283570) failed on the newly added world-driven needs contract. GREEN: [49164369814](https://github.com/ahora8019/hamsaye/actions/runs/49164369814) passed after implementation. Extended API/threshold isolation coverage: [49164495286](https://github.com/ahora8019/hamsaye/actions/runs/49164495286) passed import validation, scene/layout checks, and all 24 Godot test scripts.
+- Implementation commits: schedule/world integration `e69af24`; additional need stimulus and threshold isolation tests `0db2306`.

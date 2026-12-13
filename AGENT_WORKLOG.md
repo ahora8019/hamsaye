@@ -208,3 +208,16 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - TDD RED: [49161888126](https://github.com/ahora8019/hamsaye/actions/runs/49161888126) failed at the expected new method signature (too many arguments). Context GREEN: [49162030758](https://github.com/ahora8019/hamsaye/actions/runs/49162030758) passed all 23 Godot test scripts. Runtime integration GREEN: [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199) passed import validation, smoke/layout checks, and all 23 Godot test scripts.
 - Commits: contract test `cded8ec`; dialogue-context implementation `a2a047a`; runtime wiring and integration coverage `92ba4f5`.
 - Limitations: no sound playback, speech recognition, semantic inference, long-term memory promotion, natural-language generation, or actual conversation flow. Web Preview remains failed; no local Godot, FPS, or device test is claimed.
+
+
+## World-driven NPC internal state — 2026-12-14
+
+- Added one `HamsayeNpcInternalState` instance per registered NPC inside `HamsayeSimulationWorld`. Need drift now advances exactly once per authoritative world minute, after the schedule resolves for that minute.
+- Added explicit schedule metadata `sleeping: true/false`. For compatibility with existing schedules, `sleep`, `sleeping`, and `asleep` activity IDs infer sleep only when explicit metadata is absent. The schedule snapshot exposes `is_sleeping`; changes in sleep state participate in schedule-state transitions.
+- Awake/sleep drift retains the existing tuning constants from the standalone internal-state model. Stress relaxes toward its baseline. No random state, relationship score, or affection meter was introduced.
+- Per-NPC snapshots now include `internal_state` alongside the existing schedule/presence/memory data. Added world APIs for validated need stimuli, read-only internal-state snapshots, and consuming threshold-crossing observations.
+- Threshold crossings are internal observations only; they do not append to the authoritative World Event Log. The world test verifies this separation, validation, and one-time consumption.
+- Determinism: the existing batched-versus-stepped world parity test now also compares internal-state snapshots; a dedicated test covers awake-to-sleep-to-awake schedule transitions.
+- TDD RED: [49164283570](https://github.com/ahora8019/hamsaye/actions/runs/49164283570) failed on the missing world-owned internal state and schedule sleep state. GREEN: [49164369814](https://github.com/ahora8019/hamsaye/actions/runs/49164369814) passed after implementation. Extended API/threshold tests: [49164495286](https://github.com/ahora8019/hamsaye/actions/runs/49164495286) passed import validation, smoke/layout checks, and all 24 Godot test scripts.
+- Commits: implementation `e69af24`; need stimulus/threshold isolation tests `0db2306`.
+- Limitations: needs currently affect snapshots and expose validated stimulus/threshold APIs, but do not yet drive goal selection, planner interruption, navigation, or animation. Need tuning is prototype-level, not a validated human-behavior model. No local Godot, FPS, or device test is claimed.
