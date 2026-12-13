@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `3b47d1af75db7a4f53207dfd7485dc5a756c1e0a`
+Verified implementation head: `4381ebcbf174c9dbe0feacf4ef996dd43cd29486`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -16,9 +16,9 @@ Verified implementation head: `3b47d1af75db7a4f53207dfd7485dc5a756c1e0a`
 - Third-person player movement and camera foundation.
 - Shared simulation clock and schedule agents.
 - Shared NPC runtime and scene actor bridge.
-- Event Log and personal event-derived memories with provenance.
+- Event Log and personal event-derived memories with provenance. Event identifiers and types are normalized before storage, matching deduplication and lookup semantics.
 - Deterministic social decision, interaction, encounter, and autonomous-intent foundations.
-- Evidence-aware dialogue-context proposal; transient hearing from the initiator can supply a cautious question topic without asserting a world event or shared knowledge. No natural-language generation or conversation UI.
+- Evidence-aware dialogue-context proposal; transient hearing from the initiator can supply a cautious question topic without asserting a world event or shared knowledge. Runtime context construction now also requires both actor bodies to exist and be within the same 2.5 m horizontal interaction radius. No natural-language generation or conversation UI.
 - Per-NPC snapshots and structural snapshot metrics; no FPS benchmark claim.
 - NPC physical presence resolved against authored X/Z district regions; runtime reports are checked against the actor's route graph, and actor removal clears its last physical observation.
 - Physics-backed NPC visual awareness at a 0.25-second cadence, with horizontal range, 120-degree directional field of view, and collider occlusion.
@@ -46,7 +46,7 @@ Verified implementation head: `3b47d1af75db7a4f53207dfd7485dc5a756c1e0a`
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
 ## Validation evidence
-- Core CI [49166655236](https://github.com/ahora8019/hamsaye/actions/runs/49166655236) passed on implementation commit `3b47d1a`; import validation, scene smoke, layout, and all 24 Godot test scripts passed.
+- Core CI [49167508289](https://github.com/ahora8019/hamsaye/actions/runs/49167508289) passed on implementation commit `4381ebc`; import validation, scene smoke, layout, and all 24 Godot test scripts passed. The preceding event-ID normalization RED [49167310523](https://github.com/ahora8019/hamsaye/actions/runs/49167310523) failed at the expected Event Log regression; GREEN [49167400380](https://github.com/ahora8019/hamsaye/actions/runs/49167400380) passed after the fix. Dialogue proximity RED [49167430972](https://github.com/ahora8019/hamsaye/actions/runs/49167430972) failed at the expected shared-runtime regression; GREEN is covered by the full passing run [49167508289](https://github.com/ahora8019/hamsaye/actions/runs/49167508289).
 - Auditory dialogue-context contract RED: [49161888126](https://github.com/ahora8019/hamsaye/actions/runs/49161888126) failed at the expected missing `build_context` arguments. GREEN: [49162030758](https://github.com/ahora8019/hamsaye/actions/runs/49162030758) passed the new context tests. Runtime integration GREEN: [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199).
 - The passing suite includes hearing range/attenuation/occlusion, transient sound event validation/expiry/bounded capacity, short-lived auditory evidence validation/expiry/deduplication/capacity, actor-level hearing reception, no long-term memory write from hearing alone, internal-state behavior, and goal prioritization.
 - Internal-state contract tests: `545cabb`; implementation: `dc2bf92`. Its test is wired into Core CI.
@@ -122,3 +122,15 @@ Verified implementation head: `3b47d1af75db7a4f53207dfd7485dc5a756c1e0a`
 - Commits: regression tests `6108cd5`, `d5bfc21`, and `1d7b050`; fixes `50c462e`, `57c39ae`, `4e178bb`, and `3b47d1a`.
 - TDD evidence: RED [49166324510](https://github.com/ahora8019/hamsaye/actions/runs/49166324510) reproduced both invalid-location acceptance assertions; RED [49166377203](https://github.com/ahora8019/hamsaye/actions/runs/49166377203) reproduced stale presence after unregister; RED [49166604945](https://github.com/ahora8019/hamsaye/actions/runs/49166604945) reproduced the re-registration cache bug. GREEN [49166655236](https://github.com/ahora8019/hamsaye/actions/runs/49166655236) passed the full Core CI, including the shared runtime regression and all 24 Godot test scripts.
 - No local Godot run or device test is claimed.
+
+
+## Cross-cutting review — H-001 through H-006 and dialogue integration
+
+- H-001 presence: verified that physical presence is independent of scheduled destinations; unverified/in-transit states fail closed, route-graph validation guards runtime reports, and actor removal/re-registration clears and restores presence safely.
+- H-002 decision/commit separation: verified that decision and interrupt suggestions are advisory; only the explicit social interaction commit path writes events and memories. Blocked/invalid proposals do not create facts or cooldowns.
+- H-003 fast-forward: verified minute-by-minute world advancement and runtime dispatch/proximity/autonomous-intent evaluation, with deterministic batched-versus-stepped regression coverage.
+- H-004 snapshots: verified per-NPC snapshot equality and structural 2/10/50/100-NPC coverage. These are structural tests, not timing or FPS benchmarks.
+- H-005 dialogue/conversation evidence: verified that accepted interactions do not imply completed conversations, completed-conversation facts have an explicit producer, and shared knowledge requires both NPCs to hold their own memory. Runtime dialogue context now also checks physical distance.
+- H-006 validation: found and fixed an Event Log normalization mismatch. The log previously validated trimmed IDs/types but stored raw strings, so lookup by the normalized ID could fail. Stored values and lookup arguments now use the same normalized identifier contract.
+- New regression tests reproduce both defects before fixes: Event Log RED [49167310523](https://github.com/ahora8019/hamsaye/actions/runs/49167310523); dialogue-proximity RED [49167430972](https://github.com/ahora8019/hamsaye/actions/runs/49167430972). Full Core CI GREEN [49167508289](https://github.com/ahora8019/hamsaye/actions/runs/49167508289).
+- No local Godot, device, export, deployment, FPS, or real performance benchmark is claimed.
