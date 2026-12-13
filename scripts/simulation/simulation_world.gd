@@ -129,20 +129,49 @@ func _npc_presence(npc_id: String) -> Dictionary:
 
 func snapshot() -> Dictionary:
 	var npc_snapshots: Array = []
-	var ordered_npc_ids: Array = npc_agents.keys()
-	ordered_npc_ids.sort()
-
-	for npc_id in ordered_npc_ids:
-		var npc_snapshot: Dictionary = npc_agents[npc_id].snapshot()
-		npc_snapshot["presence"] = _npc_presence(npc_id)
-		npc_snapshot["memories"] = memory_agents[npc_id].snapshot()
-		npc_snapshots.append(npc_snapshot)
+	for npc_id in _ordered_npc_ids():
+		npc_snapshots.append(_npc_snapshot(npc_id))
 
 	return {
 		"clock": clock.snapshot(),
 		"npcs": npc_snapshots,
 		"events": event_log.snapshot(),
 	}
+
+
+## Per-NPC snapshot contract (H-004): one NPC's authoritative view, exactly
+## matching its entry in the full snapshot. Unknown ids return an empty
+## snapshot so callers can detect mistakes without partial data.
+func snapshot_npc(npc_id: String) -> Dictionary:
+	if not npc_agents.has(npc_id):
+		return {}
+	return _npc_snapshot(npc_id)
+
+
+## Structural metrics (H-004): counts that describe snapshot cost and state
+## size without any timing claims. Measurement-based performance reporting
+## stays out of scope until a real profiling harness exists.
+func snapshot_metrics() -> Dictionary:
+	var memory_count := 0
+	var max_memories_per_npc := 0
+	for npc_id in _ordered_npc_ids():
+		var count: int = memory_agents[npc_id].snapshot().size()
+		memory_count += count
+		max_memories_per_npc = maxi(max_memories_per_npc, count)
+
+	return {
+		"npc_count": npc_agents.size(),
+		"event_count": event_log.size(),
+		"memory_count": memory_count,
+		"max_memories_per_npc": max_memories_per_npc,
+	}
+
+
+func _npc_snapshot(npc_id: String) -> Dictionary:
+	var npc_snapshot: Dictionary = npc_agents[npc_id].snapshot()
+	npc_snapshot["presence"] = _npc_presence(npc_id)
+	npc_snapshot["memories"] = memory_agents[npc_id].snapshot()
+	return npc_snapshot
 
 
 func record_social_encounter(participant_ids: Array, distance_m: float) -> Dictionary:
