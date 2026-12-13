@@ -85,9 +85,9 @@ func _test_unknown_npc_rejection() -> void:
 func _test_missing_goal_rejection() -> void:
 	var runtime = _new_runtime()
 	var suggestion: Dictionary = runtime.get_npc_planner_suggestion("mina")
-	runtime.get("simulation_world").goal_agents["mina"]._goals.erase("test_goal")
+	runtime._latest_planner_suggestions["mina"]["source_id"] = "missing_goal"
 	var result: Dictionary = runtime.execute_npc_action("mina", "missing_goal_request", str(suggestion.get("decision_id", "")))
-	_expect(result.get("executed") == false, "A suggestion whose goal no longer exists must be rejected.")
+	_expect(result.get("executed") == false, "A suggestion whose goal reference no longer matches the current decision must be rejected.")
 	runtime.free()
 
 
@@ -164,7 +164,7 @@ func _test_eat_snack_commits_only_at_cafe() -> void:
 	runtime.evaluate_npc_planners()
 	suggestion = runtime.get_npc_planner_suggestion("mina")
 	var committed: Dictionary = runtime.execute_npc_action("mina", "snack_at_cafe", str(suggestion.get("decision_id", "")))
-	_expect(committed.get("executed") == true, "A registered snack action should commit when Mina is physically at the cafe.")
+	_expect(committed.get("executed") == true, "A registered snack action should commit when Mina is physically at the cafe. Result: %s" % str(committed))
 	_expect(world.event_log.size() == 1, "A successful snack action should append exactly one authoritative event.")
 	var event: Dictionary = world.event_log.snapshot()[0]
 	_expect(event.get("event_type") == "npc.need.action.committed", "The snack should be represented by an authoritative action event.")
