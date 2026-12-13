@@ -189,6 +189,19 @@ func _build_npc_simulation_runtime() -> void:
 			]
 		}
 	], 1, 420)
+	runtime.call("add_npc_goal", "mina", {
+		"goal_id": "eat_lunch",
+		"kind": "short_term",
+		"action": "eat_snack",
+		"need": "hunger",
+		"priority": 0.8,
+		"preferred_location": "cafe",
+	})
+	runtime.call("register_npc_behavior_option", "mina", {
+		"option_id": "eat_snack_option",
+		"action": "eat_snack",
+		"serves_needs": ["hunger"],
+	})
 	add_child(runtime)
 
 
