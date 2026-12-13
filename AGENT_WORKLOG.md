@@ -165,3 +165,15 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 
 - **P-002 actor-integration follow-up:** wired each `HamsayeNpcActor` to refresh its own `current_perception` snapshot every 0.25 seconds, and expanded the perception test to verify Mina and Yui independently detect one another in an unobstructed test area. The ray query excludes observer and target colliders and treats any intervening physics body on collision mask 1 as an occluder.
 - Final P-002 Core CI: [run 49153166336](https://github.com/ahora8019/hamsaye/actions/runs/49153166336) passed all 20 Godot test scripts. Web Preview remains failed/unverified; `main` was not modified.
+
+
+## Directional NPC visual awareness — P-003 — 2026-12-13
+
+- Added an explicit `scan_directional` contract to the shared perception system. It evaluates a horizontal facing cone against the observer body's forward axis, with a default 120-degree field of view and fail-closed validation for invalid FOV values.
+- Kept the previous `scan` API as a 360-degree omnidirectional wrapper for compatibility; scene NPC actors now call the directional scan.
+- Updated NPC locomotion to rotate the body toward horizontal travel direction with interpolated yaw. This makes the visual facing axis follow route movement.
+- Expanded perception tests to cover forward detection, side/rear rejection, invalid zero and over-360-degree FOV, and independent actor awareness after explicitly orienting Mina and Yui toward each other. Movement tests also assert that the body's forward axis turns toward travel.
+- RED proof: Core CI [49154784775](https://github.com/ahora8019/hamsaye/actions/runs/49154784775) failed at the expected missing directional-scan assertion before implementation. The first implementation CI exposed a test-only GDScript type-inference issue; an explicit Vector3 annotation fixed it.
+- GREEN proof: Core CI [49155014707](https://github.com/ahora8019/hamsaye/actions/runs/49155014707) passed all 20 Godot test scripts plus import validation.
+- No hearing, acoustic obstruction, semantic event recognition, memory writes, device profiling, or real-device validation is claimed. The perception layer remains read-only.
+- Next: implement hearing independently, with range/attenuation/occlusion tests. Keep auditory evidence separate from visual observations until provenance and memory integration are designed.
