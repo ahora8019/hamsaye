@@ -74,6 +74,10 @@ func _run_tests() -> void:
 	_expect(runtime.evaluate_social_proximity().is_empty(), "The encounter must not be duplicated within the same simulation minute.")
 
 	runtime.advance_minutes(270)
+	# This synchronous integration test does not advance physics while fast-forwarding.
+	# Explicitly report the test actors at their shared test site before interaction.
+	runtime.report_npc_observed_location("mina", "park")
+	runtime.report_npc_observed_location("yui", "park")
 
 	# Keep the manual request sections deterministic: autonomous initiative is paused
 	# and the per-intent interaction cooldown is given time to expire.

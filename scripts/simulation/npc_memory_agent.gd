@@ -32,6 +32,7 @@ func observe_event(event: Dictionary, source: String, confidence: float = 1.0) -
 	if event_id.is_empty() or event_type.is_empty():
 		return false
 	if day < 1 or minute_of_day < 0 or minute_of_day >= 24 * 60:
+		return false
 	if _event_ids.has(event_id):
 		return false
 

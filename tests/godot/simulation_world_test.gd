@@ -322,6 +322,8 @@ func _test_records_accepted_and_declined_social_interactions() -> void:
 		{"npc_id": "mina", "schedule": [{"activity_id": "walk", "location_id": "park", "start_minute": 400, "end_minute": 600}]},
 		{"npc_id": "yui", "schedule": [{"activity_id": "walk", "location_id": "park", "start_minute": 400, "end_minute": 600}], "social_profile": {"response_policy": "decline"}}
 	], 1, 420)
+	world.report_npc_observed_location("mina", "park")
+	world.report_npc_observed_location("yui", "park")
 	var declined_outcome: Dictionary = world.attempt_social_interaction("mina", "yui", "greeting", 1.0)
 	var declined_event: Dictionary = declined_outcome.get("committed_event", {})
 	_expect(declined_event.get("event_type") == "npc.social.interaction.declined", "A valid refusal must be committed as a social event.")
@@ -339,6 +341,8 @@ func _test_blocked_interaction_is_never_a_committed_event() -> void:
 		{"npc_id": "mina", "schedule": [{"activity_id": "exam", "location_id": "school", "start_minute": 400, "end_minute": 600, "social_availability": "busy"}]},
 		{"npc_id": "yui", "schedule": [{"activity_id": "wait", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
 	], 1, 420)
+	world.report_npc_observed_location("mina", "school")
+	world.report_npc_observed_location("yui", "school")
 	var outcome: Dictionary = world.attempt_social_interaction("yui", "mina", "greeting", 1.0)
 	_expect(str(outcome.get("decision_status", "")) == "blocked", "Busy NPCs must produce a blocked decision status.")
 	_expect(str(outcome.get("decision", {}).get("reason", "")) == "participant_busy", "The blocked decision must keep its reason.")
