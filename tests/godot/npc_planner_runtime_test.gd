@@ -36,6 +36,16 @@ func _run_tests() -> void:
 	_expect(first_events.is_empty(), "A planner suggestion alone must not emit world events.")
 	_expect(runtime.get_npc_snapshot("mina").get("memories", []).is_empty(), "A planner suggestion alone must not create NPC memories.")
 
+	_expect(runtime.cancel_npc_goal("mina", "eat_lunch"), "An active goal should be cancellable through the runtime.")
+	_expect(runtime.get_npc_planner_suggestion("mina").is_empty(), "Cancelling the goal must immediately clear its stale suggestion.")
+	_expect(not runtime.cancel_npc_goal("mina", "eat_lunch"), "A goal cannot be cancelled twice.")
+	_expect(runtime.add_npc_goal("mina", {
+		"goal_id": "finish_homework",
+		"kind": "short_term",
+		"action": "study",
+		"need": "",
+		"priority": 0.3,
+	}), "A replacement goal should be accepted after the previous goal is cancelled.")
 	_expect(runtime.submit_npc_interrupt("mina", {
 		"interrupt_id": "teacher_call",
 		"reason": "teacher_calls",
@@ -43,7 +53,7 @@ func _run_tests() -> void:
 		"priority": 1.0,
 	}), "Runtime should accept a validated interrupt proposal.")
 	runtime.advance_minutes(4)
-	_expect(runtime.get_npc_planner_suggestion("mina").get("source_id") == "eat_lunch", "Queued interrupts must wait until the next planner cadence.")
+	_expect(runtime.get_npc_planner_suggestion("mina").is_empty(), "The cancelled goal must not reappear before the next planner cadence.")
 	runtime.advance_minutes(1)
 	var interrupted: Dictionary = runtime.get_npc_planner_suggestion("mina")
 	_expect(interrupted.get("source") == "interrupt" and interrupted.get("source_id") == "teacher_call", "A high-priority interrupt should supersede the current goal suggestion at the next cadence.")
