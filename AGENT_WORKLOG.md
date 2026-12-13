@@ -299,3 +299,18 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Core CI on cadence implementation `b2d4533`: [49170164044](https://github.com/ahora8019/hamsaye/actions/runs/49170164044) passed, including the new planner cadence integration test.
 - Extended goal lifecycle test and implementation are in `88a95b3`; final full-suite result is pending at the time of this log update.
 - No action executor, NPC-specific authored goals, movement integration, device test, or performance benchmark is claimed.
+
+
+## NPC action execution boundary — 2026-12-14
+
+- Added `tests/godot/npc_action_execution_runtime_test.gd` and wired it into Core CI. Coverage includes valid registered no-op dispatch, duplicate request rejection, unknown NPC, missing goal, cancelled/completed goal, superseded decision, unregistered action, failed precondition, and no Event Log/Memory side effects on rejection.
+- TDD RED: the first contract run was initially not conclusive because the test did not explicitly assert API presence. Added a direct `has_method` guard. The resulting RED run [49172424341](https://github.com/ahora8019/hamsaye/actions/runs/49172424341) failed with “NPC action execution runtime API is not implemented yet.”
+- Added `scripts/simulation/npc_action_executor.gd`: explicit action-ID registry, mandatory precondition and handler Callables, defensive context copies, in-flight duplicate protection, and successful request-ID retention for replay prevention.
+- Integrated Runtime methods `register_npc_action_handler` and `execute_npc_action`. Runtime validates known NPC, request shape, current decision ID, current decision status, suggestion freshness, goal source, active goal/action match, and registered action before dispatch. A successful dispatch clears the consumed planner suggestion.
+- The executor has no direct world/scene reference. The current test handler is intentionally a no-op returning a committed test result; it creates no Event Log or Memory entry. No gameplay action, NPC movement, need mutation, or authoritative action event is implemented yet.
+- GREEN: Core CI [49172567775](https://github.com/ahora8019/hamsaye/actions/runs/49172567775) passed import validation and the complete configured Godot test suite, including the new action-execution test.
+- Commits: test contract `163eeb0`; CI wiring `84baa97`; explicit RED guard `2ff1132`; executor `9c19afd`; Runtime integration `b057451`.
+- Updated README and `docs/PROJECT_STATE.md` to reflect the live planner cadence and the limited scope of action dispatch.
+- Web Preview [49172566686](https://github.com/ahora8019/hamsaye/actions/runs/49172566686) failed. No local Godot, real-device, export, FPS, or deployment validation is claimed.
+- Next: author a small Mina/Yui goal, add one typed gameplay action with a matching SimulationWorld validation/commit API, and connect it to a visible response in the greybox. Do not register free-form or arbitrary world-mutating handlers.
+
