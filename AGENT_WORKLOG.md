@@ -314,3 +314,17 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Web Preview [49172566686](https://github.com/ahora8019/hamsaye/actions/runs/49172566686) failed. No local Godot, real-device, export, FPS, or deployment validation is claimed.
 - Next: author a small Mina/Yui goal, add one typed gameplay action with a matching SimulationWorld validation/commit API, and connect it to a visible response in the greybox. Do not register free-form or arbitrary world-mutating handlers.
 
+
+
+## First autonomous gameplay action — 2026-12-14
+
+- Added authoritative scripts/simulation/simulation_world.gd::commit_npc_action for one code-defined action: eat_snack. It requires the NPC to be physically observed at cafe; arbitrary action IDs, unknown NPCs, wrong/unverified presence, and hunger below the action threshold reject without side effects.
+- Successful commit reduces hunger by 0.25 (clamped at zero), appends npc.need.action.committed with before/after values and location, and stores the same event in the actor's personal memory with new performed provenance. Added unit coverage for valid commit, wrong location, unverified presence, unsupported action, need change, Event Log, and performed memory.
+- Runtime auto-registers the eat_snack handler and opts it into automatic execution. At each five-minute planner boundary, only explicitly automatic, goal-sourced handlers are attempted, in stable NPC ID order. Failed preconditions do not consume the request or goal; successful goal-backed commits complete the linked goal.
+- FirstSliceBuilder now authors Mina's eat_lunch goal and matching eat_snack behavior option, with cafe as the preferred location. Yui has no authored gameplay goal yet.
+- Added a temporary Eating Label3D feedback cue for two seconds after a successful Runtime action commit. Runtime notifies the registered actor only after the authoritative world action succeeds.
+- RED/GREEN evidence: typed action + event/memory integration GREEN [49173645968](https://github.com/ahora8019/hamsaye/actions/runs/49173645968); automatic dispatch RED [49173726384](https://github.com/ahora8019/hamsaye/actions/runs/49173726384), GREEN [49173822148](https://github.com/ahora8019/hamsaye/actions/runs/49173822148); actor feedback RED [49173982481](https://github.com/ahora8019/hamsaye/actions/runs/49173982481), GREEN [49174023181](https://github.com/ahora8019/hamsaye/actions/runs/49174023181); additional Runtime-to-Actor integration GREEN [49174162787](https://github.com/ahora8019/hamsaye/actions/runs/49174162787).
+- Commits include 7a3f784 (world commit), ba1949e (performed provenance), e420013 (Runtime handler), 1f312a9 (automatic cadence), fc3245a (Mina authored goal), 3fef2f0 (decision source validation), 3581feb (Actor feedback), 40bddeb (Runtime notification), 79c8955 (scene goal assertion), and 5a7f171 (Runtime/Actor integration test).
+- Core CI [49174162787](https://github.com/ahora8019/hamsaye/actions/runs/49174162787) passed all 34 configured steps.
+- Web Preview [49174161406](https://github.com/ahora8019/hamsaye/actions/runs/49174161406) failed. No local Godot, real-device, export, FPS, or deployment validation is claimed.
+- Remaining: full timed scene validation of Mina naturally walking from school to cafe and then autonomously eating; only one gameplay Action exists, and no eating animation, food inventory, player action, save/load, or replay exists.
