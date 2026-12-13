@@ -288,3 +288,14 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Added Runtime-level batch/step parity coverage: five-minute fast-forward versus five one-minute calls across midnight, comparing both authoritative snapshots and ordered emitted events. Full Core CI: [49169394111](https://github.com/ahora8019/hamsaye/actions/runs/49169394111) passed.
 - Commits: authority test + CI wiring `9ebf67a`; runtime frame-delta fix `f864c3d`; runtime batch/step parity test `ed670b7`.
 - No local Godot, device, export, Web Preview, FPS, or real performance benchmark is claimed. Web Preview remains failed/unverified.
+
+
+## Deterministic NPC planner runtime — 2026-12-14
+
+- Added `tests/godot/npc_planner_runtime_test.gd` and wired it into Core CI. The test verifies no early evaluation, five-minute cadence, ranked goal selection, timestamped advisory output, no event/memory side effects, queued interrupt timing, supersession, and goal cancellation invalidating stale suggestions.
+- Implemented five-minute evaluation in `npc_simulation_runtime.gd`; each tick evaluates registered NPCs in stable ID order. Physical presence, not merely a scheduled destination, supplies optional location context.
+- Exposed Runtime goal/behavior/interrupt/need registration APIs and latest-suggestion snapshots. Suggestions are copied and remain advisory.
+- Added world/runtime goal cancel and complete APIs. A cancelled/completed goal cannot leave its old suggestion presented as current; no world event or memory is fabricated by a goal status transition.
+- Core CI on cadence implementation `b2d4533`: [49170164044](https://github.com/ahora8019/hamsaye/actions/runs/49170164044) passed, including the new planner cadence integration test.
+- Extended goal lifecycle test and implementation are in `88a95b3`; final full-suite result is pending at the time of this log update.
+- No action executor, NPC-specific authored goals, movement integration, device test, or performance benchmark is claimed.
