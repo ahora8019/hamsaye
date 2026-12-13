@@ -55,23 +55,36 @@ func advance_minutes(delta_minutes: int) -> Array:
 		return []
 
 	var events: Array = []
-	var ordered_npc_ids: Array = npc_agents.keys()
-	ordered_npc_ids.sort()
+	var ordered_npc_ids := _ordered_npc_ids()
 
-	# Process each simulation minute so large advances cannot skip schedule boundaries.
+	# Explicit tick pipeline: a batched advance is exactly N executions of the
+	# same one-minute tick, so batched and stepped progression are identical.
 	for _minute in range(delta_minutes):
-		clock.advance_minutes(1)
-		for npc_id in ordered_npc_ids:
-			var event: Dictionary = npc_agents[npc_id].update_for_minute(clock.minute_of_day)
-			if event.is_empty():
-				continue
-
-			event["day"] = clock.day
-			event["event_id"] = "d%d_m%d_npc_%s_activity_%s" % [clock.day, clock.minute_of_day, npc_id, event["activity_id"]]
-			if event_log.append_event(event):
-				events.append(event)
+		_tick_one_minute(ordered_npc_ids, events)
 
 	return events
+
+
+## Stable deterministic NPC processing order shared by every tick.
+func _ordered_npc_ids() -> Array:
+	var ordered_npc_ids: Array = npc_agents.keys()
+	ordered_npc_ids.sort()
+	return ordered_npc_ids
+
+
+## One simulation minute: advance the clock first, then resolve every NPC
+## agent at the new minute, appending committed events in stable NPC order.
+func _tick_one_minute(ordered_npc_ids: Array, events: Array) -> void:
+	clock.advance_minutes(1)
+	for npc_id in ordered_npc_ids:
+		var event: Dictionary = npc_agents[npc_id].update_for_minute(clock.minute_of_day)
+		if event.is_empty():
+			continue
+
+		event["day"] = clock.day
+		event["event_id"] = "d%d_m%d_npc_%s_activity_%s" % [clock.day, clock.minute_of_day, npc_id, event["activity_id"]]
+		if event_log.append_event(event):
+			events.append(event)
 
 
 func observe_event_for_npc(npc_id: String, event_id: String, source: String, confidence: float = 1.0) -> bool:
