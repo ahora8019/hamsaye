@@ -18,6 +18,8 @@ var _last_footstep_position: Vector3 = Vector3.ZERO
 var movement_controller: CharacterBody3D
 var current_location_id: String = ""
 var _reported_presence_location: String = ""
+var _action_feedback_label: Label3D
+var _action_feedback_remaining: float = 0.0
 
 
 func _ready() -> void:
@@ -68,6 +70,10 @@ func apply_npc_snapshot(npc_state: Dictionary, initial: bool = false) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _action_feedback_remaining > 0.0:
+		_action_feedback_remaining = maxf(0.0, _action_feedback_remaining - delta)
+		if _action_feedback_remaining <= 0.0 and _action_feedback_label != null:
+			_action_feedback_label.visible = false
 	_refresh_presence_from_physical_position()
 	_emit_footstep_sounds()
 	_perception_accumulator += delta
@@ -78,6 +84,23 @@ func _physics_process(delta: float) -> void:
 
 ## Runtime calls this before registration so the next physical-position
 ## sample is reported even if the actor was previously unregistered.
+func notify_action_committed(action_id: String) -> bool:
+	if action_id != "eat_snack":
+		return false
+	if _action_feedback_label == null:
+		_action_feedback_label = Label3D.new()
+		_action_feedback_label.name = "ActionFeedback"
+		_action_feedback_label.position = Vector3(0.0, 2.2, 0.0)
+		_action_feedback_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_action_feedback_label.font_size = 48
+		_action_feedback_label.outline_size = 8
+		add_child(_action_feedback_label)
+	_action_feedback_label.text = "Eating"
+	_action_feedback_label.visible = true
+	_action_feedback_remaining = 2.0
+	return true
+
+
 func reset_presence_report_cache() -> void:
 	_reported_presence_location = ""
 
