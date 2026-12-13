@@ -249,3 +249,17 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 
 - Follow-up review found a re-registration edge case: after runtime unregistration cleared world presence, the actor's cached last-reported location could suppress a new report when the same actor was registered again. Added `reset_presence_report_cache` and call it during registration before the initial snapshot.
 - Re-registration regression: RED [49166604945](https://github.com/ahora8019/hamsaye/actions/runs/49166604945) failed on the missing fresh-presence report; GREEN [49166655236](https://github.com/ahora8019/hamsaye/actions/runs/49166655236) passed the full Core CI on commit `3b47d1a`, including all 24 Godot test scripts.
+
+## H-001–H-006 integrated review and dialogue hardening — 2026-12-14
+
+- Reviewed the live development implementation and existing regression suites for all six hardening tracks.
+- H-001: confirmed physical presence is independent of schedule destinations, non-empty runtime location reports must resolve in the actor route graph, and unregister/re-register lifecycle resets both world presence and actor report cache.
+- H-002: confirmed decision outputs and interrupts are advisory only; only explicit social interaction commit APIs append authoritative events and participant memories. Blocked/invalid attempts do not create facts or cooldowns.
+- H-003: confirmed NpcSimulationRuntime.advance_minutes performs world ticks, snapshot dispatch, proximity checks, and autonomous social intent evaluation at every intermediate minute. Batched-versus-stepped coverage exists at world and runtime levels.
+- H-004: confirmed per-NPC snapshot equality and structural 2/10/50/100-NPC test coverage. No timing/FPS claims are supported by this test.
+- H-005: confirmed an accepted interaction is not a completed conversation; only record_completed_conversation creates the completed-conversation event, and shared knowledge requires both NPCs to hold their own memory. Found an integration gap: runtime dialogue context did not enforce physical distance within the shared district.
+- H-006: found a normalization defect in WorldEventLog.append_event: validation and deduplication used trimmed identifiers, but stored records retained untrimmed values. get_event could therefore fail for a successfully accepted event. Added a regression test, observed RED [49167310523](https://github.com/ahora8019/hamsaye/actions/runs/49167310523), normalized stored event ID/type and lookup input, then observed GREEN [49167400380](https://github.com/ahora8019/hamsaye/actions/runs/49167400380).
+- Assistant-owned dialogue integration: added a runtime physical-proximity check before constructing dialogue context. Both actors must have Body nodes and be within the same 2.5 m horizontal radius used by social interactions. Same-district but distant NPCs now receive no dialogue context. Added integration regression coverage; RED [49167430972](https://github.com/ahora8019/hamsaye/actions/runs/49167430972), GREEN/full Core CI [49167508289](https://github.com/ahora8019/hamsaye/actions/runs/49167508289).
+- Implementation commits: Event Log normalization 7574809; dialogue proximity 4381ebc. Test commits: dbf084f; f7e7cca.
+- Core CI [49167508289](https://github.com/ahora8019/hamsaye/actions/runs/49167508289) passed import validation, scene smoke, layout and all 24 Godot test scripts.
+- Web Preview remains failed/unverified. No local Godot, export, deployment, device, FPS, or real performance benchmark is claimed.
