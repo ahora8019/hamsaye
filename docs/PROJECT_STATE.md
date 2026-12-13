@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `b0574518be56da7076d0b93d1e2f4e06ea346406`
+Verified implementation head: `5a7f171fe1f9bf6df8d0cdd3720c8a77dca5f24c`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -30,15 +30,18 @@ Verified implementation head: `b0574518be56da7076d0b93d1e2f4e06ea346406`
 - Hearing excludes the observer's own emitted sounds. Hearing observations remain separate from long-term memories and authoritative world events.
 - World-owned deterministic internal state per NPC for hunger, energy, social need, stress, and derived emotional state. It advances once per authoritative world minute after schedule resolution, supports awake/sleep drift, validated need stimuli, snapshots, and threshold-crossing observations.
 - Per-NPC goal and decision agents owned by `SimulationWorld`. Goal ranking consumes the NPC's current internal-needs snapshot; the five-minute Runtime planner evaluates in stable NPC-ID order and stores timestamped advisory suggestions.
-- `HamsayeNpcActionExecutor` is a separate registered-handler boundary. Runtime revalidates the current decision ID, suggestion age, active goal/action match, and handler registration before dispatch; handlers must pass a precondition and return a committed result. Request IDs prevent a successful request from being replayed.
+- `HamsayeNpcActionExecutor` is a separate registered-handler boundary. Runtime revalidates the current decision ID/source/source ID, suggestion age, active goal/action match, and handler registration before dispatch; handlers must pass a precondition and return a committed result. Request IDs prevent a successful request from being replayed.
+- The first live-scene authored goal belongs to Mina: eat_lunch -> eat_snack, serving hunger and preferring cafe. Only explicitly opted-in handlers run automatically, on the five-minute planner cadence and stable NPC-ID order.
+- SimulationWorld.commit_npc_action currently supports one typed action, eat_snack. It requires verified physical presence in cafe, reduces hunger by 0.25 (clamped at zero), appends npc.need.action.committed to the authoritative Event Log, and records the event in Mina's personal memory with the distinct performed provenance. A successful goal-backed action completes its goal.
+- After a successful Runtime commit, the registered scene Actor displays a temporary Eating Label3D for two seconds. This is a basic feedback cue, not a finished animation or UI.
 
 ## Known limitations
 - District-region presence is coarse spatial classification, not building-interior detection.
 - Hearing uses a deliberately simple attenuation model, not a physical/acoustic simulation. No actual audio clip playback, speech recognition, semantic sound classification, light/stealth model, or non-NPC object perception exists.
 - Footstep sound events are currently emitted for NPC locomotion only; player, weather, doors, objects, and authored ambient sources are not wired.
 - Auditory evidence is short-lived and per-NPC. It can now be passed to dialogue context as a question-only cue; it is still not promoted into long-term memory and must remain distinguishable from witnessed world events.
-- Internal needs/emotional state advance with the authoritative simulation clock after each minute's schedule resolution. Goal ranking consumes these snapshots and the Runtime planner evaluates every five minutes; needs still do not drive navigation, animation, or a real gameplay action.
-- Goal ranking, decision scoring, and five-minute planner cadence are integrated. Goals and behavior options are not yet authored for Mina/Yui. The action executor currently has only a no-op test handler; no gameplay action handler, actor movement, or authoritative action event is wired.
+- Internal needs/emotional state advance with the authoritative simulation clock after each minute's schedule resolution. Goal ranking consumes these snapshots and the Runtime planner evaluates every five minutes. Only eat_snack currently consumes a need; other needs do not yet drive gameplay actions, navigation, or animation.
+- Goal ranking, decision scoring, and five-minute planner cadence are integrated. Mina has one authored snack goal and Yui has no authored gameplay goals yet. The only committed gameplay action is eat_snack at cafe; no eating animation, inventory/food item, player-triggered action, or additional action handlers exist. Although the Runtime-to-Actor feedback path is tested, a full scene run proving Mina naturally walks from school to cafe and then eats has not yet been validated.
 - Custom needs are extensibility hooks; they do not yet influence emotional state or decisions unless explicitly used as inputs to a future consumer.
 - Waypoint movement has no full obstacle avoidance or NavigationServer/NavMesh pathfinding.
 - Dialogue context and turn-taking are implemented, but no natural-language generation, player-facing conversation UI, speech/audio playback, or player-to-NPC typed conversation flow exists yet.
@@ -47,15 +50,18 @@ Verified implementation head: `b0574518be56da7076d0b93d1e2f4e06ea346406`
 - No final art, character animation, device FPS profiling, or real-device validation.
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
-## Action execution boundary — 2026-12-14
+## First autonomous gameplay action — 2026-12-14
 
-- Added `scripts/simulation/npc_action_executor.gd` as a separate registry for explicitly registered action IDs, preconditions, and handlers. The executor has no direct world or scene reference and passes defensive context copies to callbacks.
-- Added Runtime APIs `register_npc_action_handler` and `execute_npc_action`. Runtime accepts only a current `suggested` decision whose ID still matches the Decision Agent, whose age is within the planner interval, and whose source is an active goal whose action matches the suggestion.
-- Unknown NPCs, stale decisions, missing/cancelled/completed goals, unsupported suggestion sources, unregistered actions, failed preconditions, and duplicate request IDs are rejected. Successful request IDs are retained for the simulation session to prevent replay.
-- The current integration test uses a no-op handler only. It proves dispatch and idempotency without creating Event Log entries or memories; no gameplay action, actor movement, need mutation, or authoritative action event is wired yet.
-- TDD RED: [49172424341](https://github.com/ahora8019/hamsaye/actions/runs/49172424341) failed because the Runtime action-execution API was absent. GREEN: [49172567775](https://github.com/ahora8019/hamsaye/actions/runs/49172567775) passed import validation and the complete configured Godot test suite, including the new action-execution runtime test.
-- Commits: action test contract `163eeb0`; CI test wiring `84baa97`; explicit API-existence RED guard `2ff1132`; executor `9c19afd`; Runtime validation/dispatch `b057451`.
-- Web Preview on the implementation commit still failed. No local Godot, device, export, FPS, or deployment validation is claimed.
+- SimulationWorld.commit_npc_action is the authoritative commit boundary for the first typed gameplay action, eat_snack. It rejects unknown NPCs, unsupported action IDs, unverified/wrong physical location, and hunger values too low to justify the action. It accepts only when the NPC is observed at cafe.
+- A successful snack commit reduces hunger by 0.25 (clamped to [0,1]), appends exactly one npc.need.action.committed Event Log record with before/after values and location, and records a personal memory with provenance performed. Rejected attempts have no event, need, or memory side effects.
+- Runtime registers eat_snack as an automatic action. On each five-minute planner boundary it tries only explicitly opted-in, goal-sourced actions in stable NPC ID order. A failed physical precondition leaves the goal active for a later cadence. A successful action completes its linked goal.
+- FirstSliceBuilder authors Mina's eat_lunch goal (eat_snack, hunger, preferred location cafe) and matching behavior option. Yui remains without authored gameplay goals.
+- After a successful commit, Runtime calls the registered actor's notify_action_committed hook; the Actor displays a temporary Eating Label3D for two seconds. This is a minimal visual response, not an eating animation or final UI.
+- TDD RED for automatic dispatch: [49173726384](https://github.com/ahora8019/hamsaye/actions/runs/49173726384) failed because the planner did not yet dispatch automatic actions. GREEN: [49173822148](https://github.com/ahora8019/hamsaye/actions/runs/49173822148) passed the full configured suite.
+- TDD RED for the actor feedback hook: [49173982481](https://github.com/ahora8019/hamsaye/actions/runs/49173982481) failed because the hook was absent. GREEN: [49174023181](https://github.com/ahora8019/hamsaye/actions/runs/49174023181) passed all 34 configured steps. The additional Runtime -> World -> Actor integration test passed in [49174162787](https://github.com/ahora8019/hamsaye/actions/runs/49174162787).
+- Relevant implementation commits: world action 7a3f784; performed-memory provenance ba1949e; Runtime handler e420013; automatic dispatch 1f312a9; Mina's authored goal fc3245a; decision-source hardening 3fef2f0; Actor feedback 3581feb; Runtime notification 40bddeb.
+- Latest Web Preview run [49174161406](https://github.com/ahora8019/hamsaye/actions/runs/49174161406) failed. No local Godot run, real-device test, FPS benchmark, export verification, or successful Web Preview is claimed.
+- Remaining vertical-slice gap: the pieces are tested in the runtime and actor integration harness, but there is not yet a full timed scene test proving Mina naturally walks from school to cafe, becomes physically present, and automatically performs the action in one continuous run. No eating animation, food inventory, player action, save/load, or replay is implemented.
 
 ## Validation evidence
 - Core CI [49168638688](https://github.com/ahora8019/hamsaye/actions/runs/49168638688) passed on implementation/test commit `83881e4`; import validation, scene smoke, layout, and all configured Godot test scripts passed, including the new conversation-session and shared-runtime lifecycle tests.
