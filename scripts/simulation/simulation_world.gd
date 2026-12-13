@@ -6,12 +6,14 @@ const ScheduleAgent = preload("res://scripts/simulation/npc_schedule_agent.gd")
 const WorldEventLog = preload("res://scripts/simulation/world_event_log.gd")
 const MemoryAgent = preload("res://scripts/simulation/npc_memory_agent.gd")
 const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_agent.gd")
+const InternalState = preload("res://scripts/simulation/npc_internal_state.gd")
 
 var clock
 var npc_agents: Dictionary = {}
 var event_log = WorldEventLog.new()
 var memory_agents: Dictionary = {}
 var social_profiles: Dictionary = {}
+var internal_state_agents: Dictionary = {}
 var social_agent = SocialAgent.new()
 
 ## Values: String location id reported by the scene layer, or "" while the NPC
@@ -46,6 +48,7 @@ func _init(
 		agent.update_for_minute(clock.minute_of_day)
 		npc_agents[npc_id] = agent
 		memory_agents[npc_id] = MemoryAgent.new(npc_id)
+		internal_state_agents[npc_id] = InternalState.new()
 		var profile_value = definition.get("social_profile", {})
 		social_profiles[npc_id] = profile_value.duplicate(true) if profile_value is Dictionary else {}
 
@@ -78,13 +81,15 @@ func _tick_one_minute(ordered_npc_ids: Array, events: Array) -> void:
 	clock.advance_minutes(1)
 	for npc_id in ordered_npc_ids:
 		var event: Dictionary = npc_agents[npc_id].update_for_minute(clock.minute_of_day)
-		if event.is_empty():
-			continue
-
-		event["day"] = clock.day
-		event["event_id"] = "d%d_m%d_npc_%s_activity_%s" % [clock.day, clock.minute_of_day, npc_id, event["activity_id"]]
-		if event_log.append_event(event):
-			events.append(event)
+		if not event.is_empty():
+			event["day"] = clock.day
+			event["event_id"] = "d%d_m%d_npc_%s_activity_%s" % [clock.day, clock.minute_of_day, npc_id, event["activity_id"]]
+			if event_log.append_event(event):
+				events.append(event)
+		# Needs are advanced once per authoritative world minute, after the
+		# schedule has resolved the activity for that minute.
+		var npc_schedule_state: Dictionary = npc_agents[npc_id].snapshot()
+		internal_state_agents[npc_id].advance_minutes(1, bool(npc_schedule_state.get("is_sleeping", false)))
 
 
 func observe_event_for_npc(npc_id: String, event_id: String, source: String, confidence: float = 1.0) -> bool:
@@ -170,7 +175,29 @@ func _npc_snapshot(npc_id: String) -> Dictionary:
 	var npc_snapshot: Dictionary = npc_agents[npc_id].snapshot()
 	npc_snapshot["presence"] = _npc_presence(npc_id)
 	npc_snapshot["memories"] = memory_agents[npc_id].snapshot()
+	npc_snapshot["internal_state"] = internal_state_agents[npc_id].snapshot()
 	return npc_snapshot
+
+
+## Read-only internal-state snapshot for systems that do not need the full NPC record.
+func get_npc_internal_state_snapshot(npc_id: String) -> Dictionary:
+	if not internal_state_agents.has(npc_id):
+		return {}
+	return internal_state_agents[npc_id].snapshot()
+
+
+## Validated gameplay stimulus entry point. Need values remain in [0, 1].
+func set_npc_need(npc_id: String, need_name: String, value: Variant) -> bool:
+	if not internal_state_agents.has(npc_id):
+		return false
+	return internal_state_agents[npc_id].set_need(need_name, value)
+
+
+## Threshold crossings are internal observations, never authoritative world events.
+func pop_npc_internal_state_events(npc_id: String) -> Array:
+	if not internal_state_agents.has(npc_id):
+		return []
+	return internal_state_agents[npc_id].pop_threshold_events()
 
 
 ## Explicitly record a completed conversation between two co-present NPCs

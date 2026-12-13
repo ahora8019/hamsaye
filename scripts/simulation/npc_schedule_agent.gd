@@ -8,6 +8,7 @@ var schedule: Array[Dictionary]
 var current_activity_id: String = ""
 var current_location_id: String = ""
 var current_social_availability: String = "available"
+var current_is_sleeping: bool = false
 
 
 func _init(agent_id: String, schedule_blocks: Array = []) -> void:
@@ -23,14 +24,16 @@ func update_for_minute(minute_of_day: int) -> Dictionary:
 	var next_activity_id: String = str(resolved.get("activity_id", IDLE_ACTIVITY_ID))
 	var next_location_id: String = str(resolved.get("location_id", ""))
 	var next_social_availability: String = str(resolved.get("social_availability", "available"))
+	var next_is_sleeping: bool = bool(resolved.get("is_sleeping", false))
 
-	if next_activity_id == current_activity_id and next_location_id == current_location_id and next_social_availability == current_social_availability:
+	if next_activity_id == current_activity_id and next_location_id == current_location_id and next_social_availability == current_social_availability and next_is_sleeping == current_is_sleeping:
 		return {}
 
 	var previous_activity_id := current_activity_id
 	current_activity_id = next_activity_id
 	current_location_id = next_location_id
 	current_social_availability = next_social_availability
+	current_is_sleeping = next_is_sleeping
 
 	return {
 		"event_type": "npc.activity.changed",
@@ -39,6 +42,7 @@ func update_for_minute(minute_of_day: int) -> Dictionary:
 		"activity_id": current_activity_id,
 		"location_id": current_location_id,
 		"minute_of_day": posmod(minute_of_day, 24 * 60),
+		"is_sleeping": current_is_sleeping,
 	}
 
 
@@ -48,6 +52,7 @@ func snapshot() -> Dictionary:
 		"activity_id": current_activity_id,
 		"location_id": current_location_id,
 		"social_availability": current_social_availability,
+		"is_sleeping": current_is_sleeping,
 	}
 
 
@@ -84,7 +89,16 @@ func _resolve_activity(minute_of_day: int) -> Dictionary:
 		"activity_id": str(selected.get("activity_id", IDLE_ACTIVITY_ID)),
 		"location_id": str(selected.get("location_id", "")),
 		"social_availability": _validated_social_availability(str(selected.get("social_availability", "available"))),
+		"is_sleeping": _resolve_sleeping(selected),
 	}
+
+
+func _resolve_sleeping(block: Dictionary) -> bool:
+	var explicit_value: Variant = block.get("sleeping")
+	if explicit_value is bool:
+		return explicit_value
+	var activity_id := str(block.get("activity_id", "")).strip_edges().to_lower()
+	return activity_id in ["sleep", "sleeping", "asleep"]
 
 
 func _validated_social_availability(value: String) -> String:
