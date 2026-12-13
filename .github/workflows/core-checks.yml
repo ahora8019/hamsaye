@@ -39,6 +39,8 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/npc_sound_event_bus_test.gd
       - name: Run NPC internal state tests
         run: godot --headless --path . --script res://tests/godot/npc_internal_state_test.gd
+      - name: Run NPC goal agent tests
+        run: godot --headless --path . --script res://tests/godot/npc_goal_agent_test.gd
       - name: Run NPC actor integration tests
         run: godot --headless --path . --script res://tests/godot/npc_actor_integration_test.gd
       - name: Run shared NPC simulation runtime tests
