@@ -274,6 +274,22 @@ func evaluate_autonomous_social_intents() -> Array:
 func build_dialogue_context(initiator_id: String, target_id: String, intent: String) -> Dictionary:
 	if simulation_world == null or not actors.has(initiator_id) or not actors.has(target_id):
 		return {}
+	if initiator_id == target_id:
+		return {}
+	var initiator_body := actors[initiator_id].get_node_or_null("Body") as Node3D
+	var target_body := actors[target_id].get_node_or_null("Body") as Node3D
+	if initiator_body == null or target_body == null:
+		return {}
+	# Dialogue requires the same physical proximity as an interaction. Being
+	# inside one coarse district is not sufficient evidence that two NPCs can
+	# hear or address one another.
+	var offset := Vector2(
+		initiator_body.global_position.x - target_body.global_position.x,
+		initiator_body.global_position.z - target_body.global_position.z
+	)
+	var distance_m := offset.length()
+	if not is_finite(distance_m) or distance_m > SocialAgent.PROXIMITY_RADIUS_METERS:
+		return {}
 	var initiator_state: Dictionary = get_npc_snapshot(initiator_id)
 	var target_state: Dictionary = get_npc_snapshot(target_id)
 	var clock_state: Dictionary = simulation_world.clock.snapshot()
