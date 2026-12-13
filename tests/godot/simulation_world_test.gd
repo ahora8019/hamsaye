@@ -31,6 +31,7 @@ func _run_tests() -> void:
 	_test_blocked_interaction_is_never_a_committed_event()
 	_test_rejects_non_finite_confidence_for_world_memories()
 	_test_batch_advance_equals_single_minute_steps()
+	_test_per_npc_snapshot_contract_scales()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -374,3 +375,49 @@ func _test_batch_advance_equals_single_minute_steps() -> void:
 	var before_rejected: Dictionary = rejected.snapshot()
 	_expect(rejected.advance_minutes(0).is_empty() and rejected.snapshot() == before_rejected, "A zero delta must not mutate world state.")
 	_expect(rejected.advance_minutes(-30).is_empty() and rejected.snapshot() == before_rejected, "A negative delta must not mutate world state.")
+
+
+func _test_per_npc_snapshot_contract_scales() -> void:
+	# H-004 scalability contract: per-NPC snapshots and structural world
+	# metrics must hold at 2/10/50/100 NPCs. Structural assertions only; no
+	# timing claims are made without measurement.
+	for npc_count in [2, 10, 50, 100]:
+		if not SimulationWorld.new([]).has_method("snapshot_npc"):
+			_expect(false, "SimulationWorld must expose per-NPC snapshots (snapshot_npc).")
+			break
+		if not SimulationWorld.new([]).has_method("snapshot_metrics"):
+			_expect(false, "SimulationWorld must expose structural snapshot metrics (snapshot_metrics).")
+			break
+
+		var definitions: Array = []
+		for index in range(npc_count):
+			definitions.append({
+				"npc_id": "npc_%02d" % index,
+				"schedule": [
+					{"activity_id": "class", "location_id": "room_1", "start_minute": 400, "end_minute": 425},
+					{"activity_id": "walk", "location_id": "park", "start_minute": 425, "end_minute": 600},
+				],
+			})
+		var world = SimulationWorld.new(definitions, 1, 420)
+		var events: Array = world.advance_minutes(10)
+		var full_snapshot: Dictionary = world.snapshot()
+
+		_expect(full_snapshot["npcs"].size() == npc_count, "The full snapshot must list every NPC at scale %d." % npc_count)
+		_expect(events.size() > 0, "Scaled worlds must still commit activity events (N=%d)." % npc_count)
+
+		var per_npc: Dictionary = world.snapshot_npc("npc_00")
+		_expect(not per_npc.is_empty(), "snapshot_npc must return a snapshot for npc_00 at scale %d." % npc_count)
+		_expect(per_npc == full_snapshot["npcs"][0], "The per-NPC snapshot must match the full snapshot entry exactly (N=%d)." % npc_count)
+		_expect(world.snapshot_npc("missing_npc").is_empty(), "snapshot_npc must return an empty snapshot for unknown NPC ids (N=%d)." % npc_count)
+
+		var metrics: Dictionary = world.snapshot_metrics()
+		_expect(int(metrics.get("npc_count", -1)) == npc_count, "Metrics must report the NPC count (N=%d)." % npc_count)
+		_expect(int(metrics.get("event_count", -1)) == world.event_log.size(), "Metrics must report the committed event count (N=%d)." % npc_count)
+		var memory_total: int = 0
+		var memory_max: int = 0
+		for npc_snapshot in full_snapshot["npcs"]:
+			var count: int = npc_snapshot["memories"].size()
+			memory_total += count
+			memory_max = maxi(memory_max, count)
+		_expect(int(metrics.get("memory_count", -1)) == memory_total, "Metrics must report total memories across NPCs (N=%d)." % npc_count)
+		_expect(int(metrics.get("max_memories_per_npc", -1)) == memory_max, "Metrics must report the largest per-NPC memory count (N=%d)." % npc_count)
