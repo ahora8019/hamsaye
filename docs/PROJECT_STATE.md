@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `4381ebcbf174c9dbe0feacf4ef996dd43cd29486`
+Verified implementation head: `83881e4255b6b9a287f08c4a19c76d5eec7f4456`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -18,7 +18,8 @@ Verified implementation head: `4381ebcbf174c9dbe0feacf4ef996dd43cd29486`
 - Shared NPC runtime and scene actor bridge.
 - Event Log and personal event-derived memories with provenance. Event identifiers and types are normalized before storage, matching deduplication and lookup semantics.
 - Deterministic social decision, interaction, encounter, and autonomous-intent foundations.
-- Evidence-aware dialogue-context proposal; transient hearing from the initiator can supply a cautious question topic without asserting a world event or shared knowledge. Runtime context construction now also requires both actor bodies to exist and be within the same 2.5 m horizontal interaction radius. No natural-language generation or conversation UI.
+- Evidence-aware dialogue-context proposal; transient hearing from the initiator can supply a cautious question topic without asserting a world event or shared knowledge. Runtime context construction requires both actor bodies to exist and be within the same 2.5 m horizontal interaction radius.
+- Deterministic, in-memory NPC conversation sessions integrated into Runtime: a session starts only after an accepted interaction, target replies first, turns alternate through bounded response actions, and decline/ignore/disengage close without completed-conversation facts. Both participants must speak and completion must be explicitly committed while they remain physically co-present. Sessions expire after 15 simulation minutes and are cancelled when an actor unregisters. This is turn-state infrastructure only; no natural-language generation or conversation UI.
 - Per-NPC snapshots and structural snapshot metrics; no FPS benchmark claim.
 - NPC physical presence resolved against authored X/Z district regions; runtime reports are checked against the actor's route graph, and actor removal clears its last physical observation.
 - Physics-backed NPC visual awareness at a 0.25-second cadence, with horizontal range, 120-degree directional field of view, and collider occlusion.
@@ -39,14 +40,15 @@ Verified implementation head: `4381ebcbf174c9dbe0feacf4ef996dd43cd29486`
 - Goal ranking is connected to live internal state and decision scoring. Goals and behavior options are not yet authored for Mina/Yui, and no autonomous planner or action execution layer exists.
 - Custom needs are extensibility hooks; they do not yet influence emotional state or decisions unless explicitly used as inputs to a future consumer.
 - Waypoint movement has no full obstacle avoidance or NavigationServer/NavMesh pathfinding.
-- Dialogue context is not a conversation UI, turn-taking system, or generated dialogue.
-- Completed-conversation event API is not yet wired to a player/NPC conversation flow.
+- Dialogue context and turn-taking are implemented, but no natural-language generation, player-facing conversation UI, speech/audio playback, or player-to-NPC typed conversation flow exists yet.
+- NPC-NPC completed-conversation events are now wired to the runtime session completion boundary; the separate player/NPC conversation flow remains future work.
 - No persistent save/load, deterministic replay, simulation LOD, or full-day multi-NPC scenario.
 - No final art, character animation, device FPS profiling, or real-device validation.
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
 ## Validation evidence
-- Core CI [49167508289](https://github.com/ahora8019/hamsaye/actions/runs/49167508289) passed on implementation commit `4381ebc`; import validation, scene smoke, layout, and all 24 Godot test scripts passed. The preceding event-ID normalization RED [49167310523](https://github.com/ahora8019/hamsaye/actions/runs/49167310523) failed at the expected Event Log regression; GREEN [49167400380](https://github.com/ahora8019/hamsaye/actions/runs/49167400380) passed after the fix. Dialogue proximity RED [49167430972](https://github.com/ahora8019/hamsaye/actions/runs/49167430972) failed at the expected shared-runtime regression; GREEN is covered by the full passing run [49167508289](https://github.com/ahora8019/hamsaye/actions/runs/49167508289).
+- Core CI [49168638688](https://github.com/ahora8019/hamsaye/actions/runs/49168638688) passed on implementation/test commit `83881e4`; import validation, scene smoke, layout, and all configured Godot test scripts passed, including the new conversation-session and shared-runtime lifecycle tests.
+- Conversation-session test RED [49168221572](https://github.com/ahora8019/hamsaye/actions/runs/49168221572) exposed a test-contract mismatch for the completed turn-count field; the test was aligned to the explicit `completed_turn_count` contract. Expiry test RED [49168509733](https://github.com/ahora8019/hamsaye/actions/runs/49168509733) exposed an invalid fixture that reused the same accepted interaction ID; the corrected test uses a distinct accepted event. Final GREEN: [49168638688](https://github.com/ahora8019/hamsaye/actions/runs/49168638688).
 - Auditory dialogue-context contract RED: [49161888126](https://github.com/ahora8019/hamsaye/actions/runs/49161888126) failed at the expected missing `build_context` arguments. GREEN: [49162030758](https://github.com/ahora8019/hamsaye/actions/runs/49162030758) passed the new context tests. Runtime integration GREEN: [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199).
 - The passing suite includes hearing range/attenuation/occlusion, transient sound event validation/expiry/bounded capacity, short-lived auditory evidence validation/expiry/deduplication/capacity, actor-level hearing reception, no long-term memory write from hearing alone, internal-state behavior, and goal prioritization.
 - Internal-state contract tests: `545cabb`; implementation: `dc2bf92`. Its test is wired into Core CI.
@@ -61,8 +63,22 @@ Verified implementation head: `4381ebcbf174c9dbe0feacf4ef996dd43cd29486`
 1. Author initial goals and behavior options for Mina/Yui, then define a deterministic decision cadence.
 2. Build the proposal-only planner with explicit active-goal, interruption, cancellation, and revalidation semantics; keep action execution behind validated world APIs.
 3. Define a separate, provenance-safe policy for whether auditory observations may ever become long-term memories; preserve source, signal strength, expiry, and uncertainty. Dialogue use alone must never promote evidence.
-4. Wire a real conversation flow to the completed-conversation event API.
+4. Add player-to-NPC typed dialogue input and a presentation/UI layer without allowing UI or model suggestions to mutate authoritative state.
 5. Add persistence and deterministic replay before expanding simulation scale.
+
+
+
+## NPC multi-turn conversation sessions — 2026-12-14
+
+- Added `HamsayeNpcConversationSessionAgent`, a deterministic in-memory session state machine. A session is created only from a committed `npc.social.interaction.accepted` event whose participant IDs and physical location match the dialogue context.
+- The target NPC receives the first response turn; turns alternate between the two participants. Supported response actions are `answer`, `ask_back`, `disagree`, `decline`, `ignore`, `change_topic`, `disengage`, and `uncertainty`.
+- `decline`, `ignore`, and `disengage` close the session without a completed-conversation event. Invalid speakers, out-of-turn responses, unsupported response actions, duplicate active pairs, and malformed accepted-event/context combinations are rejected.
+- Sessions are bounded to 15 authoritative simulation minutes, expire during each runtime minute tick, and are cancelled when either participant actor unregisters. Terminal session history is bounded to 64 retained sessions.
+- Runtime APIs: `begin_conversation`, `submit_conversation_response`, `complete_conversation`, and `get_conversation_session`.
+- Completion requires at least two accepted turns and at least one turn from each participant. Runtime revalidates the live dialogue context and original location before calling `SimulationWorld.record_completed_conversation`. Only after the authoritative event is stored are the two personal memories created and the session marked completed.
+- Integration tests verify that accepted interaction and active turns do not create a completed-conversation event or memory; explicit completion creates exactly one event and one personal memory for each participant.
+- The system stores response-action metadata, not generated dialogue text. No LLM, text generation, speech playback, player-facing dialogue UI, or player-typed input is wired yet.
+- Core CI [49168638688](https://github.com/ahora8019/hamsaye/actions/runs/49168638688) passed the full configured Godot validation/test workflow.
 
 ## Directional visual awareness — P-003
 - Added `scan_directional` with a horizontal facing-cone test based on the observer body's forward axis. The default scene-actor field of view is 120 degrees.
