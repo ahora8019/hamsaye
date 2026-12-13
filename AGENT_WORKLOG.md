@@ -150,3 +150,15 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Final Core CI: [run 49149802132](https://github.com/ahora8019/hamsaye/actions/runs/49149802132) passed all 19 Godot validation/test steps, including the new runtime parity, physical presence, strict Event Log, and Memory Agent tests.
 - Web Preview remains failed/unverified; no export, deploy, iOS, or device test is claimed.
 - No FPS or maximum-NPC performance claim is made. Structural snapshot tests and reuse are not substitutes for profiling.
+
+ 
+## NPC visual awareness foundation (P-002) — 2026-12-13
+
+- Added `NpcPerceptionSystem` as a shared scene service. Each NPC actor refreshes its own awareness snapshot every 0.25 seconds rather than raycasting every physics frame.
+- The scan is omnidirectional and uses horizontal world distance with a configurable maximum range (default 12 m). A physics ray tests for intervening colliders; observer and target bodies are excluded from the occlusion query so only intervening geometry blocks sight.
+- Visible results are deterministic: NPC ids are sorted, and each observation records horizontal distance and explicit line-of-sight evidence.
+- NPC actors now expose `current_perception`; the system does not mutate SimulationWorld, create events, or write memories. This keeps perception as a read-only observation layer.
+- RED proof: Core CI run on `da0631c` failed at the new perception test because the perception system file did not exist.
+- GREEN proof: Core CI [49152817852](https://github.com/ahora8019/hamsaye/actions/runs/49152817852) passed all 20 Godot test scripts, including direct range/occlusion tests and independent awareness refresh for Mina and Yui.
+- Limitations: no directional FOV, hearing, light/stealth, non-NPC object sensing, semantic event recognition, memory write, or hardware performance profiling. Web Preview remains failed/unverified.
+- Active development head at this log entry: `43f21e2913f1abb0841cceec355778eef5efceab`; `main` remains untouched.
