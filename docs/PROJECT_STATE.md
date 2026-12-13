@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `83881e4255b6b9a287f08c4a19c76d5eec7f4456`
+Verified implementation head: `ed670b78bdff89b03826203996c46ad135025bb0`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -150,3 +150,13 @@ Verified implementation head: `83881e4255b6b9a287f08c4a19c76d5eec7f4456`
 - H-006 validation: found and fixed an Event Log normalization mismatch. The log previously validated trimmed IDs/types but stored raw strings, so lookup by the normalized ID could fail. Stored values and lookup arguments now use the same normalized identifier contract.
 - New regression tests reproduce both defects before fixes: Event Log RED [49167310523](https://github.com/ahora8019/hamsaye/actions/runs/49167310523); dialogue-proximity RED [49167430972](https://github.com/ahora8019/hamsaye/actions/runs/49167430972). Full Core CI GREEN [49167508289](https://github.com/ahora8019/hamsaye/actions/runs/49167508289).
 - No local Godot, device, export, deployment, FPS, or real performance benchmark is claimed.
+
+
+## Runtime authority and clock hardening — 2026-12-14
+
+- Added an integration contract proving that `SimulationWorld.propose_npc_decision` returns an advisory suggestion without appending to the authoritative Event Log or creating participant memories. Mutating the returned dictionary does not mutate the Decision Agent's retained decision.
+- Added a regression test for invalid real-time frame deltas. A non-finite delta previously entered `_minute_accumulator`, permanently poisoning it and preventing future valid frames from advancing simulation time.
+- TDD RED: Core CI [49169206952](https://github.com/ahora8019/hamsaye/actions/runs/49169206952) failed only at the expected valid-frame-after-NaN assertion. The implementation now rejects non-finite and non-positive frame deltas before touching either real-time accumulator; it also rejects a non-finite configured seconds-per-minute value.
+- GREEN: Core CI [49169299601](https://github.com/ahora8019/hamsaye/actions/runs/49169299601) passed after the runtime fix.
+- Extended Runtime determinism coverage: five-minute batch advancement is compared with five one-minute calls across midnight, including the final authoritative snapshot and ordered event sequence. Core CI [49169394111](https://github.com/ahora8019/hamsaye/actions/runs/49169394111) passed with this test.
+- These tests establish deterministic state/event parity and invalid-delta resilience; they do not establish frame-rate performance, hardware capacity, or real-device behavior.
