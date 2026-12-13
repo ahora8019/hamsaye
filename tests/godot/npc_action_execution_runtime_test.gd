@@ -25,6 +25,7 @@ func _run_tests() -> void:
 	_test_unregistered_action_rejection()
 	_test_failed_precondition_rejection()
 	_test_eat_snack_commits_only_at_cafe()
+	_test_registered_autonomous_action_runs_on_planner_cadence()
 
 	if failures > 0:
 		push_error("NPC action execution runtime tests failed: %d" % failures)
@@ -176,6 +177,32 @@ func _test_eat_snack_commits_only_at_cafe() -> void:
 		if str(active_goal.get("goal_id", "")) == "eat_lunch":
 			goal_still_active = true
 	_expect(not goal_still_active, "A committed snack action should complete its linked goal.")
+	runtime.free()
+
+
+func _test_registered_autonomous_action_runs_on_planner_cadence() -> void:
+	var runtime = Runtime.new()
+	runtime.configure([{"npc_id": "mina"}], 1, 420)
+	_expect(runtime.add_npc_goal("mina", {
+		"goal_id": "autonomous_snack",
+		"kind": "short_term",
+		"action": "eat_snack",
+		"need": "hunger",
+		"priority": 0.8,
+	}), "Autonomous snack goal should be registered.")
+	_expect(runtime.register_npc_behavior_option("mina", {
+		"option_id": "autonomous_snack_option",
+		"action": "eat_snack",
+		"serves_needs": ["hunger"],
+	}), "Autonomous snack behavior option should be registered.")
+	var world = runtime.get("simulation_world")
+	_expect(world.report_npc_observed_location("mina", "cafe"), "Mina should be observed at the cafe for this isolated runtime test.")
+	runtime.advance_minutes(4)
+	_expect(world.event_log.size() == 0, "Autonomous actions must wait for the five-minute planner boundary.")
+	runtime.advance_minutes(1)
+	_expect(world.event_log.size() == 1, "A registered automatic action should commit after the planner selects it.")
+	_expect(world.event_log.snapshot()[0].get("payload", {}).get("action_id") == "eat_snack", "The autonomous event should identify the selected action.")
+	_expect(world.goal_agents["mina"].active_goals().is_empty(), "A committed autonomous action should complete its goal.")
 	runtime.free()
 
 
