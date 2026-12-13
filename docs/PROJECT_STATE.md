@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `ef7b7e8fcf9b87177f2fd6bb5e126f9bb45da69a`
+Verified implementation head: `52310b5bc45f609f72ec7bd633d8a14749f21c45`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -58,9 +58,9 @@ Verified implementation head: `ef7b7e8fcf9b87177f2fd6bb5e126f9bb45da69a`
 - No local Godot run or real-device run is claimed.
 
 ## Immediate next work
-1. Connect the standalone internal-state model to the authoritative simulation clock with deterministic batched-vs-stepped parity.
-2. Connect goals to the live need state and build a proposal-only planner with interruption and cancellation semantics; never execute an action directly from a ranking result.
-3. Define a separate, provenance-safe policy for whether any auditory observations may ever become long-term memories; preserve source, signal strength, expiry, and uncertainty. Dialogue use alone must never promote evidence.
+1. Author initial goals and behavior options for Mina/Yui, then define a deterministic decision cadence.
+2. Build the proposal-only planner with explicit active-goal, interruption, cancellation, and revalidation semantics; keep action execution behind validated world APIs.
+3. Define a separate, provenance-safe policy for whether auditory observations may ever become long-term memories; preserve source, signal strength, expiry, and uncertainty. Dialogue use alone must never promote evidence.
 4. Wire a real conversation flow to the completed-conversation event API.
 5. Add persistence and deterministic replay before expanding simulation scale.
 
