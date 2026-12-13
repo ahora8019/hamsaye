@@ -20,7 +20,7 @@ Verified implementation head: `52310b5bc45f609f72ec7bd633d8a14749f21c45`
 - Deterministic social decision, interaction, encounter, and autonomous-intent foundations.
 - Evidence-aware dialogue-context proposal; transient hearing from the initiator can supply a cautious question topic without asserting a world event or shared knowledge. No natural-language generation or conversation UI.
 - Per-NPC snapshots and structural snapshot metrics; no FPS benchmark claim.
-- NPC physical presence resolved against authored X/Z district regions; unknown/outside-region presence fails closed.
+- NPC physical presence resolved against authored X/Z district regions; runtime reports are checked against the actor's route graph, and actor removal clears its last physical observation.
 - Physics-backed NPC visual awareness at a 0.25-second cadence, with horizontal range, 120-degree directional field of view, and collider occlusion.
 - Independent acoustic perception: configurable threshold and range, inverse-distance attenuation, and a simple 0.35 received-loudness multiplier when a physics obstacle blocks the acoustic ray.
 - Transient sound event bus with deterministic per-instance IDs, a bounded 128-event buffer, validated event payloads, and short expiry. It is separate from the authoritative World Event Log.
@@ -46,7 +46,7 @@ Verified implementation head: `52310b5bc45f609f72ec7bd633d8a14749f21c45`
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
 ## Validation evidence
-- Latest Core CI [49165866026](https://github.com/ahora8019/hamsaye/actions/runs/49165866026) completed successfully on verified head `52310b5`; import validation, scene smoke test, layout test, and all 24 Godot test scripts passed.
+- Latest previously completed Core CI [49166172536](https://github.com/ahora8019/hamsaye/actions/runs/49166172536) passed on `8d25811`; the presence-validation regression and fix are committed after that run. Core CI for the new implementation is pending; do not treat it as verified until the run on the current head completes.
 - Auditory dialogue-context contract RED: [49161888126](https://github.com/ahora8019/hamsaye/actions/runs/49161888126) failed at the expected missing `build_context` arguments. GREEN: [49162030758](https://github.com/ahora8019/hamsaye/actions/runs/49162030758) passed the new context tests. Runtime integration GREEN: [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199).
 - The passing suite includes hearing range/attenuation/occlusion, transient sound event validation/expiry/bounded capacity, short-lived auditory evidence validation/expiry/deduplication/capacity, actor-level hearing reception, no long-term memory write from hearing alone, internal-state behavior, and goal prioritization.
 - Internal-state contract tests: `545cabb`; implementation: `dc2bf92`. Its test is wired into Core CI.
@@ -109,3 +109,13 @@ Verified implementation head: `52310b5bc45f609f72ec7bd633d8a14749f21c45`
 - Core CI [49165725778](https://github.com/ahora8019/hamsaye/actions/runs/49165725778) passed all 24 Godot validation/test steps, including the expanded SimulationWorld integration tests.
 - Scope limit: no authored goals/options are yet supplied for Mina/Yui; there is no autonomous tick cadence, planner execution, action validation/commit layer, navigation, or animation connection. This is a world-owned proposal pipeline, not yet autonomous NPC behavior.
 - Web Preview remains failed/unverified. No local Godot, FPS, export, or device test is claimed.
+
+
+## Presence integrity review — 2026-12-14
+- Review finding: the runtime accepted any non-empty observed location string. A fabricated ID could therefore be treated as verified co-presence and potentially authorize social facts.
+- Fix: `HamsayeNpcSimulationRuntime.report_npc_observed_location` now requires non-empty IDs to exist in the actor's authored route graph; the empty string remains the explicit in-transit signal.
+- Review finding: unregistering an actor previously left its last observed location in the world registry. This could preserve stale physical presence after the scene actor was removed.
+- Fix: `unregister_actor` clears the NPC's observed location before dropping the actor reference.
+- Regression coverage added to `shared_npc_simulation_runtime_test.gd` for fabricated location rejection, unchanged presence after rejection, and stale-presence clearing on actor removal.
+- Commits: regression tests `6108cd5` and `d5bfc21`; fixes `50c462e` and `57c39ae`.
+- CI status: pending on current implementation head. No local Godot run or device test is claimed.
