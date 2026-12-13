@@ -9,6 +9,7 @@ const DialogueContextAgent = preload("res://scripts/simulation/npc_dialogue_cont
 const SoundEventBus = preload("res://scripts/simulation/npc_sound_event_bus.gd")
 const PerceptionEvidenceAgent = preload("res://scripts/simulation/npc_perception_evidence_agent.gd")
 const ConversationSessionAgent = preload("res://scripts/simulation/npc_conversation_session_agent.gd")
+const ActionExecutor = preload("res://scripts/simulation/npc_action_executor.gd")
 
 @export var automatic_schedule: bool = true
 @export var real_seconds_per_simulation_minute: float = 1.0
@@ -23,6 +24,7 @@ var _social_agent = SocialAgent.new()
 var _social_intent_scheduler = SocialIntentScheduler.new()
 var _dialogue_context_agent = DialogueContextAgent.new()
 var _conversation_session_agent = ConversationSessionAgent.new()
+var _action_executor = ActionExecutor.new()
 var _last_encounter_minute_by_pair: Dictionary = {}
 var _last_interaction_minute_by_key: Dictionary = {}
 const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
@@ -35,6 +37,7 @@ func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: 
 	_perception_evidence_agents.clear()
 	_latest_planner_suggestions.clear()
 	_conversation_session_agent = ConversationSessionAgent.new()
+	_action_executor = ActionExecutor.new()
 	var npc_ids: Array = simulation_world.npc_agents.keys()
 	npc_ids.sort()
 	for npc_id_value in npc_ids:
@@ -185,6 +188,69 @@ func get_npc_planner_suggestion(npc_id: String) -> Dictionary:
 	if not _latest_planner_suggestions.has(npc_id):
 		return {}
 	return _latest_planner_suggestions[npc_id].duplicate(true)
+
+
+## Register a code-owned action handler. Behavior options and planner output
+## alone never make an action executable; both a precondition and handler are
+## required at this explicit registration boundary.
+func register_npc_action_handler(action_id: String, precondition: Callable, handler: Callable) -> bool:
+	return _action_executor.register_action(action_id, precondition, handler)
+
+
+## Validate a fresh goal-backed planner suggestion, then dispatch only to a
+## registered handler. No caller-supplied action or context is trusted.
+func execute_npc_action(npc_id: String, request_id: String, decision_id: String) -> Dictionary:
+	if simulation_world == null or not simulation_world.npc_agents.has(npc_id):
+		return {"executed": false, "reason": "unknown_npc", "action": "", "outcome": {}}
+	if request_id.strip_edges().is_empty() or decision_id.strip_edges().is_empty():
+		return {"executed": false, "reason": "invalid_request", "action": "", "outcome": {}}
+	if _action_executor.has_completed_request(request_id.strip_edges()):
+		return {"executed": false, "reason": "duplicate_request", "action": "", "outcome": {}}
+	if not _latest_planner_suggestions.has(npc_id):
+		return {"executed": false, "reason": "no_current_suggestion", "action": "", "outcome": {}}
+
+	var suggestion: Dictionary = _latest_planner_suggestions[npc_id]
+	if str(suggestion.get("decision_id", "")) != decision_id:
+		return {"executed": false, "reason": "stale_decision", "action": "", "outcome": {}}
+	if str(suggestion.get("status", "")) != "suggested" or str(suggestion.get("source", "")) != "goal":
+		return {"executed": false, "reason": "unsupported_suggestion", "action": "", "outcome": {}}
+
+	var current_decision: Dictionary = simulation_world.decision_agents[npc_id].current_decision()
+	if str(current_decision.get("decision_id", "")) != decision_id or str(current_decision.get("action", "")) != str(suggestion.get("action", "")):
+		return {"executed": false, "reason": "stale_decision", "action": "", "outcome": {}}
+
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	var evaluation_minute := int(suggestion.get("evaluation_minute", -1))
+	var suggestion_age := absolute_minute - evaluation_minute
+	if suggestion_age < 0 or suggestion_age > NPC_PLANNER_INTERVAL_MINUTES:
+		return {"executed": false, "reason": "stale_decision", "action": "", "outcome": {}}
+
+	var goal_id := str(suggestion.get("source_id", ""))
+	var action_id := str(suggestion.get("action", ""))
+	var matching_goal := false
+	for goal_value in simulation_world.goal_agents[npc_id].active_goals():
+		if str(goal_value.get("goal_id", "")) == goal_id and str(goal_value.get("action", "")) == action_id:
+			matching_goal = true
+			break
+	if not matching_goal:
+		return {"executed": false, "reason": "inactive_or_missing_goal", "action": "", "outcome": {}}
+	if not _action_executor.has_action(action_id):
+		return {"executed": false, "reason": "unregistered_action", "action": "", "outcome": {}}
+
+	var context := {
+		"npc_id": npc_id,
+		"goal_id": goal_id,
+		"decision_id": decision_id,
+		"action": action_id,
+		"evaluation_minute": evaluation_minute,
+		"current_minute": absolute_minute,
+		"npc_snapshot": get_npc_snapshot(npc_id),
+	}
+	var result: Dictionary = _action_executor.execute(request_id, action_id, context)
+	if bool(result.get("executed", false)):
+		_latest_planner_suggestions.erase(npc_id)
+	return result
 
 
 func _process(delta: float) -> void:
