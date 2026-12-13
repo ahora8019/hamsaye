@@ -85,6 +85,18 @@ func _run_tests() -> void:
 			_expect(heard_evidence[0].get("evidence_type") == "auditory_observation", "Runtime evidence must remain explicitly observational.")
 			_expect(heard_evidence[0].get("source_id") == "mina", "Runtime evidence must preserve the perceived source id.")
 
+	# Exercise the real Runtime -> World commit -> actor feedback bridge.
+	var route_graph = slice.get_node_or_null("LocationRouteGraph")
+	controller.global_position = route_graph.call("get_location_position", "cafe") + Vector3(0.0, 0.9, 0.0)
+	actor.call("_refresh_presence_from_physical_position")
+	runtime.call("evaluate_npc_planners")
+	var snack_suggestion: Dictionary = runtime.call("get_npc_planner_suggestion", "mina")
+	var snack_result: Dictionary = runtime.call("execute_npc_action", "mina", "actor_feedback_snack", str(snack_suggestion.get("decision_id", "")))
+	_expect(snack_result.get("executed") == true, "Runtime should commit Mina's snack action through the registered world handler.")
+	var action_feedback = actor.get_node_or_null("ActionFeedback")
+	_expect(action_feedback is Label3D and action_feedback.visible and action_feedback.text == "Eating", "A committed Runtime action should notify the real actor and show its response.")
+	_expect(runtime.call("get_npc_snapshot", "mina").get("memories", []).any(func(memory): return memory.get("source") == "performed"), "The real actor's committed action should create a performed memory.")
+
 	if failures > 0:
 		push_error("NPC actor integration tests failed: %d" % failures)
 		quit(1)
