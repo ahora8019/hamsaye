@@ -3,8 +3,7 @@
 Last reviewed: 2026-12-13
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `269bccd9a9a9a67d08b0009c7126183e127794e5`
-Latest documentation snapshot before this correction: `7809c5c7175fa27b47e55c7e49494f1dc490d93a`
+Verified implementation head: `a61ee525320282abbd4db99773cf3f595dcb3158`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -19,46 +18,78 @@ Latest documentation snapshot before this correction: `7809c5c7175fa27b47e55c7e4
 - Shared NPC runtime and scene actor bridge.
 - Event Log and personal event-derived memories with provenance.
 - Deterministic social decision, interaction, encounter, and autonomous-intent foundations.
-- Evidence-aware dialogue-context proposal; no natural-language generation.
-- Per-NPC snapshots and structural snapshot metrics.
+- Evidence-aware dialogue-context proposal; no natural-language generation or conversation UI.
+- Per-NPC snapshots and structural snapshot metrics; no FPS benchmark claim.
 - NPC physical presence resolved against authored X/Z district regions; unknown/outside-region presence fails closed.
-- Physics-backed NPC visual awareness: scans other registered scene actors at a 0.25-second cadence, applies a configurable horizontal distance limit and 120-degree directional field of view, and rejects observations blocked by physics colliders.
-- Each actor stores its latest `current_perception` snapshot with sorted visible NPC ids and per-target distance / line-of-sight evidence.
-- Runtime fast-forward processes world updates, actor dispatch, encounters, and autonomous intent evaluation per simulation minute.
-- Per-NPC snapshots are reused during autonomous pair evaluation; dispatch avoids copying the full event log.
+- Physics-backed NPC visual awareness at a 0.25-second cadence, with horizontal range, 120-degree directional field of view, and collider occlusion.
+- Independent acoustic perception: configurable threshold and range, inverse-distance attenuation, and a simple 0.35 received-loudness multiplier when a physics obstacle blocks the acoustic ray.
+- Transient sound event bus with deterministic per-instance IDs, a bounded 128-event buffer, validated event payloads, and short expiry. It is separate from the authoritative World Event Log.
+- NPC footstep events are emitted after each 1.4 metres of horizontal travel. NPC actors refresh hearing observations alongside visual perception.
+- Per-NPC short-lived auditory evidence buffers: deduplicated sound observations, 64-entry cap, 12-second default expiry, source attribution, and no assertion that the implied sound event occurred.
+- Hearing excludes the observer's own emitted sounds. Hearing observations remain separate from long-term memories and authoritative world events.
+- Standalone deterministic internal-state model for hunger, energy, social need, stress, and derived emotional state. It supports awake/sleep drift, validated writes, custom needs, snapshots, and threshold-crossing observations.
+- Standalone deterministic goal agent for validated short-/long-term goals, status transitions, need-based urgency, location preference, and stable priority ordering. It only ranks proposals; it does not execute actions or mutate world state.
 
 ## Known limitations
 - District-region presence is coarse spatial classification, not building-interior detection.
-- Directional visual awareness uses a 120° horizontal field of view for scene actors; the legacy `scan` API remains omnidirectional for compatibility. Hearing, light/stealth, non-NPC object perception, and semantic event understanding do not exist yet.
-- Occlusion uses physics bodies on collision mask 1; colliders on other layers are not considered.
-- Waypoint movement has no full obstacle avoidance.
+- Hearing uses a deliberately simple attenuation model, not a physical/acoustic simulation. No actual audio clip playback, speech recognition, semantic sound classification, light/stealth model, or non-NPC object perception exists.
+- Footstep sound events are currently emitted for NPC locomotion only; player, weather, doors, objects, and authored ambient sources are not wired.
+- Auditory evidence is short-lived and per-NPC, but it is not yet promoted into long-term memory or dialogue context. Heard sounds must remain distinguishable from witnessed world events.
+- Internal needs/emotional state are standalone and are not yet advanced by the authoritative simulation clock or connected to schedules and a planner.
+- Goal ranking is standalone; goals are not yet authored for Mina/Yui, connected to the internal-state runtime, or executed through an action planner.
+- Custom needs are extensibility hooks; they do not yet influence emotional state or decisions unless explicitly used as inputs to a future consumer.
+- Waypoint movement has no full obstacle avoidance or NavigationServer/NavMesh pathfinding.
 - Dialogue context is not a conversation UI, turn-taking system, or generated dialogue.
 - Completed-conversation event API is not yet wired to a player/NPC conversation flow.
-- No persistent save/load, deterministic replay, full needs/emotions, simulation LOD, or full-day multi-NPC scenario.
+- No persistent save/load, deterministic replay, simulation LOD, or full-day multi-NPC scenario.
 - No final art, character animation, device FPS profiling, or real-device validation.
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
 ## Validation evidence
-- Core CI run [49155014707](https://github.com/ahora8019/hamsaye/actions/runs/49155014707) completed successfully after P-003 directional FOV; all 20 Godot test scripts and import validation passed.
-- The 20 Godot test scripts passed, including perception range/occlusion, directional front-vs-side/rear filtering, invalid FOV rejection, movement-facing alignment, and independent awareness refresh by Mina and Yui. Import and scene validation also passed.
-- P-001 RED test commit: `3cd72549`; P-001 implementation commit: `58b0e8b`.
-- P-002 RED test commit: `da0631c`; physics-backed awareness implementation and actor integration: `2b714fe`.
-- P-003 RED test commit: `e1b68f7`; directional FOV implementation: `cdfd495`; final test-typing correction: `269bccd`.
+- Core CI [49161297552](https://github.com/ahora8019/hamsaye/actions/runs/49161297552) completed successfully; import validation, scene smoke test, and all 23 Godot test scripts passed.
+- The passing suite includes hearing range/attenuation/occlusion, transient sound event validation/expiry/bounded capacity, short-lived auditory evidence validation/expiry/deduplication/capacity, actor-level hearing reception, no long-term memory write from hearing alone, internal-state behavior, and goal prioritization.
+- Internal-state contract tests: `545cabb`; implementation: `dc2bf92`. Its test is wired into Core CI.
+- Goal-agent contract test: `ede6be7`; implementation: `8a05d78`; CI wiring: `a61ee52`. The goal tests passed in Core CI [49161297552](https://github.com/ahora8019/hamsaye/actions/runs/49161297552).
+- P-004 hearing implementation: `01cdaec`; Core CI [49158669978](https://github.com/ahora8019/hamsaye/actions/runs/49158669978) passed.
+- P-005 sound-bus implementation and actor integration: `5db1123`; end-to-end hearing assertion: `246a80c`; Core CI [49160489959](https://github.com/ahora8019/hamsaye/actions/runs/49160489959) passed.
+- Short-lived hearing-evidence contract test: `db9960d`; implementation and runtime integration: `7f58544`; Core CI [49161168024](https://github.com/ahora8019/hamsaye/actions/runs/49161168024) passed.
+- Earlier P-003 directional perception Core CI [49155014707](https://github.com/ahora8019/hamsaye/actions/runs/49155014707) passed.
 - No local Godot run or real-device run is claimed.
 
 ## Immediate next work
-1. Keep this core stable; do not begin unrelated features until the product owner approves the next milestone.
-2. Add hearing as a separate sensory channel with acoustic obstruction tests; only then define how witnessed/heard evidence can enter provenance-aware memory retrieval.
-3. Wire a real conversation flow to the completed-conversation event API.
-4. Add persistence and deterministic replay before expanding simulation scale.
+1. Connect the standalone internal-state model to the authoritative simulation clock with deterministic batched-vs-stepped parity.
+2. Connect goals to the live need state and build a proposal-only planner with interruption and cancellation semantics; never execute an action directly from a ranking result.
+3. Define a provenance-safe promotion path from short-lived auditory evidence into long-term memory; preserve source, signal strength, expiry, and uncertainty.
+4. Wire a real conversation flow to the completed-conversation event API.
+5. Add persistence and deterministic replay before expanding simulation scale.
 
+## Directional visual awareness — P-003
+- Added `scan_directional` with a horizontal facing-cone test based on the observer body's forward axis. The default scene-actor field of view is 120 degrees.
+- Preserved the `scan` API as an omnidirectional compatibility wrapper.
+- NPC movement turns the actor's forward axis toward its horizontal travel direction.
+- Perception remains read-only.
 
-## Directional NPC visual awareness — P-003 — 2026-12-13
+## Acoustic perception — P-004
+- Added `scan_hearing` as an independent sensory channel with range, distance attenuation, acoustic-ray obstruction attenuation, input validation, duplicate-ID rejection, and deterministic sound-ID ordering.
+- Sound observations contain sound ID/type, source ID, distance, received loudness, occlusion state, and position.
+- Self-originated sounds are ignored. Hearing never writes directly to SimulationWorld, Event Log, or long-term memory.
+- Core CI [49158669978](https://github.com/ahora8019/hamsaye/actions/runs/49158669978) passed after implementation.
 
-- Added `scan_directional` with a horizontal facing-cone test based on the observer body's forward axis. The default scene-actor field of view is 120 degrees; invalid values (zero, negative, non-finite, or above 360 degrees) fail closed.
-- Preserved the existing `scan` API as an omnidirectional 360-degree compatibility wrapper. Scene NPC actors now use the directional API.
-- NPC movement turns the actor's forward axis toward its current horizontal travel direction, using angle interpolation rather than an instantaneous snap.
-- Perception remains read-only: it does not create events, write memories, or mutate SimulationWorld. Range and physics line-of-sight checks remain independent gates.
-- Test-first evidence: Core CI [49154784775](https://github.com/ahora8019/hamsaye/actions/runs/49154784775) failed on the explicit missing directional-scan contract before implementation. An initial implementation run exposed a GDScript test type-inference error; the test was corrected with an explicit Vector3 annotation.
-- Final Core CI [49155014707](https://github.com/ahora8019/hamsaye/actions/runs/49155014707) passed all 20 Godot test scripts and import validation.
-- Limitations: no hearing/acoustic obstruction, light or stealth model, non-NPC object sensing, semantic event recognition, memory integration, or device performance profiling. The 120-degree cone is a provisional gameplay default, not a final character-specific tuning system.
+## Transient sound events — P-005
+- Added `HamsayeNpcSoundEventBus`, separate from authoritative world history. It validates source, position, loudness, type, timestamp, and duration; events expire and the buffer is capped at 128 entries.
+- NPC locomotion emits a `footstep` event after 1.4 metres of horizontal travel. The runtime exposes active events and NPC actors refresh their hearing snapshots every 0.25 seconds.
+- Integration tests verify a nearby NPC receives a sound while its long-term memory count remains unchanged.
+- Core CI [49160489959](https://github.com/ahora8019/hamsaye/actions/runs/49160489959) passed all 22 Godot test scripts.
+
+## Short-lived auditory evidence — P-006
+- Added `HamsayeNpcPerceptionEvidenceAgent`, one bounded buffer per NPC, separate from long-term memory. It accepts validated external hearing observations, rejects self-originated sounds and duplicate sound IDs, expires evidence after 12 seconds by default, and caps storage at 64 entries.
+- Evidence records preserve source ID, sound type, distance, received loudness, occlusion, position, observation time, and expiry. The schema explicitly identifies these records as `auditory_observation`, not world facts.
+- Runtime stores the latest hearing observations for each NPC; actor-level refreshes feed the per-NPC evidence buffer.
+- Tests verify validation, deduplication, expiry, capacity, copy isolation, actor-level storage, and no long-term memory mutation.
+- Core CI [49161168024](https://github.com/ahora8019/hamsaye/actions/runs/49161168024) passed.
+
+## Standalone NPC needs and goals foundations
+- Internal state models hunger, energy, social need, stress, derived emotional state, awake/sleep drift, and threshold crossings. It is not yet connected to the authoritative simulation clock.
+- Goal agent supports short-/long-term goal records, active/cancelled/completed states, validated priority updates, deterministic need urgency, location-match boost, and stable tie-breaking. It returns ranked copies only; it does not plan or execute actions.
+- Both systems are offline and independent of the player. No relationship score or affection meter is introduced.
+- Goal tests are now part of Core CI; [49161297552](https://github.com/ahora8019/hamsaye/actions/runs/49161297552) passed all 23 suites.

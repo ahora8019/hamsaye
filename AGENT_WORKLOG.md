@@ -177,3 +177,22 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - GREEN proof: Core CI [49155014707](https://github.com/ahora8019/hamsaye/actions/runs/49155014707) passed all 20 Godot test scripts plus import validation.
 - No hearing, acoustic obstruction, semantic event recognition, memory writes, device profiling, or real-device validation is claimed. The perception layer remains read-only.
 - Next: implement hearing independently, with range/attenuation/occlusion tests. Keep auditory evidence separate from visual observations until provenance and memory integration are designed.
+
+
+## Short-lived auditory evidence buffer — P-006 — 2026-12-13
+
+- Added `HamsayeNpcPerceptionEvidenceAgent`, instantiated per known NPC by the shared runtime.
+- The agent stores validated auditory observations separately from long-term memories and authoritative world events. Records are explicitly typed `auditory_observation`; they preserve sound/source IDs, sound category, distance, received loudness, occlusion, position, observation time, and expiry.
+- Self-originated sounds, duplicate sound IDs, malformed types, non-finite values, invalid positions, and invalid TTL values are rejected without mutation.
+- Evidence expires after 12 seconds by default, is bounded to 64 entries per NPC, and returns isolated snapshots in stable sound-ID order.
+- Actor hearing refreshes submit observations to the runtime's per-NPC evidence buffer. This does not increment the NPC's long-term memory count.
+- TDD red phase: Core CI [49160969903](https://github.com/ahora8019/hamsaye/actions/runs/49160969903) failed at the expected missing evidence-agent preload. Implementation commit: `7f58544`.
+- Core CI [49161168024](https://github.com/ahora8019/hamsaye/actions/runs/49161168024) passed all 22 Godot suites after implementation.
+
+## NPC goal and priority foundation — 2026-12-13
+
+- GLM added `HamsayeNpcGoalAgent` as a standalone proposal/ranking component. It supports validated short-term and long-term goals, active/cancelled/completed transitions, and validated priority updates.
+- `prioritize(needs, context)` combines base priority with need urgency (energy is inverted) and a small preferred-location match boost. Effective priority is clamped to [0, 1]; ties resolve by ascending goal ID.
+- Ranking returns copies and never mutates stored goal state. The agent has no player, scene, world, relationship-score, or random-number dependency.
+- Contract tests: `ede6be7`; implementation: `8a05d78`. We wired the goal-agent test into Core CI in `a61ee52`; [49161297552](https://github.com/ahora8019/hamsaye/actions/runs/49161297552) passed all 23 Godot test scripts.
+- Scope limit: goal ranking is not yet a planner. Goals are not yet driven by the live internal-state runtime, and no action execution/interrupt layer exists.
