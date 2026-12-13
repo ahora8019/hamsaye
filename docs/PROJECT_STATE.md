@@ -46,7 +46,7 @@ Verified implementation head: `52310b5bc45f609f72ec7bd633d8a14749f21c45`
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
 ## Validation evidence
-- Core CI [49166385916](https://github.com/ahora8019/hamsaye/actions/runs/49166385916) passed on implementation commit `57c39ae`; import validation, scene smoke, layout, and all 24 Godot test scripts passed. Later commits in this documentation update do not change game code.
+- Core CI [49166655236](https://github.com/ahora8019/hamsaye/actions/runs/49166655236) passed on implementation commit `3b47d1a`; import validation, scene smoke, layout, and all 24 Godot test scripts passed.
 - Auditory dialogue-context contract RED: [49161888126](https://github.com/ahora8019/hamsaye/actions/runs/49161888126) failed at the expected missing `build_context` arguments. GREEN: [49162030758](https://github.com/ahora8019/hamsaye/actions/runs/49162030758) passed the new context tests. Runtime integration GREEN: [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199).
 - The passing suite includes hearing range/attenuation/occlusion, transient sound event validation/expiry/bounded capacity, short-lived auditory evidence validation/expiry/deduplication/capacity, actor-level hearing reception, no long-term memory write from hearing alone, internal-state behavior, and goal prioritization.
 - Internal-state contract tests: `545cabb`; implementation: `dc2bf92`. Its test is wired into Core CI.
@@ -116,7 +116,9 @@ Verified implementation head: `52310b5bc45f609f72ec7bd633d8a14749f21c45`
 - Fix: `HamsayeNpcSimulationRuntime.report_npc_observed_location` now requires non-empty IDs to exist in the actor's authored route graph; the empty string remains the explicit in-transit signal.
 - Review finding: unregistering an actor previously left its last observed location in the world registry. This could preserve stale physical presence after the scene actor was removed.
 - Fix: `unregister_actor` clears the NPC's observed location before dropping the actor reference.
+- Follow-up review finding: re-registering the same scene actor could leave its local presence-report cache unchanged, suppressing the fresh physical observation after the world had been cleared.
+- Fix: actor registration now resets that local cache before applying the initial snapshot, forcing a fresh route-graph-backed presence report.
 - Regression coverage added to `shared_npc_simulation_runtime_test.gd` for fabricated location rejection, unchanged presence after rejection, and stale-presence clearing on actor removal.
-- Commits: regression tests `6108cd5` and `d5bfc21`; fixes `50c462e` and `57c39ae`.
-- TDD evidence: RED [49166324510](https://github.com/ahora8019/hamsaye/actions/runs/49166324510) reproduced both invalid-location acceptance assertions; RED [49166377203](https://github.com/ahora8019/hamsaye/actions/runs/49166377203) reproduced stale presence after unregister. GREEN [49166385916](https://github.com/ahora8019/hamsaye/actions/runs/49166385916) passed the shared runtime regression and all 24 Godot test scripts.
+- Commits: regression tests `6108cd5`, `d5bfc21`, and `1d7b050`; fixes `50c462e`, `57c39ae`, `4e178bb`, and `3b47d1a`.
+- TDD evidence: RED [49166324510](https://github.com/ahora8019/hamsaye/actions/runs/49166324510) reproduced both invalid-location acceptance assertions; RED [49166377203](https://github.com/ahora8019/hamsaye/actions/runs/49166377203) reproduced stale presence after unregister; RED [49166604945](https://github.com/ahora8019/hamsaye/actions/runs/49166604945) reproduced the re-registration cache bug. GREEN [49166655236](https://github.com/ahora8019/hamsaye/actions/runs/49166655236) passed the full Core CI, including the shared runtime regression and all 24 Godot test scripts.
 - No local Godot run or device test is claimed.
