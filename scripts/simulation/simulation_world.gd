@@ -103,7 +103,8 @@ func observe_event_for_npc(npc_id: String, event_id: String, source: String, con
 		return false
 
 	var event: Dictionary = event_log.get_event(event_id)
-	if event.is_empty():		return false
+	if event.is_empty():
+		return false
 
 	return memory_agents[npc_id].observe_event(event, source, confidence)
 
@@ -248,6 +249,7 @@ func pop_npc_internal_state_events(npc_id: String) -> Array:
 		return []
 	return internal_state_agents[npc_id].pop_threshold_events()
 
+
 ## Explicitly record a completed conversation between two co-present NPCs
 ## (H-005). This is the only path that produces "npc.social.conversation.
 ## completed" events, so the "shared_conversation" dialogue topic stays
@@ -345,7 +347,8 @@ func record_social_encounter(participant_ids: Array, distance_m: float) -> Dicti
 
 	var stored_event: Dictionary = event_log.get_event(event_id)
 	for npc_id in ordered_ids:
-		memory_agents[npc_id].observe_event(stored_event, "witnessed", 1.0)	return stored_event
+		memory_agents[npc_id].observe_event(stored_event, "witnessed", 1.0)
+	return stored_event
 
 
 func attempt_social_interaction(initiator_id: String, target_id: String, intent: String, distance_m: float) -> Dictionary:
