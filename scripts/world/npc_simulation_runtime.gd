@@ -119,6 +119,28 @@ func add_npc_goal(npc_id: String, goal: Variant) -> bool:
 	return simulation_world != null and simulation_world.add_npc_goal(npc_id, goal)
 
 
+func cancel_npc_goal(npc_id: String, goal_id: String) -> bool:
+	if simulation_world == null or not simulation_world.cancel_npc_goal(npc_id, goal_id):
+		return false
+	_clear_stale_goal_suggestion(npc_id, goal_id)
+	return true
+
+
+func complete_npc_goal(npc_id: String, goal_id: String) -> bool:
+	if simulation_world == null or not simulation_world.complete_npc_goal(npc_id, goal_id):
+		return false
+	_clear_stale_goal_suggestion(npc_id, goal_id)
+	return true
+
+
+func _clear_stale_goal_suggestion(npc_id: String, goal_id: String) -> void:
+	if not _latest_planner_suggestions.has(npc_id):
+		return
+	var suggestion: Dictionary = _latest_planner_suggestions[npc_id]
+	if str(suggestion.get("source", "")) == "goal" and str(suggestion.get("source_id", "")) == goal_id:
+		_latest_planner_suggestions.erase(npc_id)
+
+
 func register_npc_behavior_option(npc_id: String, option: Variant) -> bool:
 	return simulation_world != null and simulation_world.register_npc_behavior_option(npc_id, option)
 
