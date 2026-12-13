@@ -77,20 +77,34 @@ Hamsaye یک بازی مستقل با دوربین سوم‌شخص در یک د�
 project.godot
 scenes/
 ├── main.tscn
-└── player/
-    └── player.tscn
+├── player/
+└── npc/
 scripts/
 ├── camera/
-│   └── third_person_camera.gd
-└── player/
-    └── player_controller.gd
+├── player/
+├── simulation/
+│   ├── simulation_world.gd
+│   ├── npc_schedule_agent.gd
+│   ├── npc_memory_agent.gd
+│   ├── world_event_log.gd
+│   ├── npc_social_interaction_agent.gd
+│   ├── npc_social_intent_scheduler.gd
+│   └── npc_dialogue_context_agent.gd
+└── world/
+    ├── npc_simulation_runtime.gd
+    ├── npc_actor.gd
+    ├── npc_movement_controller.gd
+    ├── location_route_graph.gd
+    └── npc_location_adapter.gd
 tests/
 └── godot/
-    └── smoke_test.gd
 docs/
 ├── NPC_SOCIAL_ARCHITECTURE.md
 ├── NPC_DATA_CONTRACTS.md
-└── NPC_SIMULATION_CORE.md
+├── NPC_SIMULATION_CORE.md
+└── PROJECT_STATE.md
+AGENTS.md
+AGENT_WORKLOG.md
 ```
 
 نمونه‌ی اولیه‌ی وب در مسیرهای قدیمی `src/` و فایل‌های Vite فعلاً برای مرجع و جلوگیری از حذف زودهنگام نگه داشته شده است؛ دیگر موتور فعال پروژه نیست و در مراحل بعدی پس از انتقال قابلیت‌های لازم، آرشیو یا حذف خواهد شد.

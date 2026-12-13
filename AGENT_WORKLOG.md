@@ -137,3 +137,16 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Regression tests now cover unverified presence, physical arrival, batched-vs-stepped runtime parity, direct per-NPC snapshot consistency, and malformed event/memory shapes.
 - Test-first history: regression tests were committed before implementation in `2139bc2`; implementation follow-ups are `a8fe602` and `a527549`. The current CI run must pass before this follow-up is considered complete.
 - No FPS, device-performance, NavMesh, or full-perception claim is made.
+
+
+## Presence, runtime tick, and validation hardening — 2026-12-13
+
+- Removed the schedule-destination fallback from authoritative NPC presence. Unobserved actors are `unverified` with an empty physical location; social events require verified presence.
+- Connected scene actors to physical location reporting: schedule changes mark transit, and arrival is reported only when the body reaches a route-graph location anchor.
+- Runtime fast-forward now executes world advancement, actor dispatch, proximity encounters, and autonomous intent evaluation once per simulation minute. A dedicated integration test compares a ten-minute batch with ten one-minute calls.
+- Runtime snapshots now delegate to `snapshot_npc`; dispatch and autonomous pair evaluation reuse per-NPC snapshots. Presence pre-checks use the lightweight presence API rather than copying memories.
+- Event Log and Memory Agent reject malformed ID/type/timestamp fields and incompatible payloads before mutation.
+- RED regression tests landed at `2139bc2`; implementation and follow-up commits include `a8fe602`, `a527549`, `e0c927b`. A duplicate test declaration introduced during test consolidation was removed in `bb394ef`.
+- Final Core CI: [run 49149802132](https://github.com/ahora8019/hamsaye/actions/runs/49149802132) passed all 19 Godot validation/test steps, including the new runtime parity, physical presence, strict Event Log, and Memory Agent tests.
+- Web Preview remains failed/unverified; no export, deploy, iOS, or device test is claimed.
+- No FPS or maximum-NPC performance claim is made. Structural snapshot tests and reuse are not substitutes for profiling.
