@@ -244,5 +244,5 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Added regression coverage and fixed actor unregistration to clear the world presence to in-transit before removing the actor.
 - Test commits: `6108cd5` (unknown location) and `d5bfc21` (stale presence).
 - Fix commits: `50c462e` (route graph validation) and `57c39ae` (unregister cleanup).
-- Core CI on the current implementation head has not yet been confirmed. Earlier successful Core CI: [49166172536](https://github.com/ahora8019/hamsaye/actions/runs/49166172536) on `8d25811`.
+- TDD RED: [49166324510](https://github.com/ahora8019/hamsaye/actions/runs/49166324510) failed on the two fabricated-location assertions; [49166377203](https://github.com/ahora8019/hamsaye/actions/runs/49166377203) failed on stale presence after unregister. GREEN: [49166385916](https://github.com/ahora8019/hamsaye/actions/runs/49166385916) passed the shared runtime regression plus all 24 Godot test scripts on implementation commit `57c39ae`.
 - Web Preview continues to fail; no local Godot, export, device, FPS, or deployment validation is claimed.
