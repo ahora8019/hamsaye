@@ -261,7 +261,7 @@ func execute_npc_action(npc_id: String, request_id: String, decision_id: String)
 		return {"executed": false, "reason": "unsupported_suggestion", "action": "", "outcome": {}}
 
 	var current_decision: Dictionary = simulation_world.decision_agents[npc_id].current_decision()
-	if str(current_decision.get("decision_id", "")) != decision_id or str(current_decision.get("action", "")) != str(suggestion.get("action", "")):
+	if str(current_decision.get("decision_id", "")) != decision_id or str(current_decision.get("action", "")) != str(suggestion.get("action", "")) or str(current_decision.get("source", "")) != str(suggestion.get("source", "")) or str(current_decision.get("source_id", "")) != str(suggestion.get("source_id", "")):
 		return {"executed": false, "reason": "stale_decision", "action": "", "outcome": {}}
 
 	var clock_state: Dictionary = simulation_world.clock.snapshot()
