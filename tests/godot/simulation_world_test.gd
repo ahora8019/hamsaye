@@ -30,6 +30,7 @@ func _run_tests() -> void:
 	_test_records_accepted_and_declined_social_interactions()
 	_test_blocked_interaction_is_never_a_committed_event()
 	_test_rejects_non_finite_confidence_for_world_memories()
+	_test_batch_advance_equals_single_minute_steps()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -151,7 +152,6 @@ func _test_processes_intermediate_schedule_transitions() -> void:
 		_expect(events[2]["activity_id"] == "club", "Third transition should enter club.")
 		_expect(events[3]["minute_of_day"] == 540, "Fourth transition should occur when club ends.")
 		_expect(events[3]["activity_id"] == "idle", "Fourth transition should return to idle.")
-
 
 
 func _test_memory_requires_explicit_event_observation() -> void:
@@ -340,3 +340,37 @@ func _test_rejects_non_finite_confidence_for_world_memories() -> void:
 	_expect(not world.observe_event_for_npc("npc_a", event_id, "witnessed", -INF), "Negative infinite confidence must be rejected.")
 	_expect(world.snapshot()["npcs"][0]["memories"].is_empty(), "Non-finite confidence must not enter authoritative memory.")
 	_expect(world.observe_event_for_npc("npc_a", event_id, "witnessed", 0.9), "A finite confidence stays acceptable after rejections.")
+
+
+func _test_batch_advance_equals_single_minute_steps() -> void:
+	# H-003 determinism contract: advancing N minutes in one batch must produce
+	# exactly the same authoritative state as N single-minute advances, across
+	# schedule boundaries and midnight rollover. The event log, memories, and
+	# clock must all agree, event id for event id.
+	var schedule := [
+		{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 560},
+		{"activity_id": "lunch", "location_id": "cafeteria", "start_minute": 0, "end_minute": 60},
+	]
+	var batched = SimulationWorld.new([{"npc_id": "npc_a", "schedule": schedule}], 1, 540)
+	var stepped = SimulationWorld.new([{"npc_id": "npc_a", "schedule": schedule}], 1, 540)
+	batched.advance_minutes(120)
+	for _minute in range(120):
+		stepped.advance_minutes(1)
+	_expect(batched.snapshot() == stepped.snapshot(), "A 120-minute batch must equal 120 single-minute steps (schedule boundary crossing).")
+
+	var night_schedule := [
+		{"activity_id": "evening_walk", "location_id": "park", "start_minute": 1400, "end_minute": 1439},
+		{"activity_id": "sleep", "location_id": "home", "start_minute": 0, "end_minute": 120},
+	]
+	var batched_night = SimulationWorld.new([{"npc_id": "npc_a", "schedule": night_schedule}], 1, 1430)
+	var stepped_night = SimulationWorld.new([{"npc_id": "npc_a", "schedule": night_schedule}], 1, 1430)
+	batched_night.advance_minutes(90)
+	for _minute in range(90):
+		stepped_night.advance_minutes(1)
+	_expect(batched_night.snapshot() == stepped_night.snapshot(), "A batch crossing midnight must equal single-minute steps.")
+	_expect(batched_night.snapshot()["clock"]["day"] == 2, "Crossing midnight must advance the day exactly once.")
+
+	var rejected = SimulationWorld.new([{"npc_id": "npc_a", "schedule": [{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 560}]}], 1, 540)
+	var before_rejected: Dictionary = rejected.snapshot()
+	_expect(rejected.advance_minutes(0).is_empty() and rejected.snapshot() == before_rejected, "A zero delta must not mutate world state.")
+	_expect(rejected.advance_minutes(-30).is_empty() and rejected.snapshot() == before_rejected, "A negative delta must not mutate world state.")
