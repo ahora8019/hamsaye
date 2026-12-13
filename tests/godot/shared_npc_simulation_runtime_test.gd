@@ -89,12 +89,17 @@ func _run_tests() -> void:
 	_expect(started.get("started", false), "An accepted in-range social interaction should start a conversation session.")
 	var session_id := str(started.get("session", {}).get("session_id", ""))
 	_expect(not session_id.is_empty(), "A started conversation must expose its session ID.")
+	var world_event_log = runtime.get("simulation_world").get("event_log")
+	var completed_events_before := _count_event_type(world_event_log.snapshot(), "npc.social.conversation.completed")
 	if not session_id.is_empty():
 		_expect(runtime.submit_conversation_response(session_id, "yui", "answer").get("accepted", false), "The target must be able to answer the opening.")
 		_expect(runtime.submit_conversation_response(session_id, "mina", "ask_back").get("accepted", false), "The initiator must be able to take the second turn.")
+		_expect(_count_event_type(world_event_log.snapshot(), "npc.social.conversation.completed") == completed_events_before, "Taking turns must not commit a completed-conversation world event.")
+		_expect(not _has_memory_event_type(runtime.get_npc_snapshot("mina").get("memories", []), "npc.social.conversation.completed"), "An active conversation must not become a long-term memory.")
 		var completed: Dictionary = runtime.complete_conversation(session_id, "shared_cafe_chat")
 		var conversation_event: Dictionary = completed.get("event", {})
 		_expect(conversation_event.get("event_type") == "npc.social.conversation.completed", "Only explicit completion after both turns should commit the completed-conversation event.")
+		_expect(_count_event_type(world_event_log.snapshot(), "npc.social.conversation.completed") == completed_events_before + 1, "Explicit completion should commit exactly one completed-conversation event.")
 		_expect(runtime.get_conversation_session(session_id).get("status") == "completed", "The runtime session should close as completed after the world event commits.")
 		_expect(_has_memory_event(runtime.get_npc_snapshot("mina").get("memories", []), str(conversation_event.get("event_id", ""))), "The initiator should receive their own completed-conversation memory.")
 		_expect(_has_memory_event(runtime.get_npc_snapshot("yui").get("memories", []), str(conversation_event.get("event_id", ""))), "The target should receive their own completed-conversation memory.")
@@ -136,5 +141,20 @@ func _has_memory_event(memories: Array, event_id: String) -> bool:
 		return false
 	for memory_value in memories:
 		if memory_value is Dictionary and str(memory_value.get("event_id", "")) == event_id:
+			return true
+	return false
+
+
+func _count_event_type(events: Array, event_type: String) -> int:
+	var count := 0
+	for event_value in events:
+		if event_value is Dictionary and str(event_value.get("event_type", "")) == event_type:
+			count += 1
+	return count
+
+
+func _has_memory_event_type(memories: Array, event_type: String) -> bool:
+	for memory_value in memories:
+		if memory_value is Dictionary and str(memory_value.get("event_type", "")) == event_type:
 			return true
 	return false
