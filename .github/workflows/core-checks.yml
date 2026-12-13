@@ -65,6 +65,8 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/npc_social_intent_scheduler_test.gd
       - name: Run NPC dialogue context agent tests
         run: godot --headless --path . --script res://tests/godot/npc_dialogue_context_agent_test.gd
+      - name: Run NPC conversation session agent tests
+        run: godot --headless --path . --script res://tests/godot/npc_conversation_session_agent_test.gd
       - name: Run world event log tests
         run: godot --headless --path . --script res://tests/godot/world_event_log_test.gd
       - name: Run NPC memory agent tests
