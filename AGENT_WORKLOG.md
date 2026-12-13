@@ -328,3 +328,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Core CI [49174162787](https://github.com/ahora8019/hamsaye/actions/runs/49174162787) passed all 34 configured steps.
 - Web Preview [49174161406](https://github.com/ahora8019/hamsaye/actions/runs/49174161406) failed. No local Godot, real-device, export, FPS, or deployment validation is claimed.
 - Remaining: full timed scene validation of Mina naturally walking from school to cafe and then autonomously eating; only one gameplay Action exists, and no eating animation, food inventory, player action, save/load, or replay exists.
+
+
+## Scene-level autonomous action verification — 2026-12-14
+
+- Extended tests/godot/npc_actor_integration_test.gd to exercise the live FirstSlice scene's actual Runtime and Mina Actor. The test verifies physical presence via the Actor's route-graph refresh, confirms no action is committed before the next five-minute boundary, then advances to the boundary and asserts the snack event, performed memory, and visible Eating Label3D.
+- This test uses an explicit test placement of Mina's body in the cafe region; it does not yet prove the full natural waypoint route from school to cafe in one uninterrupted timed scene.
+- Core CI [49174454611](https://github.com/ahora8019/hamsaye/actions/runs/49174454611) passed all 34 configured steps, including scene layout, actor integration, action execution, and SimulationWorld tests.
+- Current implementation/test commit: 2af7777ab179597dbc6a9783b6b756738ffeeacb. main remains untouched.
