@@ -7,15 +7,10 @@ const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_age
 const SocialIntentScheduler = preload("res://scripts/simulation/npc_social_intent_scheduler.gd")
 const DialogueContextAgent = preload("res://scripts/simulation/npc_dialogue_context_agent.gd")
 
-## H-001: bodies further than this from their scheduled destination anchor are
-## considered in transit and cannot commit social events.
-const SCHEDULED_LOCATION_TOLERANCE_METERS: float = 3.0
-
 @export var automatic_schedule: bool = true
 @export var real_seconds_per_simulation_minute: float = 1.0
 
 var simulation_world
-var route_graph: Node
 var actors: Dictionary = {}
 var _minute_accumulator: float = 0.0
 var _social_agent = SocialAgent.new()
@@ -24,11 +19,6 @@ var _dialogue_context_agent = DialogueContextAgent.new()
 var _last_encounter_minute_by_pair: Dictionary = {}
 var _last_interaction_minute_by_key: Dictionary = {}
 const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
-
-
-func _ready() -> void:
-	if route_graph == null and get_parent() != null:
-		route_graph = get_parent().get_node_or_null("LocationRouteGraph")
 
 
 func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: int = 420) -> void:
@@ -50,6 +40,16 @@ func register_actor(actor: Node) -> bool:
 
 func unregister_actor(npc_id: String) -> void:
 	actors.erase(npc_id)
+
+
+## Scene layers may report the location an NPC is actually standing in.
+## Reporting an empty id marks the NPC as in transit. This feeds the world's
+## presence registry; a future location-resolver/perception layer takes over
+## this seam without changing the social contract.
+func report_npc_observed_location(npc_id: String, location_id: String) -> bool:
+	if simulation_world == null or not actors.has(npc_id):
+		return false
+	return simulation_world.report_npc_observed_location(npc_id, location_id)
 
 
 func get_npc_snapshot(npc_id: String) -> Dictionary:
@@ -111,11 +111,9 @@ func evaluate_social_proximity() -> Array:
 			var second_body := second_actor.get_node_or_null("Body") as Node3D
 			if first_body == null or second_body == null:
 				continue
-			# H-001: schedule destinations are not proof of arrival. Both bodies must
-			# physically stand at their shared scheduled location before any encounter
-			# is proposed; NPCs still in transit are skipped.
-			if not _is_at_scheduled_location(first_id, first_body) or not _is_at_scheduled_location(second_id, second_body):
-				continue
+			# H-001: schedule destinations are not proof of arrival. The world
+			# validates the encounter against the participants' reported presence
+			# locations; in-transit or cross-location pairs never commit.
 
 			var proposal: Dictionary = _social_agent.propose_pair(first_id, first_body.global_position, second_id, second_body.global_position)
 			if proposal.is_empty():
@@ -207,9 +205,9 @@ func request_social_interaction(initiator_id: String, target_id: String, intent:
 	var target_body := actors[target_id].get_node_or_null("Body") as Node3D
 	if initiator_body == null or target_body == null:
 		return {}
-	# H-001: both bodies must physically stand at their shared scheduled location;
-	# being merely close to each other while in transit is not a valid interaction site.
-	if not _is_at_scheduled_location(initiator_id, initiator_body) or not _is_at_scheduled_location(target_id, target_body):
+	# H-001: interactions validate reported presence, not schedule destinations.
+	# A moving NPC is present nowhere and cannot host an interaction.
+	if not _presence_locations_match(initiator_id, target_id):
 		return {}
 	var offset := Vector2(initiator_body.global_position.x - target_body.global_position.x, initiator_body.global_position.z - target_body.global_position.z)
 	var distance_m := offset.length()
@@ -235,17 +233,15 @@ func request_social_interaction(initiator_id: String, target_id: String, intent:
 	return event
 
 
-## H-001: a body counts as "at" its scheduled location only when it physically
-## stands within tolerance of that location's route-graph anchor. Fails closed
-## when the route graph is unavailable or the NPC has no active scheduled location.
-func _is_at_scheduled_location(npc_id: String, body: Node3D) -> bool:
-	if route_graph == null or body == null:
+## H-001: two NPCs share one interaction site only when their reported presence
+## locations match and are non-empty. "unverified" presence keeps the scheduled
+## fallback so scenes without a presence reporter keep working until the
+## perception layer replaces it.
+func _presence_locations_match(first_id: String, second_id: String) -> bool:
+	var first_presence: Dictionary = get_npc_snapshot(first_id).get("presence", {})
+	var second_presence: Dictionary = get_npc_snapshot(second_id).get("presence", {})
+	var first_location := str(first_presence.get("location_id", ""))
+	var second_location := str(second_presence.get("location_id", ""))
+	if first_location.is_empty() or second_location.is_empty():
 		return false
-	var scheduled_location := str(get_npc_snapshot(npc_id).get("location_id", ""))
-	if scheduled_location.is_empty() or not route_graph.has_location(scheduled_location):
-		return false
-	var offset: Vector3 = body.global_position - route_graph.get_location_position(scheduled_location)
-	offset.y = 0.0
-	if not is_finite(offset.x) or not is_finite(offset.z):
-		return false
-	return offset.length() <= SCHEDULED_LOCATION_TOLERANCE_METERS
+	return first_location == second_location

@@ -16,12 +16,12 @@ const MIN_INFERENCE_CONFIDENCE: float = 0.6
 
 
 func build_context(
-		initiator_id: String,
-		initiator_state: Dictionary,
-		target_id: String,
-		target_state: Dictionary,
-		intent: String,
-		absolute_minute: int
+	initiator_id: String,
+	initiator_state: Dictionary,
+	target_id: String,
+	target_state: Dictionary,
+	intent: String,
+	absolute_minute: int
 ) -> Dictionary:
 	if initiator_id.is_empty() or target_id.is_empty() or initiator_id == target_id:
 		return {}

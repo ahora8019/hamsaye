@@ -12,13 +12,13 @@ const TEMPERAMENT_INTENTS := {
 
 
 func propose_pair(
-		first_id: String,
-		first_state: Dictionary,
-		first_profile: Dictionary,
-		second_id: String,
-		second_state: Dictionary,
-		second_profile: Dictionary,
-		absolute_minute: int
+	first_id: String,
+	first_state: Dictionary,
+	first_profile: Dictionary,
+	second_id: String,
+	second_state: Dictionary,
+	second_profile: Dictionary,
+	absolute_minute: int
 ) -> Dictionary:
 	if first_id.is_empty() or second_id.is_empty() or first_id == second_id:
 		return {}

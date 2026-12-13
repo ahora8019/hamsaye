@@ -14,6 +14,12 @@ var memory_agents: Dictionary = {}
 var social_profiles: Dictionary = {}
 var social_agent = SocialAgent.new()
 
+## Values: String location id reported by the scene layer, or "" while the NPC
+## is moving between locations. NPCs never reported by the scene layer stay
+## "unverified" and fall back to their scheduled destination until a future
+## perception/location-resolver layer replaces this temporary rule.
+var observed_locations: Dictionary = {}
+
 
 func _init(
 	npc_definitions: Array = [],
@@ -79,6 +85,35 @@ func observe_event_for_npc(npc_id: String, event_id: String, source: String, con
 	return memory_agents[npc_id].observe_event(event, source, confidence)
 
 
+## Scene-layer presence reporting. An empty location id means the NPC is
+## currently in transit and present at no location. Reporting is runtime state,
+## not authoritative history; it never creates world events.
+func report_npc_observed_location(npc_id: String, location_id: String) -> bool:
+	if not npc_agents.has(npc_id):
+		return false
+	observed_locations[npc_id] = location_id
+	return true
+
+
+## Presence contract shared by encounter validation, interaction validation,
+## and snapshots. "unverified" keeps the pre-presence behaviour (scheduled
+## destination as a provisional location) until perception replaces it.
+func get_npc_presence(npc_id: String) -> Dictionary:
+	return _npc_presence(npc_id)
+
+
+func _npc_presence(npc_id: String) -> Dictionary:
+	if not npc_agents.has(npc_id):
+		return {"status": "unknown_npc", "location_id": ""}
+	var scheduled := str(npc_agents[npc_id].snapshot().get("location_id", ""))
+	if observed_locations.has(npc_id):
+		var observed := str(observed_locations[npc_id])
+		if observed.is_empty():
+			return {"status": "in_transit", "location_id": ""}
+		return {"status": "observed_at_location", "location_id": observed}
+	return {"status": "unverified", "location_id": scheduled}
+
+
 func snapshot() -> Dictionary:
 	var npc_snapshots: Array = []
 	var ordered_npc_ids: Array = npc_agents.keys()
@@ -86,6 +121,7 @@ func snapshot() -> Dictionary:
 
 	for npc_id in ordered_npc_ids:
 		var npc_snapshot: Dictionary = npc_agents[npc_id].snapshot()
+		npc_snapshot["presence"] = _npc_presence(npc_id)
 		npc_snapshot["memories"] = memory_agents[npc_id].snapshot()
 		npc_snapshots.append(npc_snapshot)
 
@@ -97,9 +133,6 @@ func snapshot() -> Dictionary:
 
 
 func record_social_encounter(participant_ids: Array, distance_m: float) -> Dictionary:
-	## H-001: an encounter requires both participants' schedules to agree on one
-	## shared location. Physical presence at that location is verified by the
-	## simulation runtime before this authoritative commit is attempted.
 	if participant_ids.size() != 2 or not is_finite(distance_m):
 		return {}
 	if distance_m < 0.0 or distance_m > 2.5:
@@ -114,14 +147,18 @@ func record_social_encounter(participant_ids: Array, distance_m: float) -> Dicti
 
 	var ordered_ids: Array[String] = [first_id, second_id]
 	ordered_ids.sort()
-	var first_state: Dictionary = npc_agents[ordered_ids[0]].snapshot()
-	var second_state: Dictionary = npc_agents[ordered_ids[1]].snapshot()
-	var first_location := str(first_state.get("location_id", ""))
-	var second_location := str(second_state.get("location_id", ""))
-	if first_location.is_empty() or second_location.is_empty():
+	# Encounters are valid only when both participants are present at the same
+	# location. Scheduled destinations are not physical presence: a moving NPC
+	# is in transit and present nowhere, and two different destinations must
+	# never be recorded as one shared encounter.
+	var first_presence := _npc_presence(ordered_ids[0])
+	var second_presence := _npc_presence(ordered_ids[1])
+	var first_location := str(first_presence.get("location_id", ""))
+	var second_location := str(second_presence.get("location_id", ""))
+	if first_location.is_empty() or second_location.is_empty() or first_location != second_location:
 		return {}
-	if first_location != second_location:
-		return {}
+	var first_scheduled := str(npc_agents[ordered_ids[0]].snapshot().get("location_id", ""))
+	var second_scheduled := str(npc_agents[ordered_ids[1]].snapshot().get("location_id", ""))
 
 	var day := int(clock.day)
 	var minute := int(clock.minute_of_day)
@@ -135,6 +172,8 @@ func record_social_encounter(participant_ids: Array, distance_m: float) -> Dicti
 			"participant_ids": ordered_ids,
 			"distance_m": distance_m,
 			"location_ids": [first_location, second_location],
+			"scheduled_location_ids": [first_scheduled, second_scheduled],
+			"presence_statuses": [str(first_presence.get("status", "")), str(second_presence.get("status", ""))],
 		}
 	}
 	if not event_log.append_event(event):
@@ -155,6 +194,8 @@ func attempt_social_interaction(initiator_id: String, target_id: String, intent:
 		return {}
 	var initiator_state: Dictionary = npc_agents[initiator_id].snapshot()
 	var target_state: Dictionary = npc_agents[target_id].snapshot()
+	initiator_state["presence"] = _npc_presence(initiator_id)
+	target_state["presence"] = _npc_presence(target_id)
 	var decision: Dictionary = social_agent.evaluate_interaction(
 		initiator_id,
 		initiator_state,

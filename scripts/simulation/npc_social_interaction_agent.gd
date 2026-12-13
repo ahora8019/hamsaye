@@ -48,14 +48,14 @@ const ALLOWED_INTENTS: Array[String] = ["greeting", "brief_question", "invite_to
 
 
 func evaluate_interaction(
-		initiator_id: String,
-		initiator_state: Dictionary,
-		target_id: String,
-		target_state: Dictionary,
-		intent: String,
-		distance_m: float,
-		initiator_profile: Dictionary = {},
-		target_profile: Dictionary = {}
+	initiator_id: String,
+	initiator_state: Dictionary,
+	target_id: String,
+	target_state: Dictionary,
+	intent: String,
+	distance_m: float,
+	initiator_profile: Dictionary = {},
+	target_profile: Dictionary = {}
 ) -> Dictionary:
 	if initiator_id.is_empty() or target_id.is_empty() or initiator_id == target_id:
 		return {}
