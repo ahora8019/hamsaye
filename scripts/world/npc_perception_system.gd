@@ -216,7 +216,9 @@ func scan_hearing(
 
 		heard_ids.append(sound_id)
 		observations[sound_id] = {
+			"sound_id": sound_id,
 			"source_id": source_id,
+			"sound_type": str(event.get("sound_type", "unknown")),
 			"distance_m": distance_m,
 			"received_loudness": received_loudness,
 			"occluded": occluded,

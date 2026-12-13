@@ -96,6 +96,7 @@ func _refresh_perception() -> void:
 	current_hearing = perception_system.call(
 		"scan_hearing", npc_id, movement_controller, active_sound_events
 	)
+	simulation_runtime.call("record_hearing_observations", npc_id, current_hearing)
 
 
 func _emit_footstep_sounds() -> void:

@@ -189,8 +189,8 @@ func _test_short_lived_hearing_evidence_contract() -> void:
 	for index in range(70):
 		var item: Dictionary = evidence.duplicate(true)
 		item["sound_id"] = "sound_%06d" % (index + 1)
-		bounded_agent.observe_hearing(item, float(index), 60.0)
-	var bounded: Array = bounded_agent.get_active_evidence(70.0)
+		bounded_agent.observe_hearing(item, 0.0, 60.0)
+	var bounded: Array = bounded_agent.get_active_evidence(1.0)
 	_expect(bounded.size() == 64, "The short-lived evidence buffer must remain bounded.")
 	_expect(bounded[0].get("sound_id") == "sound_000007", "Evidence overflow must evict the oldest entries deterministically.")
 

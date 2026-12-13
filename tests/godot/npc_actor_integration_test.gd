@@ -73,6 +73,11 @@ func _run_tests() -> void:
 			memory_count_after == memory_count_before,
 			"Hearing alone must not write an authoritative NPC memory."
 		)
+		var heard_evidence: Array = runtime.call("get_recent_heard_evidence", "yui")
+		_expect(heard_evidence.size() == 1, "The runtime must retain one deduplicated short-lived hearing observation for Yui.")
+		if not heard_evidence.is_empty():
+			_expect(heard_evidence[0].get("evidence_type") == "auditory_observation", "Runtime evidence must remain explicitly observational.")
+			_expect(heard_evidence[0].get("source_id") == "mina", "Runtime evidence must preserve the perceived source id.")
 
 	if failures > 0:
 		push_error("NPC actor integration tests failed: %d" % failures)

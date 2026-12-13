@@ -7,6 +7,7 @@ const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_age
 const SocialIntentScheduler = preload("res://scripts/simulation/npc_social_intent_scheduler.gd")
 const DialogueContextAgent = preload("res://scripts/simulation/npc_dialogue_context_agent.gd")
 const SoundEventBus = preload("res://scripts/simulation/npc_sound_event_bus.gd")
+const PerceptionEvidenceAgent = preload("res://scripts/simulation/npc_perception_evidence_agent.gd")
 
 @export var automatic_schedule: bool = true
 @export var real_seconds_per_simulation_minute: float = 1.0
@@ -14,6 +15,7 @@ const SoundEventBus = preload("res://scripts/simulation/npc_sound_event_bus.gd")
 var simulation_world
 var actors: Dictionary = {}
 var sound_event_bus = SoundEventBus.new()
+var _perception_evidence_agents: Dictionary = {}
 var _audio_elapsed_seconds: float = 0.0
 var _minute_accumulator: float = 0.0
 var _social_agent = SocialAgent.new()
@@ -26,6 +28,12 @@ const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
 
 func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: int = 420) -> void:
 	simulation_world = SimulationWorld.new(npc_definitions, start_day, start_minute_of_day)
+	_perception_evidence_agents.clear()
+	var npc_ids: Array = simulation_world.npc_agents.keys()
+	npc_ids.sort()
+	for npc_id_value in npc_ids:
+		var npc_id := str(npc_id_value)
+		_perception_evidence_agents[npc_id] = PerceptionEvidenceAgent.new(npc_id)
 
 
 func register_actor(actor: Node) -> bool:
@@ -105,6 +113,40 @@ func publish_sound_event(
 
 func get_active_sound_events() -> Array:
 	return sound_event_bus.get_active_events(_audio_elapsed_seconds)
+
+
+
+## Short-lived heard evidence is stored per NPC, but remains separate from
+## long-term memories and authoritative world events.
+func record_hearing_observations(npc_id: String, hearing_snapshot: Dictionary) -> int:
+	if not _perception_evidence_agents.has(npc_id):
+		return 0
+	if str(hearing_snapshot.get("observer_id", "")) != npc_id:
+		return 0
+	var observations_value: Variant = hearing_snapshot.get("observations", {})
+	if not observations_value is Dictionary:
+		return 0
+	var observations: Dictionary = observations_value
+	var sound_ids: Array = observations.keys()
+	sound_ids.sort()
+	var stored_count := 0
+	var agent = _perception_evidence_agents[npc_id]
+	for sound_id_value in sound_ids:
+		var sound_id := str(sound_id_value)
+		var observation_value: Variant = observations[sound_id]
+		if not observation_value is Dictionary:
+			continue
+		var observation: Dictionary = observation_value.duplicate(true)
+		observation["sound_id"] = sound_id
+		if agent.observe_hearing(observation, _audio_elapsed_seconds):
+			stored_count += 1
+	return stored_count
+
+
+func get_recent_heard_evidence(npc_id: String) -> Array:
+	if not _perception_evidence_agents.has(npc_id):
+		return []
+	return _perception_evidence_agents[npc_id].get_active_evidence(_audio_elapsed_seconds)
 
 
 
