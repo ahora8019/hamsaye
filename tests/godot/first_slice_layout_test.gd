@@ -30,6 +30,17 @@ func _run_tests() -> void:
 		]:
 			_expect(slice.get_node_or_null(required) != null, "FirstSlice is missing required layout element: " + required)
 
+	if slice != null:
+		var runtime = slice.get_node_or_null("NpcSimulationRuntime")
+		_expect(runtime != null, "FirstSlice must include the shared NPC simulation runtime.")
+		if runtime != null:
+			var mina_goals: Array = runtime.get("simulation_world").goal_agents["mina"].active_goals()
+			var has_snack_goal := false
+			for goal in mina_goals:
+				if str(goal.get("action", "")) == "eat_snack":
+					has_snack_goal = true
+			_expect(has_snack_goal, "Mina must start with her authored snack goal in the live first slice.")
+
 	if failures > 0:
 		push_error("Hamsaye first-slice layout tests failed: %d" % failures)
 		quit(1)
