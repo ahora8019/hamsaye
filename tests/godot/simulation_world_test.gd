@@ -99,7 +99,8 @@ func _test_adds_day_to_transition_events() -> void:
 	var world = SimulationWorld.new([
 		{"npc_id": "npc_a", "schedule": [
 			{"activity_id": "night_shift", "location_id": "station", "start_minute": 0, "end_minute": 10}
-		]}	], 2, 23 * 60 + 59)
+		]}
+	], 2, 23 * 60 + 59)
 	var events: Array = world.advance_minutes(1)
 	_expect(events.size() == 1, "Crossing midnight into a scheduled activity should emit a transition.")
 	_expect(events[0].get("day") == 3, "Transition event should carry the new in-game day.")
@@ -198,7 +199,8 @@ func _test_memory_requires_explicit_event_observation() -> void:
 	_expect(snapshot["npcs"][0]["memories"][0]["source"] == "witnessed", "Personal memory should retain its provenance.")
 
 
-func _test_same_event_can_be_remembered_differently() -> void:	var world = SimulationWorld.new([
+func _test_same_event_can_be_remembered_differently() -> void:
+	var world = SimulationWorld.new([
 		{"npc_id": "npc_a", "schedule": [
 			{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 540}
 		]},
@@ -297,7 +299,8 @@ func _test_npc_in_transit_is_not_present_at_a_location() -> void:
 	_expect(world.report_npc_observed_location("mina", "school"), "The world must accept observed locations.")
 	_expect(world.report_npc_observed_location("yui", ""), "Reporting an empty observed location must mark the NPC as in transit.")
 	_expect(world.record_social_encounter(["mina", "yui"], 1.0).is_empty(), "An NPC that is moving between locations is not present at any location.")
-	_expect(world.event_log.size() == 0, "An in-transit encounter must not enter the event log.")	world.report_npc_observed_location("yui", "school")
+	_expect(world.event_log.size() == 0, "An in-transit encounter must not enter the event log.")
+	world.report_npc_observed_location("yui", "school")
 	_expect(not world.record_social_encounter(["mina", "yui"], 1.0).is_empty(), "Once both NPCs are present at the same location the encounter is valid.")
 
 
@@ -397,6 +400,7 @@ func _test_batch_advance_equals_single_minute_steps() -> void:
 		stepped_night.advance_minutes(1)
 	_expect(batched_night.snapshot() == stepped_night.snapshot(), "A batch crossing midnight must equal single-minute steps.")
 	_expect(batched_night.snapshot()["clock"]["day"] == 2, "Crossing midnight must advance the day exactly once.")
+
 	var rejected = SimulationWorld.new([{"npc_id": "npc_a", "schedule": [{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 560}]}], 1, 540)
 	var before_rejected: Dictionary = rejected.snapshot()
 	_expect(rejected.advance_minutes(0).is_empty() and rejected.snapshot() == before_rejected, "A zero delta must not mutate world state.")
@@ -495,7 +499,8 @@ func _test_internal_state_sleep_uses_schedule_metadata() -> void:
 	_expect(world.snapshot_npc("npc_a").get("is_sleeping") == true, "Schedule metadata must identify sleeping NPCs.")
 	_expect(float(after.get("needs", {}).get("energy", 0.0)) > float(before.get("needs", {}).get("energy", 1.0)), "Sleeping NPCs must recover energy through world ticks.")
 	_expect(float(after.get("needs", {}).get("hunger", 0.0)) > float(before.get("needs", {}).get("hunger", 0.0)), "Hunger must still rise while sleeping.")
-	_expect(is_equal_approx(float(after.get("needs", {}).get("hunger", 0.0)) - float(before.get("needs", {}).get("hunger", 0.0)), 0.004), "Sleeping hunger drift must use the documented per-minute rate.")	_expect(is_equal_approx(float(after.get("needs", {}).get("social_need", 0.0)), float(before.get("needs", {}).get("social_need", 0.0))), "Social need must not accumulate during sleep.")
+	_expect(is_equal_approx(float(after.get("needs", {}).get("hunger", 0.0)) - float(before.get("needs", {}).get("hunger", 0.0)), 0.004), "Sleeping hunger drift must use the documented per-minute rate.")
+	_expect(is_equal_approx(float(after.get("needs", {}).get("social_need", 0.0)), float(before.get("needs", {}).get("social_need", 0.0))), "Social need must not accumulate during sleep.")
 
 
 func _test_internal_state_batch_matches_stepped_world_progression() -> void:
@@ -528,7 +533,6 @@ func _test_internal_state_stimuli_and_threshold_events_stay_separate() -> void:
 	_expect(world.pop_npc_internal_state_events("npc_a").is_empty(), "Popping threshold observations must consume them exactly once.")
 	_expect(world.pop_npc_internal_state_events("missing_npc").is_empty(), "Unknown NPCs must not expose threshold observations.")
 	_expect(world.event_log.size() == initial_event_count, "Internal-state threshold observations must never become authoritative world events.")
-
 
 func _test_world_owns_goal_ranking_from_live_needs() -> void:
 	var world = SimulationWorld.new([{"npc_id": "mina", "schedule": []}])
