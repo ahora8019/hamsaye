@@ -54,6 +54,24 @@ func _run_tests() -> void:
 	_expect(runtime.evaluate_social_proximity().is_empty(), "An NPC that is moving between locations is not present at any location.")
 	_expect(runtime.report_npc_observed_location("mina", "school"), "The runtime must accept observed locations for registered NPCs.")
 	_expect(runtime.report_npc_observed_location("yui", "school"), "The runtime must accept observed locations for registered NPCs.")
+	var heard_snapshot := {
+		"observer_id": "mina",
+		"observations": {
+			"sound_early_01": {
+				"source_id": "npc_c",
+				"sound_type": "footstep",
+				"distance_m": 3.5,
+				"received_loudness": 0.42,
+				"occluded": false,
+				"position": Vector3(2.0, 0.0, 0.0)
+			}
+		}
+	}
+	_expect(runtime.record_hearing_observations("mina", heard_snapshot) == 1, "The runtime should retain Mina's valid short-lived hearing observation.")
+	var heard_context: Dictionary = runtime.build_dialogue_context("mina", "yui", "greeting")
+	_expect(heard_context.get("topic_id") == "recent_sound", "Runtime dialogue context should consume the initiator's recent auditory evidence.")
+	_expect(heard_context.get("opening_mode") == "ask", "Runtime must expose heard sounds as questions, not assertions.")
+	_expect(heard_context.get("shared_knowledge") == false, "Runtime must not assume the target heard Mina's sound.")
 	var encounter_events: Array = runtime.evaluate_social_proximity()
 	_expect(encounter_events.size() == 1, "Nearby NPCs sharing one observed location should produce one encounter event.")
 	if encounter_events.size() == 1:

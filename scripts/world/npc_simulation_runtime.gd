@@ -267,7 +267,9 @@ func build_dialogue_context(initiator_id: String, target_id: String, intent: Str
 		target_id,
 		target_state,
 		intent,
-		absolute_minute
+		absolute_minute,
+		get_recent_heard_evidence(initiator_id),
+		_audio_elapsed_seconds
 	)
 
 
