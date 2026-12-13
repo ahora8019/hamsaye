@@ -60,6 +60,16 @@ func unregister_actor(npc_id: String) -> void:
 func report_npc_observed_location(npc_id: String, location_id: String) -> bool:
 	if simulation_world == null or not actors.has(npc_id):
 		return false
+	# Empty means in transit. A non-empty presence claim must resolve against
+	# the actor's authored route graph; otherwise a typo or fabricated ID could
+	# create false co-presence and authorize social world events.
+	if not location_id.is_empty():
+		var actor: Node = actors[npc_id]
+		var route_graph = actor.get("route_graph")
+		if route_graph == null or not route_graph.has_method("has_location"):
+			return false
+		if not bool(route_graph.call("has_location", location_id)):
+			return false
 	return simulation_world.report_npc_observed_location(npc_id, location_id)
 
 
