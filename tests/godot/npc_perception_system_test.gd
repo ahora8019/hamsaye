@@ -74,9 +74,8 @@ func _run_tests() -> void:
 func _make_actor(actor_id: String, position: Vector3) -> Node3D:
 	var actor := Node3D.new()
 	actor.name = "Test_" + actor_id
-	actor.set_meta("test_npc_id", actor_id)
 	actor.set_script(load("res://tests/godot/support/perception_test_actor.gd"))
-	actor.npc_id = actor_id
+	actor.set("npc_id", actor_id)
 	var body := CharacterBody3D.new()
 	body.name = "Body"
 	var collision := CollisionShape3D.new()
