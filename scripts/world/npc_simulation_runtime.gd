@@ -50,6 +50,11 @@ func register_actor(actor: Node) -> bool:
 
 
 func unregister_actor(npc_id: String) -> void:
+	if actors.has(npc_id) and simulation_world != null:
+		# A removed scene actor can no longer prove physical presence. Clear
+		# the last observation before dropping the actor reference so stale
+		# location data cannot authorize later social events.
+		simulation_world.report_npc_observed_location(npc_id, "")
 	actors.erase(npc_id)
 
 
