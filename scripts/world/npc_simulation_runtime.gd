@@ -8,6 +8,7 @@ const SocialIntentScheduler = preload("res://scripts/simulation/npc_social_inten
 const DialogueContextAgent = preload("res://scripts/simulation/npc_dialogue_context_agent.gd")
 const SoundEventBus = preload("res://scripts/simulation/npc_sound_event_bus.gd")
 const PerceptionEvidenceAgent = preload("res://scripts/simulation/npc_perception_evidence_agent.gd")
+const ConversationSessionAgent = preload("res://scripts/simulation/npc_conversation_session_agent.gd")
 
 @export var automatic_schedule: bool = true
 @export var real_seconds_per_simulation_minute: float = 1.0
@@ -21,6 +22,7 @@ var _minute_accumulator: float = 0.0
 var _social_agent = SocialAgent.new()
 var _social_intent_scheduler = SocialIntentScheduler.new()
 var _dialogue_context_agent = DialogueContextAgent.new()
+var _conversation_session_agent = ConversationSessionAgent.new()
 var _last_encounter_minute_by_pair: Dictionary = {}
 var _last_interaction_minute_by_key: Dictionary = {}
 const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
@@ -29,6 +31,7 @@ const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
 func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: int = 420) -> void:
 	simulation_world = SimulationWorld.new(npc_definitions, start_day, start_minute_of_day)
 	_perception_evidence_agents.clear()
+	_conversation_session_agent = ConversationSessionAgent.new()
 	var npc_ids: Array = simulation_world.npc_agents.keys()
 	npc_ids.sort()
 	for npc_id_value in npc_ids:
@@ -52,6 +55,7 @@ func register_actor(actor: Node) -> bool:
 
 
 func unregister_actor(npc_id: String) -> void:
+	_conversation_session_agent.cancel_for_participant(npc_id, "participant_unregistered")
 	if actors.has(npc_id) and simulation_world != null:
 		# A removed scene actor can no longer prove physical presence. Clear
 		# the last observation before dropping the actor reference so stale
@@ -304,6 +308,99 @@ func build_dialogue_context(initiator_id: String, target_id: String, intent: Str
 		get_recent_heard_evidence(initiator_id),
 		_audio_elapsed_seconds
 	)
+
+
+## Start a turn-based conversation only after a real interaction was accepted.
+## The accepted interaction and the completed conversation remain separate facts.
+func begin_conversation(initiator_id: String, target_id: String, intent: String) -> Dictionary:
+	var outcome := {
+		"started": false,
+		"reject_reason": "",
+		"interaction_event": {},
+		"session": {},
+		"context": {},
+	}
+	if simulation_world == null or _conversation_session_agent.has_active_pair(initiator_id, target_id):
+		outcome["reject_reason"] = "session_already_active_or_world_missing"
+		return outcome
+	var context: Dictionary = build_dialogue_context(initiator_id, target_id, intent)
+	if context.is_empty():
+		outcome["reject_reason"] = "invalid_dialogue_context"
+		return outcome
+	var interaction: Dictionary = request_social_interaction_outcome(initiator_id, target_id, intent)
+	if str(interaction.get("decision_status", "")) != "accepted":
+		outcome["reject_reason"] = str(interaction.get("reject_reason", interaction.get("decision_status", "interaction_not_accepted")))
+		return outcome
+	var interaction_event: Dictionary = interaction.get("committed_event", {})
+	if interaction_event.is_empty():
+		outcome["reject_reason"] = "interaction_not_committed"
+		return outcome
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	var session: Dictionary = _conversation_session_agent.begin(interaction_event, context, absolute_minute)
+	if session.is_empty():
+		outcome["reject_reason"] = "session_rejected"
+		return outcome
+	outcome["started"] = true
+	outcome["interaction_event"] = interaction_event
+	outcome["session"] = session
+	outcome["context"] = context
+	return outcome
+
+
+## Submit one bounded conversational action. This layer records turn structure,
+## not generated dialogue text, and never commits memories or world events.
+func submit_conversation_response(session_id: String, speaker_id: String, response_type: String) -> Dictionary:
+	var session: Dictionary = _conversation_session_agent.get_session(session_id)
+	if session.is_empty() or str(session.get("status", "")) != "active":
+		return {"accepted": false, "reason": "session_not_active"}
+	var context: Dictionary = build_dialogue_context(
+		str(session.get("initiator_id", "")),
+		str(session.get("target_id", "")),
+		"greeting"
+	)
+	if context.is_empty():
+		_conversation_session_agent.cancel(session_id, "conversation_context_lost")
+		return {"accepted": false, "reason": "conversation_context_lost"}
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	return _conversation_session_agent.submit_turn(session_id, speaker_id, response_type, absolute_minute)
+
+
+## Completion is an explicit commit boundary. Both participants must have taken
+## turns, remain physically co-present, and the world must accept the event.
+func complete_conversation(session_id: String, summary_topic: String = "") -> Dictionary:
+	var session: Dictionary = _conversation_session_agent.get_session(session_id)
+	if session.is_empty() or not _conversation_session_agent.can_complete(session_id):
+		return {}
+	var context: Dictionary = build_dialogue_context(
+		str(session.get("initiator_id", "")),
+		str(session.get("target_id", "")),
+		"greeting"
+	)
+	if context.is_empty() or str(context.get("location_id", "")) != str(session.get("location_id", "")):
+		_conversation_session_agent.cancel(session_id, "conversation_context_lost")
+		return {}
+	var topic := summary_topic.strip_edges()
+	if topic.is_empty():
+		topic = str(session.get("topic_id", "everyday_life"))
+	var event: Dictionary = simulation_world.record_completed_conversation(
+		session.get("participant_ids", []),
+		topic
+	)
+	if event.is_empty():
+		return {}
+	var completed_session: Dictionary = _conversation_session_agent.complete(session_id)
+	if completed_session.is_empty():
+		return {}
+	return {
+		"event": event,
+		"session": completed_session,
+	}
+
+
+func get_conversation_session(session_id: String) -> Dictionary:
+	return _conversation_session_agent.get_session(session_id)
 
 
 func request_social_interaction(initiator_id: String, target_id: String, intent: String) -> Dictionary:
