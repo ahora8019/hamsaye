@@ -47,6 +47,8 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/shared_npc_simulation_runtime_test.gd
       - name: Run NPC runtime authority tests
         run: godot --headless --path . --script res://tests/godot/npc_runtime_authority_test.gd
+      - name: Run NPC planner runtime tests
+        run: godot --headless --path . --script res://tests/godot/npc_planner_runtime_test.gd
       - name: Run web export configuration tests
         run: godot --headless --path . --script res://tests/godot/web_export_configuration_test.gd
       - name: Run simulation clock tests
