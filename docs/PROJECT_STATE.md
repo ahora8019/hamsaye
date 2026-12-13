@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-13
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `43f21e2913f1abb0841cceec355778eef5efceab`
+Verified implementation head: `2b714feda5dd235d6d6c82c8c0643afbb69831ff`
 Latest documentation snapshot before this correction: `7809c5c7175fa27b47e55c7e49494f1dc490d93a`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
@@ -39,10 +39,10 @@ Latest documentation snapshot before this correction: `7809c5c7175fa27b47e55c7e4
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
 ## Validation evidence
-- Core CI run [49152817852](https://github.com/ahora8019/hamsaye/actions/runs/49152817852) completed successfully on P-002; all 20 Godot test scripts passed.
-- All 19 Godot steps passed: import, scene smoke, first-slice layout, route graph, location adapter, movement controller, actor integration, shared runtime, web export configuration, simulation clock, schedule agent, SimulationWorld, social interaction, social decision, schedule availability, social runtime integration, autonomous intent scheduler, dialogue context, Event Log, and Memory Agent.
+- Core CI run [49153166336](https://github.com/ahora8019/hamsaye/actions/runs/49153166336) completed successfully after the P-002 actor-integration follow-up; all 20 Godot test scripts passed.
+- The 20 Godot test scripts passed, including the dedicated perception suite (range, occlusion, invalid range, and independent awareness refresh by Mina and Yui). Import and scene validation also passed.
 - P-001 RED test commit: `3cd72549`; P-001 implementation commit: `58b0e8b`.
-- P-002 RED test commit: `da0631c`; physics-backed awareness implementation: `43f21e2`.
+- P-002 RED test commit: `da0631c`; physics-backed awareness implementation and actor integration: `2b714fe`.
 - No local Godot run or real-device run is claimed.
 
 ## Immediate next work

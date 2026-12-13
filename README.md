@@ -42,7 +42,7 @@ NPCها قرار نیست فقط منتظر بازیکن بمانند؛ آن‌�
 | هنر، مدل و انیمیشن نهایی | ⚪ هنوز پیاده‌سازی نشده |
 | تست روی دستگاه واقعی | ⚪ هنوز انجام نشده |
 
-**وضعیت CI:** آخرین اجرای Core Checks روی شاخه‌ی توسعه موفق بوده و تمام ۲۰ مجموعه‌تست Godot را گذرانده است. [مشاهده‌ی اجرای موفق](https://github.com/ahora8019/hamsaye/actions/runs/49152817852)
+**وضعیت CI:** آخرین اجرای Core Checks روی شاخه‌ی توسعه موفق بوده و تمام ۲۰ مجموعه‌تست Godot را گذرانده است. [مشاهده‌ی اجرای موفق](https://github.com/ahora8019/hamsaye/actions/runs/49153166336)
 
 **محدودیت مهم:** موفقیت CI به معنی آماده‌بودن بازی برای انتشار یا تأیید عملکرد روی موبایل نیست. اجرای محلی Godot، تست واقعی Android/iOS، پروفایلینگ FPS و تأیید Web Preview در این وضعیت ادعا نمی‌شوند. آخرین اجرای Web Preview ناموفق بوده است.
 
@@ -124,7 +124,8 @@ scripts/
     ├── npc_actor.gd
     ├── npc_movement_controller.gd
     ├── location_route_graph.gd
-    └── npc_location_adapter.gd
+    ├── npc_location_adapter.gd
+    └── npc_perception_system.gd
 tests/
 └── godot/
 docs/

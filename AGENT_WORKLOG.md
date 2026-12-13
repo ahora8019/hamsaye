@@ -159,6 +159,9 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Visible results are deterministic: NPC ids are sorted, and each observation records horizontal distance and explicit line-of-sight evidence.
 - NPC actors now expose `current_perception`; the system does not mutate SimulationWorld, create events, or write memories. This keeps perception as a read-only observation layer.
 - RED proof: Core CI run on `da0631c` failed at the new perception test because the perception system file did not exist.
-- GREEN proof: Core CI [49152817852](https://github.com/ahora8019/hamsaye/actions/runs/49152817852) passed all 20 Godot test scripts, including direct range/occlusion tests and independent awareness refresh for Mina and Yui.
+- Initial GREEN proof: Core CI [49152817852](https://github.com/ahora8019/hamsaye/actions/runs/49152817852) passed the direct range/occlusion tests. The actor-level awareness refresh was then added and verified in the follow-up below.
 - Limitations: no directional FOV, hearing, light/stealth, non-NPC object sensing, semantic event recognition, memory write, or hardware performance profiling. Web Preview remains failed/unverified.
-- Active development head at this log entry: `43f21e2913f1abb0841cceec355778eef5efceab`; `main` remains untouched.
+- Active development head at this log entry: `2b714feda5dd235d6d6c82c8c0643afbb69831ff`; `main` remains untouched.
+
+- **P-002 actor-integration follow-up:** wired each `HamsayeNpcActor` to refresh its own `current_perception` snapshot every 0.25 seconds, and expanded the perception test to verify Mina and Yui independently detect one another in an unobstructed test area. The ray query excludes observer and target colliders and treats any intervening physics body on collision mask 1 as an occluder.
+- Final P-002 Core CI: [run 49153166336](https://github.com/ahora8019/hamsaye/actions/runs/49153166336) passed all 20 Godot test scripts. Web Preview remains failed/unverified; `main` was not modified.
