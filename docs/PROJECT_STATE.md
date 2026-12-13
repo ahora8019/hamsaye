@@ -160,3 +160,14 @@ Verified implementation head: `ed670b78bdff89b03826203996c46ad135025bb0`
 - GREEN: Core CI [49169299601](https://github.com/ahora8019/hamsaye/actions/runs/49169299601) passed after the runtime fix.
 - Extended Runtime determinism coverage: five-minute batch advancement is compared with five one-minute calls across midnight, including the final authoritative snapshot and ordered event sequence. Core CI [49169394111](https://github.com/ahora8019/hamsaye/actions/runs/49169394111) passed with this test.
 - These tests establish deterministic state/event parity and invalid-delta resilience; they do not establish frame-rate performance, hardware capacity, or real-device behavior.
+
+
+## Deterministic NPC planner runtime — 2026-12-14
+
+- Added a five-authoritative-minute planner cadence to `HamsayeNpcSimulationRuntime`. At each boundary, NPCs are evaluated in sorted ID order, using verified physical presence as optional location context.
+- Added runtime APIs for registering goals, behavior options, interrupts and need stimuli, plus retrieving the latest planner suggestion. Each stored suggestion is a defensive copy tagged with authoritative day/minute.
+- Planner output remains advisory. Evaluation does not execute movement/actions, append World Event Log entries, or create memories. The runtime only stores the suggestion snapshot.
+- Added explicit `SimulationWorld.cancel_npc_goal` and `complete_npc_goal` transitions, surfaced through Runtime. Closing a goal immediately clears the matching stale goal suggestion; it does not fabricate a completion event or claim that the real-world action occurred.
+- Interrupts are consumed only when they win at a planner evaluation; a high-priority teacher-call interrupt supersedes the prior goal suggestion at the next cadence. Lower-level agent tests continue to cover queueing, cancellation, and deterministic tie-breaking.
+- Core CI for cadence integration: [49170164044](https://github.com/ahora8019/hamsaye/actions/runs/49170164044) passed. The goal-lifecycle additions are included in the later Core CI run for commit `88a95b3`; check the latest Actions status before treating that extended suite as green.
+- Remaining: author meaningful Mina/Yui goals and behavior options, define action preconditions and execution/rollback semantics, add planner cadence/load measurements, and connect only validated actions to movement/world APIs. No autonomous action execution is claimed.
