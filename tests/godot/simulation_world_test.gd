@@ -37,6 +37,7 @@ func _run_tests() -> void:
 	_test_internal_state_is_advanced_by_authoritative_world_ticks()
 	_test_internal_state_sleep_uses_schedule_metadata()
 	_test_internal_state_batch_matches_stepped_world_progression()
+	_test_internal_state_stimuli_and_threshold_events_stay_separate()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -512,3 +513,21 @@ func _test_internal_state_batch_matches_stepped_world_progression() -> void:
 	for _minute in range(330):
 		stepped.advance_minutes(1)
 	_expect(batched.snapshot() == stepped.snapshot(), "Internal needs, sleep transitions, threshold observations, and clock must match across batched and stepped world ticks.")
+
+
+func _test_internal_state_stimuli_and_threshold_events_stay_separate() -> void:
+	var world = SimulationWorld.new([{"npc_id": "npc_a", "schedule": []}], 1, 600)
+	var initial_event_count: int = world.event_log.size()
+	_expect(world.set_npc_need("npc_a", "stress", 0.95), "World should expose validated need writes for gameplay stimuli.")
+	_expect(not world.set_npc_need("npc_a", "stress", INF), "World must reject non-finite need stimuli.")
+	_expect(not world.set_npc_need("missing_npc", "stress", 0.5), "World must reject stimuli for unknown NPCs.")
+	world.advance_minutes(400)
+	var threshold_events: Array = world.pop_npc_internal_state_events("npc_a")
+	var stress_relaxed := false
+	for event in threshold_events:
+		if event.get("need") == "stress" and event.get("threshold") == 0.8 and event.get("direction") == "down":
+			stress_relaxed = true
+	_expect(stress_relaxed, "World-owned internal state must expose its threshold-crossing observations.")
+	_expect(world.pop_npc_internal_state_events("npc_a").is_empty(), "Popping threshold observations must consume them exactly once.")
+	_expect(world.pop_npc_internal_state_events("missing_npc").is_empty(), "Unknown NPCs must not expose threshold observations.")
+	_expect(world.event_log.size() == initial_event_count, "Internal-state threshold observations must never become authoritative world events.")
