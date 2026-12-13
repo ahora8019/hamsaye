@@ -39,6 +39,8 @@ func _run_tests() -> void:
 	var observations: Dictionary = result.get("observations", {})
 	_expect(observations.has("nearby"), "A visible NPC must have an observation record.")
 	if observations.has("nearby"):
+		_expect(bool(observations["nearby"].get("line_of_sight", false)), "Visible observations must carry explicit line-of-sight evidence.")
+	if observations.has("nearby"):
 		_expect(is_equal_approx(float(observations["nearby"].get("distance_m", -1.0)), 6.0), "Observation must report horizontal world distance in metres.")
 
 	var occluder := StaticBody3D.new()

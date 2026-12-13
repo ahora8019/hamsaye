@@ -11,6 +11,7 @@ const WATER_COLOR := Color(0.25, 0.48, 0.58, 0.72)
 const ROUTE_GRAPH_SCRIPT = preload("res://scripts/world/location_route_graph.gd")
 const NPC_LOCATION_ADAPTER_SCRIPT = preload("res://scripts/world/npc_location_adapter.gd")
 const NPC_SIMULATION_RUNTIME_SCRIPT = preload("res://scripts/world/npc_simulation_runtime.gd")
+const NPC_PERCEPTION_SYSTEM_SCRIPT = preload("res://scripts/world/npc_perception_system.gd")
 const NPC_ACTOR_SCENE = preload("res://scenes/npc/npc_actor.tscn")
 
 
@@ -23,6 +24,7 @@ func _ready() -> void:
 	_build_waterway_reserve()
 	_build_outer_hills()
 	_build_route_graph()
+	_build_npc_perception_system()
 	_build_npc_simulation_runtime()
 	_build_npc_actors()
 
@@ -38,6 +40,13 @@ func _build_route_graph() -> void:
 	npc_location_adapter.set_script(NPC_LOCATION_ADAPTER_SCRIPT)
 	npc_location_adapter.route_graph = route_graph
 	add_child(npc_location_adapter)
+
+
+func _build_npc_perception_system() -> void:
+	var perception_system := Node.new()
+	perception_system.name = "NpcPerceptionSystem"
+	perception_system.set_script(NPC_PERCEPTION_SYSTEM_SCRIPT)
+	add_child(perception_system)
 
 
 func _build_school() -> void:

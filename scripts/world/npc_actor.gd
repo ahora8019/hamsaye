@@ -7,6 +7,10 @@ class_name HamsayeNpcActor
 var simulation_runtime: Node
 var route_graph: Node
 var location_adapter: Node
+var perception_system: Node
+var current_perception: Dictionary = {"visible_npc_ids": [], "observations": {}}
+var _perception_accumulator: float = 0.0
+const PERCEPTION_INTERVAL_SECONDS: float = 0.25
 var movement_controller: CharacterBody3D
 var current_location_id: String = ""
 var _reported_presence_location: String = ""
@@ -16,6 +20,7 @@ func _ready() -> void:
 	var slice := get_parent()
 	route_graph = slice.get_node_or_null("LocationRouteGraph")
 	location_adapter = slice.get_node_or_null("NpcLocationAdapter")
+	perception_system = slice.get_node_or_null("NpcPerceptionSystem")
 	simulation_runtime = slice.get_node_or_null("NpcSimulationRuntime")
 	movement_controller = get_node_or_null("Body") as CharacterBody3D
 
