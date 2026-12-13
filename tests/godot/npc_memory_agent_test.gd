@@ -13,6 +13,7 @@ func _run_tests() -> void:
 	_test_records_witnessed_memory_with_provenance()
 	_test_does_not_learn_without_explicit_observation()
 	_test_rejects_unknown_provenance()
+	_test_records_performed_action_provenance()
 	_test_deduplicates_same_event_for_one_npc()
 	_test_allows_different_perspectives_of_same_event()
 	_test_clamps_confidence_and_keeps_details_private()
@@ -47,6 +48,12 @@ func _test_rejects_unknown_provenance() -> void:
 	var memory = MemoryAgent.new("npc_a")
 	_expect(not memory.observe_event(_sample_event(), "omniscient", 1.0), "Unknown provenance must be rejected.")
 	_expect(memory.snapshot().is_empty(), "Rejected provenance must not create memory.")
+
+
+func _test_records_performed_action_provenance() -> void:
+	var memory = MemoryAgent.new("npc_a")
+	_expect(memory.observe_event(_sample_event(), "performed", 1.0), "An NPC should be able to remember an action it personally performed.")
+	_expect(memory.snapshot().size() == 1 and memory.snapshot()[0].get("source") == "performed", "Performed-action memory must retain its distinct provenance.")
 
 
 func _test_deduplicates_same_event_for_one_npc() -> void:
