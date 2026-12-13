@@ -46,7 +46,7 @@ Verified implementation head: `52310b5bc45f609f72ec7bd633d8a14749f21c45`
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
 ## Validation evidence
-- Latest previously completed Core CI [49166172536](https://github.com/ahora8019/hamsaye/actions/runs/49166172536) passed on `8d25811`; the presence-validation regression and fix are committed after that run. Core CI for the new implementation is pending; do not treat it as verified until the run on the current head completes.
+- Core CI [49166385916](https://github.com/ahora8019/hamsaye/actions/runs/49166385916) passed on implementation commit `57c39ae`; import validation, scene smoke, layout, and all 24 Godot test scripts passed. Later commits in this documentation update do not change game code.
 - Auditory dialogue-context contract RED: [49161888126](https://github.com/ahora8019/hamsaye/actions/runs/49161888126) failed at the expected missing `build_context` arguments. GREEN: [49162030758](https://github.com/ahora8019/hamsaye/actions/runs/49162030758) passed the new context tests. Runtime integration GREEN: [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199).
 - The passing suite includes hearing range/attenuation/occlusion, transient sound event validation/expiry/bounded capacity, short-lived auditory evidence validation/expiry/deduplication/capacity, actor-level hearing reception, no long-term memory write from hearing alone, internal-state behavior, and goal prioritization.
 - Internal-state contract tests: `545cabb`; implementation: `dc2bf92`. Its test is wired into Core CI.
@@ -118,4 +118,5 @@ Verified implementation head: `52310b5bc45f609f72ec7bd633d8a14749f21c45`
 - Fix: `unregister_actor` clears the NPC's observed location before dropping the actor reference.
 - Regression coverage added to `shared_npc_simulation_runtime_test.gd` for fabricated location rejection, unchanged presence after rejection, and stale-presence clearing on actor removal.
 - Commits: regression tests `6108cd5` and `d5bfc21`; fixes `50c462e` and `57c39ae`.
-- CI status: pending on current implementation head. No local Godot run or device test is claimed.
+- TDD evidence: RED [49166324510](https://github.com/ahora8019/hamsaye/actions/runs/49166324510) reproduced both invalid-location acceptance assertions; RED [49166377203](https://github.com/ahora8019/hamsaye/actions/runs/49166377203) reproduced stale presence after unregister. GREEN [49166385916](https://github.com/ahora8019/hamsaye/actions/runs/49166385916) passed the shared runtime regression and all 24 Godot test scripts.
+- No local Godot run or device test is claimed.
