@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `0db2306571f3726b1e7b1c1a3cc8f86482c4a8f9`
+Verified implementation head: `ef7b7e8fcf9b87177f2fd6bb5e126f9bb45da69a`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -98,3 +98,14 @@ Verified implementation head: `0db2306571f3726b1e7b1c1a3cc8f86482c4a8f9`
 - Determinism is covered by batched-versus-stepped world progression, including schedule transitions. No relationship score or affection meter is introduced.
 - TDD RED: [49164283570](https://github.com/ahora8019/hamsaye/actions/runs/49164283570) failed on the newly added world-driven needs contract. GREEN: [49164369814](https://github.com/ahora8019/hamsaye/actions/runs/49164369814) passed after implementation. Extended API/threshold isolation coverage: [49164495286](https://github.com/ahora8019/hamsaye/actions/runs/49164495286) passed import validation, scene/layout checks, and all 24 Godot test scripts.
 - Implementation commits: schedule/world integration `e69af24`; additional need stimulus and threshold isolation tests `0db2306`.
+
+## Live NPC goal and decision pipeline — 2026-12-14
+
+- `SimulationWorld` now owns one `HamsayeNpcGoalAgent` and one `HamsayeNpcDecisionAgent` per registered NPC.
+- `add_npc_goal(npc_id, goal)` registers a validated goal; `get_npc_ranked_goals(npc_id, context)` ranks it against that NPC's current authoritative internal-needs snapshot.
+- `register_npc_behavior_option` registers advisory action-fit metadata. `submit_npc_interrupt` queues a deterministic interrupt.
+- `propose_npc_decision(npc_id, context)` connects the chain: current needs → goal priority → decision scoring → advisory suggestion.
+- The world does not execute suggestions, move actors, write memories, or append events as a result of proposal evaluation. A winning interrupt replaces the current suggestion and is consumed by the decision agent.
+- Core CI [49165725778](https://github.com/ahora8019/hamsaye/actions/runs/49165725778) passed all 24 Godot validation/test steps, including the expanded SimulationWorld integration tests.
+- Scope limit: no authored goals/options are yet supplied for Mina/Yui; there is no autonomous tick cadence, planner execution, action validation/commit layer, navigation, or animation connection. This is a world-owned proposal pipeline, not yet autonomous NPC behavior.
+- Web Preview remains failed/unverified. No local Godot, FPS, export, or device test is claimed.
