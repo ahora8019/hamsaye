@@ -71,7 +71,7 @@ func _test_enforces_alternating_turns_and_completes_only_after_both_speak() -> v
 	_expect(second.get("accepted", false), "The initiator should receive the next turn.")
 	var completed: Dictionary = agent.complete(session_id)
 	_expect(completed.get("status") == "completed", "Both participants speaking should permit explicit completion.")
-	_expect(completed.get("turn_count") == 2, "Completed session should preserve its two accepted turns.")
+	_expect(completed.get("completed_turn_count") == 2, "Completed session should preserve its two accepted turns.")
 	_expect(agent.active_session_count() == 0, "Completed sessions must leave the active-session registry.")
 
 
