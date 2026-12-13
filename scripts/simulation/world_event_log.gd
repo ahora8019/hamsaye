@@ -30,6 +30,10 @@ func append_event(event: Dictionary) -> bool:
 		return false
 
 	var stored_event: Dictionary = event.duplicate(true)
+	# Store the same canonical identifiers used by validation and deduplication.
+	# Otherwise get_event("id") cannot find an event originally submitted as " id ".
+	stored_event["event_id"] = event_id
+	stored_event["event_type"] = event_type
 	stored_event["sequence"] = _events.size() + 1
 	_events.append(stored_event)
 	_event_ids[event_id] = true
@@ -45,7 +49,10 @@ func size() -> int:
 
 
 func get_event(event_id: String) -> Dictionary:
+	var normalized_event_id := event_id.strip_edges()
+	if normalized_event_id.is_empty():
+		return {}
 	for event in _events:
-		if str(event.get("event_id", "")) == event_id:
+		if str(event.get("event_id", "")) == normalized_event_id:
 			return event.duplicate(true)
 	return {}
