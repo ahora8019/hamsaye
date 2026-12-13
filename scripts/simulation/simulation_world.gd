@@ -216,6 +216,20 @@ func get_npc_ranked_goals(npc_id: String, context: Variant = {}) -> Array:
 	return goal_agents[npc_id].prioritize(state_snapshot.get("needs", {}), context)
 
 
+## Goal lifecycle transitions are explicit world APIs. They change only the
+## NPC's goal registry; they do not execute actions or create world events.
+func cancel_npc_goal(npc_id: String, goal_id: String) -> bool:
+	if not goal_agents.has(npc_id):
+		return false
+	return goal_agents[npc_id].cancel_goal(goal_id)
+
+
+func complete_npc_goal(npc_id: String, goal_id: String) -> bool:
+	if not goal_agents.has(npc_id):
+		return false
+	return goal_agents[npc_id].complete_goal(goal_id)
+
+
 ## Register an advisory behavior option. Options are matched to ranked goal
 ## actions; they are not executable commands.
 func register_npc_behavior_option(npc_id: String, option: Variant) -> bool:
