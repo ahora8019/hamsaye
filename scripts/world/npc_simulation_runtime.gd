@@ -38,6 +38,7 @@ func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: 
 	_latest_planner_suggestions.clear()
 	_conversation_session_agent = ConversationSessionAgent.new()
 	_action_executor = ActionExecutor.new()
+	_action_executor.register_action("eat_snack", Callable(self, "_can_eat_snack"), Callable(self, "_commit_eat_snack"))
 	var npc_ids: Array = simulation_world.npc_agents.keys()
 	npc_ids.sort()
 	for npc_id_value in npc_ids:
@@ -190,6 +191,20 @@ func get_npc_planner_suggestion(npc_id: String) -> Dictionary:
 	return _latest_planner_suggestions[npc_id].duplicate(true)
 
 
+func _can_eat_snack(context: Dictionary) -> bool:
+	if simulation_world == null:
+		return false
+	var npc_id := str(context.get("npc_id", ""))
+	var presence: Dictionary = simulation_world.get_npc_presence(npc_id)
+	return str(presence.get("status", "")) == "observed_at_location" and str(presence.get("location_id", "")) == "cafe"
+
+
+func _commit_eat_snack(context: Dictionary) -> Dictionary:
+	if simulation_world == null:
+		return {"committed": false, "reason": "world_unavailable"}
+	return simulation_world.commit_npc_action(str(context.get("npc_id", "")), "eat_snack")
+
+
 ## Register a code-owned action handler. Behavior options and planner output
 ## alone never make an action executable; both a precondition and handler are
 ## required at this explicit registration boundary.
@@ -249,6 +264,8 @@ func execute_npc_action(npc_id: String, request_id: String, decision_id: String)
 	}
 	var result: Dictionary = _action_executor.execute(request_id, action_id, context)
 	if bool(result.get("executed", false)):
+		if str(suggestion.get("source", "")) == "goal":
+			simulation_world.complete_npc_goal(npc_id, goal_id)
 		_latest_planner_suggestions.erase(npc_id)
 	return result
 
