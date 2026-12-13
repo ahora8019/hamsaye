@@ -48,7 +48,26 @@ func _run_tests() -> void:
 	runtime.call("_process", 1.0)
 	_expect(world.clock.snapshot().get("minute_of_day") == 421, "A valid frame delta must still advance after invalid deltas were rejected.")
 
+	# The public Runtime fast-forward path must preserve the same authoritative
+	# state and emitted events as repeated one-minute advances.
+	var definitions := [{"npc_id": "mina"}, {"npc_id": "yui"}]
+	var batched_runtime = Runtime.new()
+	var stepped_runtime = Runtime.new()
+	batched_runtime.configure(definitions, 1, 1438)
+	stepped_runtime.configure(definitions, 1, 1438)
+	var batched_events: Array = batched_runtime.advance_minutes(5)
+	var stepped_events: Array = []
+	for _minute in range(5):
+		stepped_events.append_array(stepped_runtime.advance_minutes(1))
+	_expect(
+		batched_runtime.get("simulation_world").snapshot() == stepped_runtime.get("simulation_world").snapshot(),
+		"Runtime batch advancement must match repeated one-minute authoritative snapshots across day rollover."
+	)
+	_expect(batched_events == stepped_events, "Runtime batch advancement must emit the same ordered event sequence as stepped advancement.")
+
 	runtime.free()
+	batched_runtime.free()
+	stepped_runtime.free()
 	if failures > 0:
 		push_error("NPC runtime authority tests failed: %d" % failures)
 		quit(1)
