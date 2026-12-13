@@ -263,3 +263,18 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Implementation commits: Event Log normalization 7574809; dialogue proximity 4381ebc. Test commits: dbf084f; f7e7cca.
 - Core CI [49167508289](https://github.com/ahora8019/hamsaye/actions/runs/49167508289) passed import validation, scene smoke, layout and all 24 Godot test scripts.
 - Web Preview remains failed/unverified. No local Godot, export, deployment, device, FPS, or real performance benchmark is claimed.
+
+## NPC multi-turn conversation sessions — 2026-12-14
+
+- Added `scripts/simulation/npc_conversation_session_agent.gd` as a deterministic, in-memory conversation state machine. It has no authority to append world events or memories.
+- A session starts only from a committed `npc.social.interaction.accepted` event and a matching live dialogue context (participant IDs and physical location must match). One active session per participant pair.
+- The target replies first; turns alternate. Allowed actions: answer, ask_back, disagree, decline, ignore, change_topic, disengage, uncertainty.
+- Decline, ignore, and disengage close the session without completed-conversation facts. Unsupported responses, wrong speakers, out-of-turn replies, malformed context, and duplicate active pair sessions are rejected.
+- Sessions expire after 15 authoritative simulation minutes; runtime expires them on every minute tick. Unregistering either actor cancels its active session. Terminal history is bounded to 64 retained sessions.
+- Integrated Runtime methods: `begin_conversation`, `submit_conversation_response`, `complete_conversation`, `get_conversation_session`.
+- Explicit completion requires at least two turns and at least one turn from each participant, then revalidates live co-presence, physical range, availability, and original location. Only after `SimulationWorld.record_completed_conversation` commits does the session become completed and each participant receive a personal memory.
+- Added unit coverage for accepted-event/context validation, alternating turns, explicit completion, terminal responses, duplicate sessions, invalid actions/speakers, defensive snapshots, and expiry.
+- Added shared-runtime integration coverage proving that starting a session and taking turns do not create completed-conversation events or memories; explicit completion creates exactly one event and one personal memory for each NPC.
+- TDD test history: initial test run exposed an assertion naming mismatch for `completed_turn_count`; corrected to the actual contract. Expiry test exposed an invalid fixture reusing one accepted event ID; corrected to use a distinct accepted event. Final Core CI [49168638688](https://github.com/ahora8019/hamsaye/actions/runs/49168638688) passed.
+- Key commits: session state machine `7b62af4`; active-pair guard `4e08ae4`; runtime integration `9515c2b`; runtime test `a347e40`; session expiry `4542591` / `4f93e9b`; completion commit-boundary test `71f6e77`; corrected expiry fixture `83881e4`.
+- No natural-language generation, speech playback, player-facing conversation UI, or player-typed dialogue input is claimed. Web Preview remains failed/unverified; no local Godot, device, export, or FPS profiling is claimed.
