@@ -71,21 +71,26 @@ func _run_tests() -> void:
 	await physics_frame
 	var observer_body := observer.get_node("Body") as Node3D
 	observer_body.look_at(observer_body.global_position + Vector3.FORWARD, Vector3.UP)
-	var directional: Dictionary = perception.scan(
-		"observer", observer_body, [side, behind, forward], 12.0, 90.0
-	)
 	_expect(
-		directional.get("visible_npc_ids", []) == ["forward"],
-		"A 90-degree field of view must detect an NPC in front and reject side and rear NPCs."
+		perception.has_method("scan_directional"),
+		"Perception system must expose a directional scan contract."
 	)
-	var zero_fov: Dictionary = perception.scan(
-		"observer", observer_body, [forward], 12.0, 0.0
-	)
-	_expect(zero_fov.get("visible_npc_ids", []).is_empty(), "A zero-degree field of view must fail closed.")
-	var oversized_fov: Dictionary = perception.scan(
-		"observer", observer_body, [forward], 12.0, 361.0
-	)
-	_expect(oversized_fov.get("visible_npc_ids", []).is_empty(), "A field of view above 360 degrees must fail closed.")
+	if perception.has_method("scan_directional"):
+		var directional: Dictionary = perception.call(
+			"scan_directional", "observer", observer_body, [side, behind, forward], 12.0, 90.0
+		)
+		_expect(
+			directional.get("visible_npc_ids", []) == ["forward"],
+			"A 90-degree field of view must detect an NPC in front and reject side and rear NPCs."
+		)
+		var zero_fov: Dictionary = perception.call(
+			"scan_directional", "observer", observer_body, [forward], 12.0, 0.0
+		)
+		_expect(zero_fov.get("visible_npc_ids", []).is_empty(), "A zero-degree field of view must fail closed.")
+		var oversized_fov: Dictionary = perception.call(
+			"scan_directional", "observer", observer_body, [forward], 12.0, 361.0
+		)
+		_expect(oversized_fov.get("visible_npc_ids", []).is_empty(), "A field of view above 360 degrees must fail closed.")
 
 	var invalid_range: Dictionary = perception.scan("observer", observer.get_node("Body"), [nearby], -1.0)
 	_expect(invalid_range.get("visible_npc_ids", []).is_empty(), "Invalid perception ranges must fail closed.")
