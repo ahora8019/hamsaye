@@ -101,6 +101,8 @@ func _run_tests() -> void:
 	var yui_body := yui.get_node("Body") as CharacterBody3D
 	mina_body.global_position = Vector3(20.0, 0.9, 45.0)
 	yui_body.global_position = Vector3(26.0, 0.9, 45.0)
+	mina_body.rotation.y = -PI * 0.5
+	yui_body.rotation.y = PI * 0.5
 	for _frame in range(20):
 		await physics_frame
 	_expect(

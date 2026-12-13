@@ -62,6 +62,10 @@ func get_desired_velocity() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	var desired_velocity := get_desired_velocity()
+	var horizontal_direction := Vector2(desired_velocity.x, desired_velocity.z)
+	if horizontal_direction.length_squared() > 0.0001:
+		var target_yaw := atan2(-desired_velocity.x, -desired_velocity.z)
+		rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 8.0, 1.0))
 	velocity.x = desired_velocity.x
 	velocity.z = desired_velocity.z
 	if not is_on_floor():

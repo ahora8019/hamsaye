@@ -15,6 +15,16 @@ func scan(
 	candidate_actors: Array,
 	max_distance_m: float = DEFAULT_MAX_DISTANCE_M
 ) -> Dictionary:
+	return scan_directional(observer_id, observer_body, candidate_actors, max_distance_m, 360.0)
+
+
+func scan_directional(
+	observer_id: String,
+	observer_body: Node3D,
+	candidate_actors: Array,
+	max_distance_m: float = DEFAULT_MAX_DISTANCE_M,
+	field_of_view_degrees: float = 120.0
+) -> Dictionary:
 	var result := {
 		"observer_id": observer_id,
 		"visible_npc_ids": [],
@@ -24,6 +34,16 @@ func scan(
 		return result
 	if not is_finite(max_distance_m) or max_distance_m <= 0.0:
 		return result
+	if not is_finite(field_of_view_degrees) or field_of_view_degrees <= 0.0 or field_of_view_degrees > 360.0:
+		return result
+
+	var facing_direction := -observer_body.global_basis.z
+	facing_direction.y = 0.0
+	if field_of_view_degrees < 360.0:
+		if facing_direction.length_squared() <= 0.000001:
+			return result
+		facing_direction = facing_direction.normalized()
+	var minimum_facing_dot := cos(deg_to_rad(field_of_view_degrees * 0.5))
 
 	var world := observer_body.get_world_3d()
 	if world == null:
@@ -63,6 +83,12 @@ func scan(
 		var distance_m := horizontal_offset.length()
 		if not is_finite(distance_m) or distance_m > max_distance_m:
 			continue
+		if field_of_view_degrees < 360.0:
+			if distance_m <= 0.0001:
+				continue
+			var target_direction := Vector3(horizontal_offset.x, 0.0, horizontal_offset.y).normalized()
+			if facing_direction.dot(target_direction) + 0.00001 < minimum_facing_dot:
+				continue
 		var target_eye := target_position + Vector3.UP * EYE_HEIGHT_M
 		if not _has_line_of_sight(space_state, observer_body, observer_eye, target_eye, target_body):
 			continue

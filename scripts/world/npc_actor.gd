@@ -84,7 +84,7 @@ func _refresh_perception() -> void:
 			continue
 		candidates.append(child)
 	current_perception = perception_system.call(
-		"scan", npc_id, movement_controller, candidates
+		"scan_directional", npc_id, movement_controller, candidates
 	)
 
 

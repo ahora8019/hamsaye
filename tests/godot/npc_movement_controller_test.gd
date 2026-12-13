@@ -33,6 +33,13 @@ func _run_tests() -> void:
 	var desired: Vector3 = controller.get_desired_velocity()
 	_expect(desired.length() > 0.0, "Controller should produce movement velocity before arrival.")
 	_expect(desired.z < 0.0, "School-to-park movement should head north along negative Z.")
+	await physics_frame
+	var facing := -controller.global_basis.z
+	var desired_direction := desired.normalized()
+	_expect(
+		Vector2(facing.x, facing.z).dot(Vector2(desired_direction.x, desired_direction.z)) > 0.0,
+		"NPC movement controller should turn its forward axis toward its current travel direction."
+	)
 
 	controller.position = graph.get_location_position("park")
 	_expect(controller.get_desired_velocity() == Vector3.ZERO, "Controller should stop inside the destination arrival radius.")
