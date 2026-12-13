@@ -32,6 +32,12 @@ func _run_tests() -> void:
 		quit(1)
 		return
 
+	_expect(actor.has_method("notify_action_committed"), "NPC actors must expose a visual response hook for committed actions.")
+	if actor.has_method("notify_action_committed"):
+		_expect(bool(actor.call("notify_action_committed", "eat_snack")), "The snack action should trigger an actor presentation response.")
+		var feedback = actor.get_node_or_null("ActionFeedback")
+		_expect(feedback is Label3D and feedback.visible and feedback.text == "Eating", "A committed snack action should display a temporary Eating label.")
+
 	var start_position: Vector3 = controller.global_position
 	var events: Array = runtime.advance_minutes(1)
 	_expect(runtime.get_npc_snapshot("mina").get("location_id") == "cafe", "The 07:01 schedule transition must resolve the cafe destination.")
