@@ -26,11 +26,14 @@ var _conversation_session_agent = ConversationSessionAgent.new()
 var _last_encounter_minute_by_pair: Dictionary = {}
 var _last_interaction_minute_by_key: Dictionary = {}
 const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
+const NPC_PLANNER_INTERVAL_MINUTES: int = 5
+var _latest_planner_suggestions: Dictionary = {}
 
 
 func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: int = 420) -> void:
 	simulation_world = SimulationWorld.new(npc_definitions, start_day, start_minute_of_day)
 	_perception_evidence_agents.clear()
+	_latest_planner_suggestions.clear()
 	_conversation_session_agent = ConversationSessionAgent.new()
 	var npc_ids: Array = simulation_world.npc_agents.keys()
 	npc_ids.sort()
@@ -105,7 +108,61 @@ func advance_minutes(delta_minutes: int) -> Array:
 		_dispatch_snapshot()
 		events.append_array(evaluate_social_proximity())
 		events.append_array(evaluate_autonomous_social_intents())
+		if absolute_minute % NPC_PLANNER_INTERVAL_MINUTES == 0:
+			evaluate_npc_planners()
 	return events
+
+
+## Register a validated goal proposal for one NPC. This is planning input,
+## not a committed world action.
+func add_npc_goal(npc_id: String, goal: Variant) -> bool:
+	return simulation_world != null and simulation_world.add_npc_goal(npc_id, goal)
+
+
+func register_npc_behavior_option(npc_id: String, option: Variant) -> bool:
+	return simulation_world != null and simulation_world.register_npc_behavior_option(npc_id, option)
+
+
+func submit_npc_interrupt(npc_id: String, interrupt: Variant) -> bool:
+	return simulation_world != null and simulation_world.submit_npc_interrupt(npc_id, interrupt)
+
+
+func set_npc_need(npc_id: String, need_name: String, value: Variant) -> bool:
+	return simulation_world != null and simulation_world.set_npc_need(npc_id, need_name, value)
+
+
+## Evaluate NPCs in stable ID order on the authoritative five-minute cadence.
+## Every result remains advisory and is stored only as a defensive snapshot.
+func evaluate_npc_planners() -> Dictionary:
+	if simulation_world == null:
+		return {}
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	var npc_ids: Array = simulation_world.npc_agents.keys()
+	npc_ids.sort()
+	var evaluated: Dictionary = {}
+	for npc_id_value in npc_ids:
+		var npc_id := str(npc_id_value)
+		var npc_snapshot: Dictionary = get_npc_snapshot(npc_id)
+		var presence: Dictionary = npc_snapshot.get("presence", {})
+		var context: Dictionary = {}
+		var location_id := str(presence.get("location_id", ""))
+		if not location_id.is_empty():
+			context["location_id"] = location_id
+		var suggestion: Dictionary = simulation_world.propose_npc_decision(npc_id, context)
+		if suggestion.is_empty():
+			continue
+		suggestion["evaluation_minute"] = absolute_minute
+		suggestion["evaluation_day"] = int(clock_state.get("day", 1))
+		_latest_planner_suggestions[npc_id] = suggestion.duplicate(true)
+		evaluated[npc_id] = suggestion.duplicate(true)
+	return evaluated
+
+
+func get_npc_planner_suggestion(npc_id: String) -> Dictionary:
+	if not _latest_planner_suggestions.has(npc_id):
+		return {}
+	return _latest_planner_suggestions[npc_id].duplicate(true)
 
 
 func _process(delta: float) -> void:
