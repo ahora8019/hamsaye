@@ -38,6 +38,8 @@ func _run_tests() -> void:
 	_test_internal_state_sleep_uses_schedule_metadata()
 	_test_internal_state_batch_matches_stepped_world_progression()
 	_test_internal_state_stimuli_and_threshold_events_stay_separate()
+	_test_world_owns_goal_ranking_from_live_needs()
+	_test_world_decision_is_advisory_and_interruptible()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -97,8 +99,7 @@ func _test_adds_day_to_transition_events() -> void:
 	var world = SimulationWorld.new([
 		{"npc_id": "npc_a", "schedule": [
 			{"activity_id": "night_shift", "location_id": "station", "start_minute": 0, "end_minute": 10}
-		]}
-	], 2, 23 * 60 + 59)
+		]}	], 2, 23 * 60 + 59)
 	var events: Array = world.advance_minutes(1)
 	_expect(events.size() == 1, "Crossing midnight into a scheduled activity should emit a transition.")
 	_expect(events[0].get("day") == 3, "Transition event should carry the new in-game day.")
@@ -197,8 +198,7 @@ func _test_memory_requires_explicit_event_observation() -> void:
 	_expect(snapshot["npcs"][0]["memories"][0]["source"] == "witnessed", "Personal memory should retain its provenance.")
 
 
-func _test_same_event_can_be_remembered_differently() -> void:
-	var world = SimulationWorld.new([
+func _test_same_event_can_be_remembered_differently() -> void:	var world = SimulationWorld.new([
 		{"npc_id": "npc_a", "schedule": [
 			{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 540}
 		]},
@@ -297,8 +297,7 @@ func _test_npc_in_transit_is_not_present_at_a_location() -> void:
 	_expect(world.report_npc_observed_location("mina", "school"), "The world must accept observed locations.")
 	_expect(world.report_npc_observed_location("yui", ""), "Reporting an empty observed location must mark the NPC as in transit.")
 	_expect(world.record_social_encounter(["mina", "yui"], 1.0).is_empty(), "An NPC that is moving between locations is not present at any location.")
-	_expect(world.event_log.size() == 0, "An in-transit encounter must not enter the event log.")
-	world.report_npc_observed_location("yui", "school")
+	_expect(world.event_log.size() == 0, "An in-transit encounter must not enter the event log.")	world.report_npc_observed_location("yui", "school")
 	_expect(not world.record_social_encounter(["mina", "yui"], 1.0).is_empty(), "Once both NPCs are present at the same location the encounter is valid.")
 
 
@@ -398,7 +397,6 @@ func _test_batch_advance_equals_single_minute_steps() -> void:
 		stepped_night.advance_minutes(1)
 	_expect(batched_night.snapshot() == stepped_night.snapshot(), "A batch crossing midnight must equal single-minute steps.")
 	_expect(batched_night.snapshot()["clock"]["day"] == 2, "Crossing midnight must advance the day exactly once.")
-
 	var rejected = SimulationWorld.new([{"npc_id": "npc_a", "schedule": [{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 560}]}], 1, 540)
 	var before_rejected: Dictionary = rejected.snapshot()
 	_expect(rejected.advance_minutes(0).is_empty() and rejected.snapshot() == before_rejected, "A zero delta must not mutate world state.")
@@ -497,8 +495,7 @@ func _test_internal_state_sleep_uses_schedule_metadata() -> void:
 	_expect(world.snapshot_npc("npc_a").get("is_sleeping") == true, "Schedule metadata must identify sleeping NPCs.")
 	_expect(float(after.get("needs", {}).get("energy", 0.0)) > float(before.get("needs", {}).get("energy", 1.0)), "Sleeping NPCs must recover energy through world ticks.")
 	_expect(float(after.get("needs", {}).get("hunger", 0.0)) > float(before.get("needs", {}).get("hunger", 0.0)), "Hunger must still rise while sleeping.")
-	_expect(is_equal_approx(float(after.get("needs", {}).get("hunger", 0.0)) - float(before.get("needs", {}).get("hunger", 0.0)), 0.004), "Sleeping hunger drift must use the documented per-minute rate.")
-	_expect(is_equal_approx(float(after.get("needs", {}).get("social_need", 0.0)), float(before.get("needs", {}).get("social_need", 0.0))), "Social need must not accumulate during sleep.")
+	_expect(is_equal_approx(float(after.get("needs", {}).get("hunger", 0.0)) - float(before.get("needs", {}).get("hunger", 0.0)), 0.004), "Sleeping hunger drift must use the documented per-minute rate.")	_expect(is_equal_approx(float(after.get("needs", {}).get("social_need", 0.0)), float(before.get("needs", {}).get("social_need", 0.0))), "Social need must not accumulate during sleep.")
 
 
 func _test_internal_state_batch_matches_stepped_world_progression() -> void:
@@ -531,3 +528,60 @@ func _test_internal_state_stimuli_and_threshold_events_stay_separate() -> void:
 	_expect(world.pop_npc_internal_state_events("npc_a").is_empty(), "Popping threshold observations must consume them exactly once.")
 	_expect(world.pop_npc_internal_state_events("missing_npc").is_empty(), "Unknown NPCs must not expose threshold observations.")
 	_expect(world.event_log.size() == initial_event_count, "Internal-state threshold observations must never become authoritative world events.")
+
+
+func _test_world_owns_goal_ranking_from_live_needs() -> void:
+	var world = SimulationWorld.new([{"npc_id": "mina", "schedule": []}])
+	_expect(world.has_method("add_npc_goal"), "SimulationWorld must own a per-NPC goal registration API.")
+	_expect(world.has_method("get_npc_ranked_goals"), "SimulationWorld must rank goals using its own current need snapshot.")
+	if not world.has_method("add_npc_goal") or not world.has_method("get_npc_ranked_goals"):
+		return
+	_expect(world.add_npc_goal("mina", {
+		"goal_id": "eat", "kind": "short_term", "action": "eat_lunch",
+		"need": "hunger", "priority": 0.2
+	}), "A valid goal must register with the NPC-owned goal agent.")
+	_expect(world.add_npc_goal("mina", {
+		"goal_id": "rest", "kind": "short_term", "action": "take_a_break",
+		"need": "energy", "priority": 0.2
+	}), "A second valid goal must register.")
+	_expect(world.set_npc_need("mina", "hunger", 0.95), "The world must accept a valid hunger stimulus.")
+	_expect(world.set_npc_need("mina", "energy", 0.9), "The world must accept a valid energy stimulus.")
+	var ranked: Array = world.get_npc_ranked_goals("mina", {"location_id": "school"})
+	_expect(ranked.size() == 2, "Both active goals must be ranked.")
+	_expect(ranked[0].get("goal_id") == "eat", "Live hunger must raise the matching goal above the low-urgency rest goal.")
+	_expect(world.get_npc_ranked_goals("missing").is_empty(), "Unknown NPCs must not expose ranked goals.")
+	_expect(not world.add_npc_goal("missing", {
+		"goal_id": "bad", "kind": "short_term", "action": "noop", "priority": 0.5
+	}), "Unknown NPCs must reject goal registration.")
+
+
+func _test_world_decision_is_advisory_and_interruptible() -> void:
+	var world = SimulationWorld.new([{"npc_id": "mina", "schedule": []}])
+	_expect(world.has_method("register_npc_behavior_option"), "SimulationWorld must expose NPC behavior-option registration.")
+	_expect(world.has_method("propose_npc_decision"), "SimulationWorld must connect live goal ranking to the decision agent.")
+	_expect(world.has_method("submit_npc_interrupt"), "SimulationWorld must expose deterministic decision interrupts.")
+	if not world.has_method("register_npc_behavior_option") or not world.has_method("propose_npc_decision") or not world.has_method("submit_npc_interrupt"):
+		return
+	world.add_npc_goal("mina", {
+		"goal_id": "eat", "kind": "short_term", "action": "eat_lunch",
+		"need": "hunger", "priority": 0.4
+	})
+	_expect(world.register_npc_behavior_option("mina", {
+		"option_id": "eat_option", "action": "eat_lunch", "serves_needs": ["hunger"]
+	}), "A valid behavior option must register.")
+	world.set_npc_need("mina", "hunger", 0.9)
+	var first: Dictionary = world.propose_npc_decision("mina")
+	_expect(first.get("kind") == "suggestion", "World decisions must remain explicitly advisory.")
+	_expect(first.get("source") == "goal" and first.get("source_id") == "eat", "The decision agent must consume the live ranked goal.")
+	_expect(first.get("action") == "eat_lunch", "The decision must preserve the selected goal action.")
+	_expect(first.get("fit_bonus_applied") == true, "A matching registered behavior option must contribute its fit bonus.")
+	_expect(world.event_log.size() == 0, "A decision proposal must never create an authoritative world event.")
+	_expect(world.submit_npc_interrupt("mina", {
+		"interrupt_id": "teacher_call", "reason": "teacher_calls",
+		"action": "answer_teacher", "priority": 1.0
+	}), "A valid interrupt must be accepted.")
+	var interrupted: Dictionary = world.propose_npc_decision("mina")
+	_expect(interrupted.get("source") == "interrupt", "A winning interrupt must supersede the current goal suggestion.")
+	_expect(interrupted.get("action") == "answer_teacher", "The interrupt action must be returned as a suggestion.")
+	_expect(interrupted.get("superseded_previous") == true, "The result must disclose that the previous suggestion was superseded.")
+	_expect(world.event_log.size() == 0, "Interrupt evaluation must not execute or commit the suggested action.")
