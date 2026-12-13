@@ -5,7 +5,7 @@ class_name HamsayeNpcPerceptionSystem
 ## gaze direction, lighting, stealth, or semantic event understanding.
 
 const DEFAULT_MAX_DISTANCE_M: float = 12.0
-const EYE_HEIGHT_M: float = 1.4
+const EYE_HEIGHT_M: float = 0.65
 const WORLD_COLLISION_MASK: int = 1
 
 

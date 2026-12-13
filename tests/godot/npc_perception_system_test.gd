@@ -80,7 +80,6 @@ func _make_actor(actor_id: String, position: Vector3) -> Node3D:
 	actor.set("npc_id", actor_id)
 	var body := CharacterBody3D.new()
 	body.name = "Body"
-	body.position = Vector3(0.0, 0.9, 0.0)
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.35
