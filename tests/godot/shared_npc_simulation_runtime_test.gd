@@ -67,6 +67,13 @@ func _run_tests() -> void:
 	_expect(runtime.get_npc_snapshot("mina").get("presence", {}) == {"status": "in_transit", "location_id": ""}, "The actor must become unlocated after leaving every authored district.")
 	_expect(yui_body.global_position.distance_to(yui_start) > 0.05, "Yui's actor must move after the shared schedule dispatch.")
 
+	mina_body.global_position = route_graph.get_location_position("cafe") + Vector3(0.0, 0.9, 0.0)
+	await physics_frame
+	_expect(runtime.get_npc_snapshot("mina").get("presence", {}).get("status") == "observed_at_location", "Mina must be physically present before actor removal is tested.")
+	runtime.unregister_actor("mina")
+	_expect(runtime.get_npc_snapshot("mina").get("presence", {}).get("status") == "in_transit", "Unregistering an actor must clear its last verified physical location.")
+	_expect(runtime.get("simulation_world").record_social_encounter(["mina", "yui"], 1.0).is_empty(), "An unregistered actor must not retain stale presence that can authorize a social event.")
+
 	if failures > 0:
 		push_error("Shared NPC simulation runtime tests failed: %d" % failures)
 		quit(1)
