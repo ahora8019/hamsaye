@@ -56,6 +56,41 @@ func _run_tests() -> void:
 		"Unknown locations must not expose route neighbors."
 	)
 
+	# P-001: physical presence must be resolved from authored district regions,
+	# not from a tiny radius around a route destination anchor.
+	_expect(
+		graph.get_location_at_position(Vector3(0.0, 0.9, -17.0)) == "school",
+		"An NPC standing inside the school building footprint must be classified as at school."
+	)
+	_expect(
+		graph.get_location_at_position(Vector3(-27.0, 0.9, -15.0)) == "residential",
+		"A resident standing beside a home must be classified inside the residential district."
+	)
+	_expect(
+		graph.get_location_at_position(Vector3(17.0, 0.9, 8.0)) == "cafe",
+		"An NPC inside the cafe building footprint must be classified at the cafe."
+	)
+	_expect(
+		graph.get_location_at_position(Vector3(26.0, 0.9, 8.0)) == "bookshop",
+		"An NPC inside the bookshop building footprint must be classified at the bookshop."
+	)
+	_expect(
+		graph.get_location_at_position(Vector3(23.0, 0.9, -25.0)) == "park",
+		"An NPC anywhere inside the park region must be classified at the park."
+	)
+	_expect(
+		graph.get_location_at_position(Vector3(0.0, 0.9, 25.0)).is_empty(),
+		"An NPC outside all authored location regions must have no verified location."
+	)
+	_expect(
+		graph.get_location_at_position(Vector3(INF, 0.0, 0.0)).is_empty(),
+		"Non-finite world positions must never resolve to a location."
+	)
+	_expect(
+		graph.get_location_at_position(Vector3.ZERO, -1.0).is_empty(),
+		"Negative region tolerance must be rejected."
+	)
+
 	if failures > 0:
 		push_error("Hamsaye route graph tests failed: %d" % failures)
 		quit(1)
