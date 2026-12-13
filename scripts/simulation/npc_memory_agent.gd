@@ -27,6 +27,12 @@ func observe_event(event: Dictionary, source: String, confidence: float = 1.0) -
 	if _event_ids.has(event_id):
 		return false
 
+	# H-006: non-finite confidence values (NaN, +/-inf) are invalid data. They
+	# are rejected outright instead of being clamped, so no partially derived
+	# memory can enter the authoritative state.
+	if not is_finite(confidence):
+		return false
+
 	var details_value = event.get("payload", {})
 	var details: Dictionary = {}
 	if details_value is Dictionary:
