@@ -90,7 +90,7 @@ Verified implementation head: `0db2306571f3726b1e7b1c1a3cc8f86482c4a8f9`
 - Core CI [49161168024](https://github.com/ahora8019/hamsaye/actions/runs/49161168024) passed.
 
 ## Standalone NPC needs and goals foundations
-- Internal state models hunger, energy, social need, stress, derived emotional state, awake/sleep drift, and threshold crossings. It is not yet connected to the authoritative simulation clock.
+- Internal state models hunger, energy, social need, stress, derived emotional state, awake/sleep drift, and threshold crossings. It is owned by `SimulationWorld` and advances on each authoritative world tick.
 - Goal agent supports short-/long-term goal records, active/cancelled/completed states, validated priority updates, deterministic need urgency, location-match boost, and stable tie-breaking. It returns ranked copies only; it does not plan or execute actions.
 - Decision agent consumes a needs snapshot and ranked goals, scores registered behavior options, and returns one advisory suggestion. Deterministic interrupts may supersede a suggestion; the agent has no world/scene access and never executes actions. It is not yet wired into a live autonomous planner.
 - Internal needs are now owned by `SimulationWorld` and advance once per authoritative world minute after that minute's schedule resolution. Awake/sleep drift is applied using the schedule agent's `is_sleeping` state; schedule blocks may set `sleeping: true/false`, with `sleep`/`sleeping`/`asleep` activity names as a backwards-compatible fallback.
