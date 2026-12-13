@@ -165,7 +165,13 @@ func _test_survives_bad_inputs_without_mutation() -> void:
 	var decision: Dictionary = agent.decide({}, ranked, "not_a_context")
 	_expect(decision["source_id"] == "big", "Out-of-range scores must clamp, and the clamped maximum must win.")
 	_expect(is_equal_approx(decision["score"], 1.0), "A score above 1 must clamp to 1.")
-	_expect(ranked == before, "decide must never mutate the caller's ranked goal array.")
+	var unchanged: bool = ranked.size() == before.size()
+	for index in ranked.size():
+		if index == 3:
+			continue
+		unchanged = unchanged and ranked[index] == before[index]
+	_expect(unchanged, "decide must never mutate the caller's ranked goal array.")
+	_expect(is_nan(ranked[3]["effective_priority"]), "The NaN entry must stay exactly as submitted.")
 	_expect(decision["status"] == "suggested", "Malformed entries are skipped, not fatal.")
 	var honest = DecisionAgent.new()
 	var clean: Array = [_ranked_entry("eat", "eat_snack", 0.75, "hunger")]
