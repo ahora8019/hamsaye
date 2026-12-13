@@ -164,16 +164,17 @@ func evaluate_autonomous_social_intents() -> Array:
 			if proposal.is_empty():
 				continue
 
-			var event: Dictionary = request_social_interaction(
+			var outcome: Dictionary = request_social_interaction_outcome(
 				str(proposal.get("initiator_id", "")),
 				str(proposal.get("target_id", "")),
 				str(proposal.get("intent", ""))
 			)
-			if event.is_empty():
+			var committed: Dictionary = outcome.get("committed_event", {})
+			if committed.is_empty():
 				continue
 			engaged_npcs[first_id] = true
 			engaged_npcs[second_id] = true
-			created_events.append(event)
+			created_events.append(committed)
 
 	return created_events
 
@@ -196,41 +197,71 @@ func build_dialogue_context(initiator_id: String, target_id: String, intent: Str
 
 
 func request_social_interaction(initiator_id: String, target_id: String, intent: String) -> Dictionary:
+	## External contract: returns the committed event, or {} when nothing was
+	## committed (blocked, invalid, out of range, or on cooldown).
+	return request_social_interaction_outcome(initiator_id, target_id, intent).get("committed_event", {})
+
+
+## Full runtime outcome contract. It separates the runtime pre-checks from the
+## world's decision/commit contract:
+##   requested          bool   - the request reached the authoritative world
+##   reject_reason      String - runtime-side rejection ("missing_actor",
+##                      "missing_body", "out_of_range", "interaction_cooldown",
+##                      "invalid_interaction_context"); empty otherwise
+##   decision_status    String - world decision status ("" when not evaluated)
+##   committed_event    Dictionary - non-empty only for logged interactions
+##   cooldown_required  bool   - true only when a real interaction was committed
+func request_social_interaction_outcome(initiator_id: String, target_id: String, intent: String) -> Dictionary:
+	var outcome := {
+		"requested": false,
+		"reject_reason": "",
+		"decision_status": "",
+		"committed_event": {},
+		"cooldown_required": false,
+	}
 	if simulation_world == null or not actors.has(initiator_id) or not actors.has(target_id):
-		return {}
+		outcome["reject_reason"] = "missing_actor"
+		return outcome
 	if initiator_id == target_id:
-		return {}
+		outcome["reject_reason"] = "missing_actor"
+		return outcome
 
 	var initiator_body := actors[initiator_id].get_node_or_null("Body") as Node3D
 	var target_body := actors[target_id].get_node_or_null("Body") as Node3D
 	if initiator_body == null or target_body == null:
-		return {}
+		outcome["reject_reason"] = "missing_body"
+		return outcome
 	# H-001: interactions validate reported presence, not schedule destinations.
 	# A moving NPC is present nowhere and cannot host an interaction.
 	if not _presence_locations_match(initiator_id, target_id):
-		return {}
+		outcome["reject_reason"] = "out_of_range"
+		return outcome
 	var offset := Vector2(initiator_body.global_position.x - target_body.global_position.x, initiator_body.global_position.z - target_body.global_position.z)
 	var distance_m := offset.length()
 	if not is_finite(distance_m) or distance_m > SocialAgent.PROXIMITY_RADIUS_METERS:
-		return {}
+		outcome["reject_reason"] = "out_of_range"
+		return outcome
 
 	var cooldown_key := "%s|%s|%s" % [initiator_id, target_id, intent]
 	var clock_state: Dictionary = simulation_world.clock.snapshot()
 	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
 	var last_minute := int(_last_interaction_minute_by_key.get(cooldown_key, -1000000))
 	if absolute_minute - last_minute < 5:
-		return {}
+		outcome["reject_reason"] = "interaction_cooldown"
+		return outcome
 
 	# H-002: only committed events advance cooldowns or reach callers. Blocked
 	# decisions stay decisions and are never mistaken for committed events.
-	var result: Dictionary = simulation_world.attempt_social_interaction(initiator_id, target_id, intent, distance_m)
-	if str(result.get("kind", "")) != "event":
-		return {}
-	var event: Dictionary = result.get("event", {})
-	if event.is_empty():
-		return {}
-	_last_interaction_minute_by_key[cooldown_key] = absolute_minute
-	return event
+	var world_outcome: Dictionary = simulation_world.attempt_social_interaction(initiator_id, target_id, intent, distance_m)
+	outcome["requested"] = true
+	outcome["decision_status"] = str(world_outcome.get("decision_status", ""))
+	outcome["committed_event"] = world_outcome.get("committed_event", {})
+	outcome["cooldown_required"] = bool(world_outcome.get("cooldown_required", false))
+	if outcome["committed_event"].is_empty() and outcome["decision_status"].is_empty():
+		outcome["reject_reason"] = "invalid_interaction_context"
+	if outcome["cooldown_required"]:
+		_last_interaction_minute_by_key[cooldown_key] = absolute_minute
+	return outcome
 
 
 ## H-001: two NPCs share one interaction site only when their reported presence
