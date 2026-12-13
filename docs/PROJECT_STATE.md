@@ -4,6 +4,7 @@ Last reviewed: 2026-12-13
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
 Verified code head: `e0c927bd525774c2ad01fac381854e07c80b1c15`
+Latest documentation snapshot before this correction: `7809c5c7175fa27b47e55c7e49494f1dc490d93a`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
