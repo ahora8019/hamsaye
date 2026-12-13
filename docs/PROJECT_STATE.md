@@ -27,16 +27,16 @@ Verified implementation head: `ef7b7e8fcf9b87177f2fd6bb5e126f9bb45da69a`
 - NPC footstep events are emitted after each 1.4 metres of horizontal travel. NPC actors refresh hearing observations alongside visual perception.
 - Per-NPC short-lived auditory evidence buffers: deduplicated sound observations, 64-entry cap, 12-second default expiry, source attribution, and no assertion that the implied sound event occurred.
 - Hearing excludes the observer's own emitted sounds. Hearing observations remain separate from long-term memories and authoritative world events.
-- Standalone deterministic internal-state model for hunger, energy, social need, stress, and derived emotional state. It supports awake/sleep drift, validated writes, custom needs, snapshots, and threshold-crossing observations.
-- Standalone deterministic goal agent for validated short-/long-term goals, status transitions, need-based urgency, location preference, and stable priority ordering. It only ranks proposals; it does not execute actions or mutate world state.
+- World-owned deterministic internal state per NPC for hunger, energy, social need, stress, and derived emotional state. It advances once per authoritative world minute after schedule resolution, supports awake/sleep drift, validated need stimuli, snapshots, and threshold-crossing observations.
+- Per-NPC goal and decision agents owned by `SimulationWorld`. Goal ranking consumes the NPC's current internal-needs snapshot; decision scoring returns an advisory suggestion and supports deterministic interrupts. The pipeline does not execute actions or mutate authoritative world state.
 
 ## Known limitations
 - District-region presence is coarse spatial classification, not building-interior detection.
 - Hearing uses a deliberately simple attenuation model, not a physical/acoustic simulation. No actual audio clip playback, speech recognition, semantic sound classification, light/stealth model, or non-NPC object perception exists.
 - Footstep sound events are currently emitted for NPC locomotion only; player, weather, doors, objects, and authored ambient sources are not wired.
 - Auditory evidence is short-lived and per-NPC. It can now be passed to dialogue context as a question-only cue; it is still not promoted into long-term memory and must remain distinguishable from witnessed world events.
-- Internal needs/emotional state are standalone and are not yet advanced by the authoritative simulation clock or connected to schedules and a planner.
-- Goal ranking is standalone; goals are not yet authored for Mina/Yui, connected to the internal-state runtime, or executed through an action planner.
+- Internal needs/emotional state advance with the authoritative simulation clock after each minute's schedule resolution. They are exposed to goal ranking, but do not yet drive an autonomous decision cadence, action planner, navigation, or animation.
+- Goal ranking is connected to live internal state and decision scoring. Goals and behavior options are not yet authored for Mina/Yui, and no autonomous planner or action execution layer exists.
 - Custom needs are extensibility hooks; they do not yet influence emotional state or decisions unless explicitly used as inputs to a future consumer.
 - Waypoint movement has no full obstacle avoidance or NavigationServer/NavMesh pathfinding.
 - Dialogue context is not a conversation UI, turn-taking system, or generated dialogue.
@@ -46,7 +46,7 @@ Verified implementation head: `ef7b7e8fcf9b87177f2fd6bb5e126f9bb45da69a`
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
 ## Validation evidence
-- Core CI [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199) completed successfully after auditory dialogue-context integration; import validation, scene smoke test, layout test, and all 23 Godot test scripts passed.
+- Latest Core CI [49165866026](https://github.com/ahora8019/hamsaye/actions/runs/49165866026) completed successfully on verified head `52310b5`; import validation, scene smoke test, layout test, and all 24 Godot test scripts passed.
 - Auditory dialogue-context contract RED: [49161888126](https://github.com/ahora8019/hamsaye/actions/runs/49161888126) failed at the expected missing `build_context` arguments. GREEN: [49162030758](https://github.com/ahora8019/hamsaye/actions/runs/49162030758) passed the new context tests. Runtime integration GREEN: [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199).
 - The passing suite includes hearing range/attenuation/occlusion, transient sound event validation/expiry/bounded capacity, short-lived auditory evidence validation/expiry/deduplication/capacity, actor-level hearing reception, no long-term memory write from hearing alone, internal-state behavior, and goal prioritization.
 - Internal-state contract tests: `545cabb`; implementation: `dc2bf92`. Its test is wired into Core CI.
@@ -89,10 +89,10 @@ Verified implementation head: `ef7b7e8fcf9b87177f2fd6bb5e126f9bb45da69a`
 - Tests verify validation, deduplication, expiry, capacity, copy isolation, actor-level storage, and no long-term memory mutation.
 - Core CI [49161168024](https://github.com/ahora8019/hamsaye/actions/runs/49161168024) passed.
 
-## Standalone NPC needs and goals foundations
-- Internal state models hunger, energy, social need, stress, derived emotional state, awake/sleep drift, and threshold crossings. It is owned by `SimulationWorld` and advances on each authoritative world tick.
-- Goal agent supports short-/long-term goal records, active/cancelled/completed states, validated priority updates, deterministic need urgency, location-match boost, and stable tie-breaking. It returns ranked copies only; it does not plan or execute actions.
-- Decision agent consumes a needs snapshot and ranked goals, scores registered behavior options, and returns one advisory suggestion. Deterministic interrupts may supersede a suggestion; the agent has no world/scene access and never executes actions. It is not yet wired into a live autonomous planner.
+## World-driven NPC needs and proposal-only decision pipeline
+- Internal state models hunger, energy, social need, stress, derived emotional state, awake/sleep drift, and threshold crossings. One instance per NPC is owned by `SimulationWorld` and advances once per authoritative world minute after schedule resolution.
+- Goal agent supports short-/long-term goal records, active/cancelled/completed states, validated priority updates, deterministic need urgency, location-match boost, and stable tie-breaking. `SimulationWorld` ranks goals against each NPC's current needs snapshot and passes ranked goals to its Decision Agent.
+- Decision agent consumes a needs snapshot and ranked goals, scores registered behavior options, and returns one advisory suggestion. Deterministic interrupts may supersede a suggestion. The world integration is proposal-only: it does not execute actions, alter movement, write memories, or append to the Event Log.
 - Internal needs are now owned by `SimulationWorld` and advance once per authoritative world minute after that minute's schedule resolution. Awake/sleep drift is applied using the schedule agent's `is_sleeping` state; schedule blocks may set `sleeping: true/false`, with `sleep`/`sleeping`/`asleep` activity names as a backwards-compatible fallback.
 - Every NPC snapshot now includes its internal-state snapshot and sleep flag. Validated world APIs expose need stimuli and threshold-crossing observations; those observations remain separate from the authoritative Event Log.
 - Determinism is covered by batched-versus-stepped world progression, including schedule transitions. No relationship score or affection meter is introduced.
