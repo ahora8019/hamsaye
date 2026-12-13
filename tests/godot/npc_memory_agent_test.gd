@@ -17,7 +17,6 @@ func _run_tests() -> void:
 	_test_allows_different_perspectives_of_same_event()
 	_test_clamps_confidence_and_keeps_details_private()
 	_test_rejects_malformed_event_shapes_without_mutation()
-	_test_rejects_malformed_event_shapes_without_mutation()
 
 	if failures > 0:
 		push_error("Hamsaye NPC memory agent tests failed: %d" % failures)
@@ -79,20 +78,6 @@ func _test_clamps_confidence_and_keeps_details_private() -> void:
 	_expect(saved["details"]["detail"] == "a dropped notebook", "Memory details should be deep-copied at observation time.")
 	_expect(saved["npc_id"] == "npc_a", "Memory should identify its owner.")
 
-
-
-func _test_rejects_malformed_event_shapes_without_mutation() -> void:
-	var memory = MemoryAgent.new("npc_a")
-	var bad_id := _sample_event()
-	bad_id["event_id"] = 99
-	var bad_payload := _sample_event()
-	bad_payload["payload"] = "not a dictionary"
-	var bad_timestamp := _sample_event()
-	bad_timestamp["day"] = 1.25
-	_expect(not memory.observe_event(bad_id, "witnessed", 1.0), "Memory must reject non-string event identities.")
-	_expect(not memory.observe_event(bad_payload, "witnessed", 1.0), "Memory must reject incompatible event payloads.")
-	_expect(not memory.observe_event(bad_timestamp, "witnessed", 1.0), "Memory must reject malformed timestamps.")
-	_expect(memory.snapshot().is_empty(), "Malformed source events must not create partial memories.")
 
 
 func _test_rejects_malformed_event_shapes_without_mutation() -> void:
