@@ -109,9 +109,14 @@ func advance_minutes(delta_minutes: int) -> Array:
 
 
 func _process(delta: float) -> void:
-	if is_finite(delta) and delta > 0.0:
-		_audio_elapsed_seconds += delta
+	# Reject invalid frame time before touching either real-time accumulator.
+	# A single NaN previously poisoned the minute accumulator permanently.
+	if not is_finite(delta) or delta <= 0.0:
+		return
+	_audio_elapsed_seconds += delta
 	if not automatic_schedule or simulation_world == null:
+		return
+	if not is_finite(real_seconds_per_simulation_minute):
 		return
 	_minute_accumulator += delta
 	var seconds_per_minute := maxf(real_seconds_per_simulation_minute, 0.05)
