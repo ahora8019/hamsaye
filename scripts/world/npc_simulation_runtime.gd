@@ -25,6 +25,7 @@ var _social_intent_scheduler = SocialIntentScheduler.new()
 var _dialogue_context_agent = DialogueContextAgent.new()
 var _conversation_session_agent = ConversationSessionAgent.new()
 var _action_executor = ActionExecutor.new()
+var _automatic_action_ids: Dictionary = {}
 var _last_encounter_minute_by_pair: Dictionary = {}
 var _last_interaction_minute_by_key: Dictionary = {}
 const SOCIAL_ENCOUNTER_COOLDOWN_MINUTES: int = 30
@@ -38,7 +39,9 @@ func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: 
 	_latest_planner_suggestions.clear()
 	_conversation_session_agent = ConversationSessionAgent.new()
 	_action_executor = ActionExecutor.new()
+	_automatic_action_ids.clear()
 	_action_executor.register_action("eat_snack", Callable(self, "_can_eat_snack"), Callable(self, "_commit_eat_snack"))
+	_automatic_action_ids["eat_snack"] = true
 	var npc_ids: Array = simulation_world.npc_agents.keys()
 	npc_ids.sort()
 	for npc_id_value in npc_ids:
@@ -114,6 +117,7 @@ func advance_minutes(delta_minutes: int) -> Array:
 		events.append_array(evaluate_autonomous_social_intents())
 		if absolute_minute % NPC_PLANNER_INTERVAL_MINUTES == 0:
 			evaluate_npc_planners()
+			_execute_automatic_goal_actions()
 	return events
 
 
@@ -191,6 +195,28 @@ func get_npc_planner_suggestion(npc_id: String) -> Dictionary:
 	return _latest_planner_suggestions[npc_id].duplicate(true)
 
 
+## Only handlers explicitly marked automatic may run without an external
+## caller. Attempts occur on planner cadence, in stable NPC ID order.
+func _execute_automatic_goal_actions() -> void:
+	if simulation_world == null:
+		return
+	var npc_ids: Array = simulation_world.npc_agents.keys()
+	npc_ids.sort()
+	for npc_id_value in npc_ids:
+		var npc_id := str(npc_id_value)
+		if not _latest_planner_suggestions.has(npc_id):
+			continue
+		var suggestion: Dictionary = _latest_planner_suggestions[npc_id]
+		if str(suggestion.get("source", "")) != "goal":
+			continue
+		var action_id := str(suggestion.get("action", ""))
+		if not _automatic_action_ids.has(action_id):
+			continue
+		var decision_id := str(suggestion.get("decision_id", ""))
+		var request_id := "auto_%s_%s" % [npc_id, decision_id]
+		execute_npc_action(npc_id, request_id, decision_id)
+
+
 func _can_eat_snack(context: Dictionary) -> bool:
 	if simulation_world == null:
 		return false
@@ -208,8 +234,12 @@ func _commit_eat_snack(context: Dictionary) -> Dictionary:
 ## Register a code-owned action handler. Behavior options and planner output
 ## alone never make an action executable; both a precondition and handler are
 ## required at this explicit registration boundary.
-func register_npc_action_handler(action_id: String, precondition: Callable, handler: Callable) -> bool:
-	return _action_executor.register_action(action_id, precondition, handler)
+func register_npc_action_handler(action_id: String, precondition: Callable, handler: Callable, automatic: bool = false) -> bool:
+	if not _action_executor.register_action(action_id, precondition, handler):
+		return false
+	if automatic:
+		_automatic_action_ids[action_id.strip_edges()] = true
+	return true
 
 
 ## Validate a fresh goal-backed planner suggestion, then dispatch only to a
