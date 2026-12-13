@@ -16,6 +16,7 @@ func _run_tests() -> void:
 	_test_rejects_wrong_types_and_incompatible_payloads()
 	_test_returns_defensive_copies()
 	_test_snapshot_preserves_event_order()
+	_test_normalizes_identifiers_before_storage_and_lookup()
 
 	if failures > 0:
 		push_error("Hamsaye world event log tests failed: %d" % failures)
@@ -124,3 +125,28 @@ func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+
+func _test_normalizes_identifiers_before_storage_and_lookup() -> void:
+	var log = WorldEventLog.new()
+	var accepted := log.append_event({
+		"event_id": "  normalized_event  ",
+		"event_type": "  test.normalized  ",
+		"day": 1,
+		"minute_of_day": 12,
+		"payload": {}
+	})
+	_expect(accepted, "Events with surrounding identifier whitespace should be accepted after normalization.")
+	var stored: Array = log.snapshot()
+	_expect(stored.size() == 1, "A normalized event should be stored exactly once.")
+	if stored.size() == 1:
+		_expect(stored[0].get("event_id") == "normalized_event", "Stored event IDs must use the same normalized value as the deduplication index.")
+		_expect(stored[0].get("event_type") == "test.normalized", "Stored event types must use their validated normalized value.")
+	_expect(not log.append_event({
+		"event_id": "normalized_event",
+		"event_type": "test.normalized",
+		"day": 1,
+		"minute_of_day": 13,
+		"payload": {}
+	}), "Whitespace variants of one event ID must be treated as duplicates.")
+	_expect(log.get_event("  normalized_event  ").get("event_id") == "normalized_event", "Lookup must normalize the requested event ID.")
