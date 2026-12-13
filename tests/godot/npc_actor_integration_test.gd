@@ -95,7 +95,11 @@ func _run_tests() -> void:
 	_expect(snack_result.get("executed") == true, "Runtime should commit Mina's snack action through the registered world handler.")
 	var action_feedback = actor.get_node_or_null("ActionFeedback")
 	_expect(action_feedback is Label3D and action_feedback.visible and action_feedback.text == "Eating", "A committed Runtime action should notify the real actor and show its response.")
-	_expect(runtime.call("get_npc_snapshot", "mina").get("memories", []).any(func(memory): return memory.get("source") == "performed"), "The real actor's committed action should create a performed memory.")
+	var performed_memory_found := false
+	for memory in runtime.call("get_npc_snapshot", "mina").get("memories", []):
+		if str(memory.get("source", "")) == "performed":
+			performed_memory_found = true
+	_expect(performed_memory_found, "The real actor's committed action should create a performed memory.")
 
 	if failures > 0:
 		push_error("NPC actor integration tests failed: %d" % failures)
