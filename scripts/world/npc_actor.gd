@@ -9,8 +9,12 @@ var route_graph: Node
 var location_adapter: Node
 var perception_system: Node
 var current_perception: Dictionary = {"visible_npc_ids": [], "observations": {}}
+var current_hearing: Dictionary = {"heard_sound_ids": [], "observations": {}}
 var _perception_accumulator: float = 0.0
 const PERCEPTION_INTERVAL_SECONDS: float = 0.25
+const FOOTSTEP_DISTANCE_METERS: float = 1.4
+var _footstep_distance_accumulator: float = 0.0
+var _last_footstep_position: Vector3 = Vector3.ZERO
 var movement_controller: CharacterBody3D
 var current_location_id: String = ""
 var _reported_presence_location: String = ""
@@ -31,6 +35,7 @@ func _ready() -> void:
 
 	movement_controller.route_graph = route_graph
 	movement_controller.global_position = global_position + Vector3(0.0, 0.9, 0.0)
+	_last_footstep_position = movement_controller.global_position
 	if not bool(simulation_runtime.call("register_actor", self)):
 		push_error("NPC actor could not register with the shared runtime: %s" % npc_id)
 
@@ -64,6 +69,7 @@ func apply_npc_snapshot(npc_state: Dictionary, initial: bool = false) -> void:
 
 func _physics_process(delta: float) -> void:
 	_refresh_presence_from_physical_position()
+	_emit_footstep_sounds()
 	_perception_accumulator += delta
 	if _perception_accumulator >= PERCEPTION_INTERVAL_SECONDS:
 		_perception_accumulator = fmod(_perception_accumulator, PERCEPTION_INTERVAL_SECONDS)
@@ -86,6 +92,30 @@ func _refresh_perception() -> void:
 	current_perception = perception_system.call(
 		"scan_directional", npc_id, movement_controller, candidates
 	)
+	var active_sound_events: Array = simulation_runtime.call("get_active_sound_events")
+	current_hearing = perception_system.call(
+		"scan_hearing", npc_id, movement_controller, active_sound_events
+	)
+
+
+func _emit_footstep_sounds() -> void:
+	if simulation_runtime == null or movement_controller == null:
+		return
+	var current_position := movement_controller.global_position
+	var offset := current_position - _last_footstep_position
+	_last_footstep_position = current_position
+	offset.y = 0.0
+	var distance_m := offset.length()
+	var horizontal_speed := Vector2(movement_controller.velocity.x, movement_controller.velocity.z).length()
+	if not is_finite(distance_m) or distance_m <= 0.0001 or horizontal_speed < 0.25:
+		return
+	_footstep_distance_accumulator += distance_m
+	while _footstep_distance_accumulator >= FOOTSTEP_DISTANCE_METERS:
+		_footstep_distance_accumulator -= FOOTSTEP_DISTANCE_METERS
+		var loudness := clampf(0.35 + horizontal_speed * 0.1, 0.35, 0.7)
+		simulation_runtime.call(
+			"publish_sound_event", npc_id, current_position, loudness, "footstep", 0.9
+		)
 
 
 func _refresh_presence_from_physical_position() -> void:

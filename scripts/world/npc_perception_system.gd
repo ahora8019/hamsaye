@@ -181,7 +181,7 @@ func scan_hearing(
 		var source_id := str(event.get("source_id", ""))
 		var raw_position: Variant = event.get("position")
 		var raw_loudness: Variant = event.get("loudness")
-		if source_id.is_empty() or not raw_position is Vector3:
+		if source_id.is_empty() or source_id == observer_id or not raw_position is Vector3:
 			continue
 		if typeof(raw_loudness) != TYPE_FLOAT and typeof(raw_loudness) != TYPE_INT:
 			continue

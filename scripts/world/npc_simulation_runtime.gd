@@ -6,12 +6,15 @@ const SimulationWorld = preload("res://scripts/simulation/simulation_world.gd")
 const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_agent.gd")
 const SocialIntentScheduler = preload("res://scripts/simulation/npc_social_intent_scheduler.gd")
 const DialogueContextAgent = preload("res://scripts/simulation/npc_dialogue_context_agent.gd")
+const SoundEventBus = preload("res://scripts/simulation/npc_sound_event_bus.gd")
 
 @export var automatic_schedule: bool = true
 @export var real_seconds_per_simulation_minute: float = 1.0
 
 var simulation_world
 var actors: Dictionary = {}
+var sound_event_bus = SoundEventBus.new()
+var _audio_elapsed_seconds: float = 0.0
 var _minute_accumulator: float = 0.0
 var _social_agent = SocialAgent.new()
 var _social_intent_scheduler = SocialIntentScheduler.new()
@@ -74,6 +77,8 @@ func advance_minutes(delta_minutes: int) -> Array:
 
 
 func _process(delta: float) -> void:
+	if is_finite(delta) and delta > 0.0:
+		_audio_elapsed_seconds += delta
 	if not automatic_schedule or simulation_world == null:
 		return
 	_minute_accumulator += delta
@@ -81,6 +86,26 @@ func _process(delta: float) -> void:
 	while _minute_accumulator >= seconds_per_minute:
 		_minute_accumulator -= seconds_per_minute
 		advance_minutes(1)
+
+
+## Transient acoustic events are deliberately separate from authoritative
+## world events and NPC memories. They expire quickly and are only perception
+## inputs; hearing never commits a world fact.
+func publish_sound_event(
+	source_id: String,
+	position: Vector3,
+	loudness: float,
+	sound_type: String,
+	duration_seconds: float = 0.8
+) -> Dictionary:
+	return sound_event_bus.emit_sound(
+		source_id, position, loudness, sound_type, _audio_elapsed_seconds, duration_seconds
+	)
+
+
+func get_active_sound_events() -> Array:
+	return sound_event_bus.get_active_events(_audio_elapsed_seconds)
+
 
 
 func _dispatch_snapshot() -> void:

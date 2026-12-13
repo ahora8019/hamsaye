@@ -41,6 +41,14 @@ func _run_tests() -> void:
 		await physics_frame
 	_expect(controller.global_position.distance_to(start_position) > 0.05, "NPC CharacterBody3D must physically move after the shared schedule changes.")
 
+	# Move across a known distance with movement velocity to exercise the actor-level
+	# sound producer without relying on a particular frame rate or route duration.
+	controller.global_position += Vector3(0.0, 0.0, 1.5)
+	controller.velocity = Vector3(0.0, 0.0, 2.4)
+	actor.call("_physics_process", 0.3)
+	var sound_events: Array = runtime.call("get_active_sound_events")
+	_expect(_has_footstep_sound(sound_events, "mina"), "NPC locomotion must publish a transient footstep sound event.")
+
 	if failures > 0:
 		push_error("NPC actor integration tests failed: %d" % failures)
 		quit(1)
@@ -48,6 +56,13 @@ func _run_tests() -> void:
 
 	print("Hamsaye NPC actor integration tests passed.")
 	quit(0)
+
+
+func _has_footstep_sound(events: Array, source_id: String) -> bool:
+	for event in events:
+		if str(event.get("source_id", "")) == source_id and str(event.get("sound_type", "")) == "footstep":
+			return true
+	return false
 
 
 func _has_cafe_transition(events: Array) -> bool:

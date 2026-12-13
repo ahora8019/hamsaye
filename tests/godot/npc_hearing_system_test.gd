@@ -48,6 +48,16 @@ func _run_tests() -> void:
 		clear_result.get("heard_sound_ids", []) == ["footsteps-001"],
 		"A nearby audible sound must be detected."
 	)
+	var self_event := event.duplicate()
+	self_event["sound_id"] = "self-footstep-001"
+	self_event["source_id"] = "observer"
+	var self_filtered: Dictionary = perception.call(
+		"scan_hearing", "observer", observer.get_node("Body"), [event, self_event], 0.1, 30.0
+	)
+	_expect(
+		self_filtered.get("heard_sound_ids", []) == ["footsteps-001"],
+		"An NPC must not hear its own emitted sound as an external observation."
+	)
 	var clear_observations: Dictionary = clear_result.get("observations", {})
 	_expect(
 		clear_observations.has("footsteps-001"),
