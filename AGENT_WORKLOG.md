@@ -196,3 +196,15 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Ranking returns copies and never mutates stored goal state. The agent has no player, scene, world, relationship-score, or random-number dependency.
 - Contract tests: `ede6be7`; implementation: `8a05d78`. We wired the goal-agent test into Core CI in `a61ee52`; [49161297552](https://github.com/ahora8019/hamsaye/actions/runs/49161297552) passed all 23 Godot test scripts.
 - Scope limit: goal ranking is not yet a planner. Goals are not yet driven by the live internal-state runtime, and no action execution/interrupt layer exists.
+
+
+## Auditory evidence in dialogue context — 2026-12-14
+
+- Extended `HamsayeNpcDialogueContextAgent.build_context` with optional short-lived auditory evidence and an explicit monotonic-seconds clock input. Existing callers remain compatible.
+- Durable, location-matched personal memories retain precedence. When no relevant memory exists, the initiator's own unexpired hearing observation may supply a `recent_sound` topic.
+- Auditory context preserves sound category, received loudness, distance, and occlusion, but does not expose emitter identity as a dialogue fact. It sets `evidence_type=auditory_observation`, leaves `evidence_event_id` empty, and always uses question-only opening with `shared_knowledge=false`.
+- Validation rejects malformed observations, non-finite/out-of-range signal values, invalid TTL (maximum 60 seconds), expired/future evidence, self-originated sounds, and evidence owned by another NPC. Newest observation wins with deterministic sound-ID tie-breaking.
+- Runtime now supplies only the initiator's own active evidence buffer and current audio clock to dialogue context. Integration test verifies this path before a social encounter is recorded.
+- TDD RED: [49161888126](https://github.com/ahora8019/hamsaye/actions/runs/49161888126) failed at the expected new method signature (too many arguments). Context GREEN: [49162030758](https://github.com/ahora8019/hamsaye/actions/runs/49162030758) passed all 23 Godot test scripts. Runtime integration GREEN: [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199) passed import validation, smoke/layout checks, and all 23 Godot test scripts.
+- Commits: contract test `cded8ec`; dialogue-context implementation `a2a047a`; runtime wiring and integration coverage `92ba4f5`.
+- Limitations: no sound playback, speech recognition, semantic inference, long-term memory promotion, natural-language generation, or actual conversation flow. Web Preview remains failed; no local Godot, FPS, or device test is claimed.

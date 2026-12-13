@@ -1,9 +1,9 @@
 # Hamsaye — Project State
 
-Last reviewed: 2026-12-13
+Last reviewed: 2026-12-14
 Repository: `ahora8019/hamsaye`
 Active branch: `development`
-Verified implementation head: `a61ee525320282abbd4db99773cf3f595dcb3158`
+Verified implementation head: `92ba4f55a11ff2964409309061f26db0d2ced8a9`
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -18,7 +18,7 @@ Verified implementation head: `a61ee525320282abbd4db99773cf3f595dcb3158`
 - Shared NPC runtime and scene actor bridge.
 - Event Log and personal event-derived memories with provenance.
 - Deterministic social decision, interaction, encounter, and autonomous-intent foundations.
-- Evidence-aware dialogue-context proposal; no natural-language generation or conversation UI.
+- Evidence-aware dialogue-context proposal; transient hearing from the initiator can supply a cautious question topic without asserting a world event or shared knowledge. No natural-language generation or conversation UI.
 - Per-NPC snapshots and structural snapshot metrics; no FPS benchmark claim.
 - NPC physical presence resolved against authored X/Z district regions; unknown/outside-region presence fails closed.
 - Physics-backed NPC visual awareness at a 0.25-second cadence, with horizontal range, 120-degree directional field of view, and collider occlusion.
@@ -34,7 +34,7 @@ Verified implementation head: `a61ee525320282abbd4db99773cf3f595dcb3158`
 - District-region presence is coarse spatial classification, not building-interior detection.
 - Hearing uses a deliberately simple attenuation model, not a physical/acoustic simulation. No actual audio clip playback, speech recognition, semantic sound classification, light/stealth model, or non-NPC object perception exists.
 - Footstep sound events are currently emitted for NPC locomotion only; player, weather, doors, objects, and authored ambient sources are not wired.
-- Auditory evidence is short-lived and per-NPC, but it is not yet promoted into long-term memory or dialogue context. Heard sounds must remain distinguishable from witnessed world events.
+- Auditory evidence is short-lived and per-NPC. It can now be passed to dialogue context as a question-only cue; it is still not promoted into long-term memory and must remain distinguishable from witnessed world events.
 - Internal needs/emotional state are standalone and are not yet advanced by the authoritative simulation clock or connected to schedules and a planner.
 - Goal ranking is standalone; goals are not yet authored for Mina/Yui, connected to the internal-state runtime, or executed through an action planner.
 - Custom needs are extensibility hooks; they do not yet influence emotional state or decisions unless explicitly used as inputs to a future consumer.
@@ -46,7 +46,7 @@ Verified implementation head: `a61ee525320282abbd4db99773cf3f595dcb3158`
 - Web Preview / Cloudflare deployment is not confirmed; the latest inspected Web Preview run failed.
 
 ## Validation evidence
-- Core CI [49161297552](https://github.com/ahora8019/hamsaye/actions/runs/49161297552) completed successfully; import validation, scene smoke test, and all 23 Godot test scripts passed.
+- Core CI [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199) completed successfully after auditory dialogue-context integration; import validation, scene smoke test, layout test, and all 23 Godot test scripts passed.\n- Auditory dialogue-context contract RED: [49161888126](https://github.com/ahora8019/hamsaye/actions/runs/49161888126) failed at the expected missing `build_context` arguments. GREEN: [49162030758](https://github.com/ahora8019/hamsaye/actions/runs/49162030758) passed the new context tests. Runtime integration GREEN: [49162177199](https://github.com/ahora8019/hamsaye/actions/runs/49162177199).
 - The passing suite includes hearing range/attenuation/occlusion, transient sound event validation/expiry/bounded capacity, short-lived auditory evidence validation/expiry/deduplication/capacity, actor-level hearing reception, no long-term memory write from hearing alone, internal-state behavior, and goal prioritization.
 - Internal-state contract tests: `545cabb`; implementation: `dc2bf92`. Its test is wired into Core CI.
 - Goal-agent contract test: `ede6be7`; implementation: `8a05d78`; CI wiring: `a61ee52`. The goal tests passed in Core CI [49161297552](https://github.com/ahora8019/hamsaye/actions/runs/49161297552).
@@ -59,7 +59,7 @@ Verified implementation head: `a61ee525320282abbd4db99773cf3f595dcb3158`
 ## Immediate next work
 1. Connect the standalone internal-state model to the authoritative simulation clock with deterministic batched-vs-stepped parity.
 2. Connect goals to the live need state and build a proposal-only planner with interruption and cancellation semantics; never execute an action directly from a ranking result.
-3. Define a provenance-safe promotion path from short-lived auditory evidence into long-term memory; preserve source, signal strength, expiry, and uncertainty.
+3. Define a separate, provenance-safe policy for whether any auditory observations may ever become long-term memories; preserve source, signal strength, expiry, and uncertainty. Dialogue use alone must never promote evidence.
 4. Wire a real conversation flow to the completed-conversation event API.
 5. Add persistence and deterministic replay before expanding simulation scale.
 
