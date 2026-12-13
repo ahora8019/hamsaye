@@ -246,3 +246,6 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Fix commits: `50c462e` (route graph validation) and `57c39ae` (unregister cleanup).
 - TDD RED: [49166324510](https://github.com/ahora8019/hamsaye/actions/runs/49166324510) failed on the two fabricated-location assertions; [49166377203](https://github.com/ahora8019/hamsaye/actions/runs/49166377203) failed on stale presence after unregister. GREEN: [49166385916](https://github.com/ahora8019/hamsaye/actions/runs/49166385916) passed the shared runtime regression plus all 24 Godot test scripts on implementation commit `57c39ae`.
 - Web Preview continues to fail; no local Godot, export, device, FPS, or deployment validation is claimed.
+
+- Follow-up review found a re-registration edge case: after runtime unregistration cleared world presence, the actor's cached last-reported location could suppress a new report when the same actor was registered again. Added `reset_presence_report_cache` and call it during registration before the initial snapshot.
+- Re-registration regression: RED [49166604945](https://github.com/ahora8019/hamsaye/actions/runs/49166604945) failed on the missing fresh-presence report; GREEN [49166655236](https://github.com/ahora8019/hamsaye/actions/runs/49166655236) passed the full Core CI on commit `3b47d1a`, including all 24 Godot test scripts.
