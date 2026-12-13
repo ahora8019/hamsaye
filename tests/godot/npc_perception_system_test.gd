@@ -64,6 +64,23 @@ func _run_tests() -> void:
 	var invalid_range: Dictionary = perception.scan("observer", observer.get_node("Body"), [nearby], -1.0)
 	_expect(invalid_range.get("visible_npc_ids", []).is_empty(), "Invalid perception ranges must fail closed.")
 
+	var mina = slice.get_node("Npc_Mina")
+	var yui = slice.get_node("Npc_Yui")
+	var mina_body := mina.get_node("Body") as CharacterBody3D
+	var yui_body := yui.get_node("Body") as CharacterBody3D
+	mina_body.global_position = Vector3(20.0, 0.9, 45.0)
+	yui_body.global_position = Vector3(26.0, 0.9, 45.0)
+	for _frame in range(20):
+		await physics_frame
+	_expect(
+		mina.current_perception.get("visible_npc_ids", []).has("yui"),
+		"Mina's actor must refresh its own nearby-NPC awareness."
+	)
+	_expect(
+		yui.current_perception.get("visible_npc_ids", []).has("mina"),
+		"Yui's actor must independently refresh its own nearby-NPC awareness."
+	)
+
 	if failures > 0:
 		push_error("NPC perception system tests failed: %d" % failures)
 		quit(1)
