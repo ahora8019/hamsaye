@@ -45,6 +45,8 @@ func register_actor(actor: Node) -> bool:
 	if actors.has(npc_id):
 		return false
 	actors[npc_id] = actor
+	if actor.has_method("reset_presence_report_cache"):
+		actor.call("reset_presence_report_cache")
 	actor.apply_npc_snapshot(get_npc_snapshot(npc_id), true)
 	return true
 
