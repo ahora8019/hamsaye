@@ -170,6 +170,10 @@ func active_session_count() -> int:
 	return _active_pair_sessions.size()
 
 
+func has_active_pair(first_id: String, second_id: String) -> bool:
+	return _active_pair_sessions.has(_pair_key(first_id, second_id))
+
+
 func _release_pair(session: Dictionary) -> void:
 	var pair_key := _pair_key(str(session.get("initiator_id", "")), str(session.get("target_id", "")))
 	if str(_active_pair_sessions.get(pair_key, "")) == str(session.get("session_id", "")):
