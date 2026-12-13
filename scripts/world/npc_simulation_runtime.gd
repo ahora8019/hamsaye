@@ -99,6 +99,9 @@ func advance_minutes(delta_minutes: int) -> Array:
 	# minute, not once after a large fast-forward batch.
 	for _minute in range(delta_minutes):
 		events.append_array(simulation_world.advance_minutes(1))
+		var clock_state: Dictionary = simulation_world.clock.snapshot()
+		var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+		_conversation_session_agent.expire_sessions(absolute_minute)
 		_dispatch_snapshot()
 		events.append_array(evaluate_social_proximity())
 		events.append_array(evaluate_autonomous_social_intents())
@@ -364,6 +367,7 @@ func submit_conversation_response(session_id: String, speaker_id: String, respon
 		return {"accepted": false, "reason": "conversation_context_lost"}
 	var clock_state: Dictionary = simulation_world.clock.snapshot()
 	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	_conversation_session_agent.expire_sessions(absolute_minute)
 	return _conversation_session_agent.submit_turn(session_id, speaker_id, response_type, absolute_minute)
 
 
@@ -371,7 +375,12 @@ func submit_conversation_response(session_id: String, speaker_id: String, respon
 ## turns, remain physically co-present, and the world must accept the event.
 func complete_conversation(session_id: String, summary_topic: String = "") -> Dictionary:
 	var session: Dictionary = _conversation_session_agent.get_session(session_id)
-	if session.is_empty() or not _conversation_session_agent.can_complete(session_id):
+	if session.is_empty():
+		return {}
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	_conversation_session_agent.expire_sessions(absolute_minute)
+	if not _conversation_session_agent.can_complete(session_id, absolute_minute):
 		return {}
 	var context: Dictionary = build_dialogue_context(
 		str(session.get("initiator_id", "")),
@@ -390,7 +399,7 @@ func complete_conversation(session_id: String, summary_topic: String = "") -> Di
 	)
 	if event.is_empty():
 		return {}
-	var completed_session: Dictionary = _conversation_session_agent.complete(session_id)
+	var completed_session: Dictionary = _conversation_session_agent.complete(session_id, absolute_minute)
 	if completed_session.is_empty():
 		return {}
 	return {
