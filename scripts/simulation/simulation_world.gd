@@ -186,12 +186,25 @@ func record_social_encounter(participant_ids: Array, distance_m: float) -> Dicti
 
 
 func attempt_social_interaction(initiator_id: String, target_id: String, intent: String, distance_m: float) -> Dictionary:
-	## H-002: decisions and committed events are separated. Blocked attempts return
-	## an explicit decision result and never mutate the world; accepted, declined,
-	## and ignored outcomes are committed to the event log and both participants'
-	## memories as {kind: "event", status: ..., event: ...}.
+	## Authoritative interaction path. Returns a result contract that separates
+	## the social decision from the committed event:
+	##   decision          Dictionary - the raw social agent decision ({} when the
+	##                     context was invalid before evaluation)
+	##   decision_status   String - "accepted" | "declined" | "ignored" | "blocked" | ""
+	##                     ("" means the interaction was never evaluated)
+	##   committed_event   Dictionary - non-empty only when an event actually
+	##                     entered the world event log
+	##   cooldown_required bool - true only for committed outcomes
+	## Only committed events mutate authoritative state; blocked or invalid
+	## attempts never create events or memories and never require cooldown.
+	var result := {
+		"decision": {},
+		"decision_status": "",
+		"committed_event": {},
+		"cooldown_required": false,
+	}
 	if not npc_agents.has(initiator_id) or not npc_agents.has(target_id):
-		return {}
+		return result
 	var initiator_state: Dictionary = npc_agents[initiator_id].snapshot()
 	var target_state: Dictionary = npc_agents[target_id].snapshot()
 	initiator_state["presence"] = _npc_presence(initiator_id)
@@ -207,13 +220,15 @@ func attempt_social_interaction(initiator_id: String, target_id: String, intent:
 		social_profiles.get(target_id, {})
 	)
 	if decision.is_empty():
-		return {}
-	if str(decision.get("status", "")) == "blocked":
-		return {"kind": "decision", "status": "blocked", "decision": decision}
+		return result
+	result["decision"] = decision
+	var status := str(decision.get("status", ""))
+	result["decision_status"] = status
+	if status == "blocked":
+		return result
 
 	var day := int(clock.day)
 	var minute := int(clock.minute_of_day)
-	var status := str(decision.get("status", ""))
 	var event_id := "d%d_m%d_social_%s_%s_%s_%s" % [day, minute, intent, initiator_id, target_id, status]
 	var event := {
 		"event_id": event_id,
@@ -223,9 +238,13 @@ func attempt_social_interaction(initiator_id: String, target_id: String, intent:
 		"payload": decision.duplicate(true),
 	}
 	if not event_log.append_event(event):
-		return {}
+		# A duplicate outcome id (same pair, intent, status, and minute) is not
+		# a second world fact; the decision stays informational only.
+		return result
 
 	var stored_event: Dictionary = event_log.get_event(event_id)
 	for npc_id in [initiator_id, target_id]:
 		memory_agents[npc_id].observe_event(stored_event, "witnessed", 1.0)
-	return {"kind": "event", "status": status, "event": stored_event}
+	result["committed_event"] = stored_event
+	result["cooldown_required"] = true
+	return result
