@@ -171,7 +171,11 @@ func _test_eat_snack_commits_only_at_cafe() -> void:
 	_expect(after_hunger < before_hunger + 0.01, "Eating a snack should reduce hunger.")
 	var memories: Array = runtime.get_npc_snapshot("mina").get("memories", [])
 	_expect(memories.size() == 1 and memories[0].get("source") == "performed", "Mina should retain a personal performed-action memory.")
-	_expect(not runtime.get("simulation_world").goal_agents["mina"].active_goals().any(func(goal): return goal.get("goal_id") == "eat_lunch"), "A committed snack action should complete its linked goal.")
+	var goal_still_active := false
+	for active_goal in runtime.get("simulation_world").goal_agents["mina"].active_goals():
+		if str(active_goal.get("goal_id", "")) == "eat_lunch":
+			goal_still_active = true
+	_expect(not goal_still_active, "A committed snack action should complete its linked goal.")
 	runtime.free()
 
 
