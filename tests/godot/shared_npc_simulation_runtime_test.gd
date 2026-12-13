@@ -76,6 +76,18 @@ func _run_tests() -> void:
 	_expect(runtime.register_actor(mina), "A previously unregistered actor should be registerable again.")
 	_expect(runtime.get_npc_snapshot("mina").get("presence", {}).get("status") == "observed_at_location", "Re-registering an actor at its current physical location must restore verified presence.")
 
+	# Dialogue context must obey the same physical proximity boundary as an
+	# interaction; sharing a district alone is not enough to start a conversation.
+	var shared_position := mina_body.global_position
+	yui_body.global_position = shared_position + Vector3(1.0, 0.0, 0.0)
+	_expect(runtime.report_npc_observed_location("mina", "cafe"), "Mina's test presence should remain at the cafe.")
+	_expect(runtime.report_npc_observed_location("yui", "cafe"), "Yui's test presence should be set to the same authored cafe district.")
+	var nearby_context: Dictionary = runtime.build_dialogue_context("mina", "yui", "greeting")
+	_expect(not nearby_context.is_empty(), "Nearby co-present NPCs should receive a dialogue context.")
+	yui_body.global_position = shared_position + Vector3(10.0, 0.0, 0.0)
+	_expect(runtime.report_npc_observed_location("yui", "cafe"), "The far-away test actor should remain in the same authored district.")
+	_expect(runtime.build_dialogue_context("mina", "yui", "greeting").is_empty(), "NPCs in the same district but outside interaction range must not receive a dialogue context.")
+
 	if failures > 0:
 		push_error("Shared NPC simulation runtime tests failed: %d" % failures)
 		quit(1)
