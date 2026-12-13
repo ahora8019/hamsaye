@@ -40,6 +40,7 @@ func _run_tests() -> void:
 	_test_internal_state_stimuli_and_threshold_events_stay_separate()
 	_test_world_owns_goal_ranking_from_live_needs()
 	_test_world_decision_is_advisory_and_interruptible()
+	_test_commits_typed_snack_action_only_at_cafe()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -140,6 +141,25 @@ func _test_unverified_presence_cannot_create_social_facts() -> void:
 	var interaction: Dictionary = world.attempt_social_interaction("mina", "yui", "greeting", 1.0)
 	_expect(interaction.get("committed_event", {}).is_empty(), "Unverified co-scheduled NPCs must not commit an interaction.")
 	_expect(world.event_log.size() == 0, "Unverified presence must not create authoritative social events.")
+
+
+func _test_commits_typed_snack_action_only_at_cafe() -> void:
+	var world = SimulationWorld.new([{"npc_id": "mina"}], 1, 420)
+	var before: Dictionary = world.get_npc_internal_state_snapshot("mina")
+	_expect(world.commit_npc_action("mina", "eat_snack").get("committed") == false, "A snack action must reject unverified physical presence.")
+	_expect(world.event_log.size() == 0, "Rejected snack actions must not create world events.")
+	_expect(world.get_npc_internal_state_snapshot("mina") == before, "Rejected snack actions must not change internal needs.")
+	_expect(world.report_npc_observed_location("mina", "park"), "The test should be able to report a physical location.")
+	_expect(world.commit_npc_action("mina", "eat_snack").get("committed") == false, "A snack action must reject locations other than the cafe.")
+	_expect(world.event_log.size() == 0, "Wrong-location rejection must not create world events.")
+	_expect(world.report_npc_observed_location("mina", "cafe"), "Mina should be observed at the cafe.")
+	_expect(world.commit_npc_action("mina", "drink_coffee").get("committed") == false, "The world must reject unregistered action IDs.")
+	var committed: Dictionary = world.commit_npc_action("mina", "eat_snack")
+	_expect(committed.get("committed") == true, "The typed snack action should commit for an NPC at the cafe.")
+	_expect(world.event_log.size() == 1, "A successful typed action should create exactly one world event.")
+	_expect(world.get_npc_internal_state_snapshot("mina").get("needs", {}).get("hunger", 1.0) < before.get("needs", {}).get("hunger", 0.0), "A snack action should reduce hunger.")
+	var memories: Array = world.snapshot_npc("mina").get("memories", [])
+	_expect(memories.size() == 1 and memories[0].get("source") == "performed", "The acting NPC should remember its own action with performed provenance.")
 
 
 func _expect(condition: bool, message: String) -> void:
