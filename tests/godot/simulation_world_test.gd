@@ -23,10 +23,13 @@ func _run_tests() -> void:
 	_test_rejects_unknown_memory_targets_and_events()
 	_test_records_valid_social_encounters_for_both_participants()
 	_test_rejects_invalid_social_encounter_proposals()
-	_test_rejects_cross_location_encounters()
+	_test_encounters_across_different_locations_are_rejected()
+	_test_observed_locations_drive_encounter_presence()
+	_test_npc_in_transit_is_not_present_at_a_location()
+	_test_snapshot_exposes_presence_contract()
 	_test_records_accepted_and_declined_social_interactions()
-	_test_busy_npc_cannot_be_interrupted()
-	_test_blocked_interaction_returns_decision_not_event()
+	_test_blocked_interaction_is_never_a_committed_event()
+	_test_rejects_non_finite_confidence_for_world_memories()
 
 	if failures > 0:
 		push_error("Hamsaye simulation world tests failed: %d" % failures)
@@ -206,9 +209,10 @@ func _test_records_valid_social_encounters_for_both_participants() -> void:
 		{"npc_id": "yui", "schedule": [{"activity_id": "study", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
 	], 1, 420)
 	var event: Dictionary = world.record_social_encounter(["yui", "mina"], 1.25)
-	_expect(not event.is_empty(), "A valid nearby pair should create a social encounter event.")
+	_expect(not event.is_empty(), "A valid nearby pair at one shared location should create a social encounter event.")
 	_expect(event.get("event_type") == "npc.social.encounter", "Social encounter should use its dedicated event type.")
 	_expect(event.get("payload", {}).get("participant_ids", []) == ["mina", "yui"], "Encounter participants should be stored in stable order.")
+	_expect(event.get("payload", {}).get("location_ids", []) == ["school", "school"], "A shared-location encounter should record one matching location for both participants.")
 	var npcs: Array = world.snapshot().get("npcs", [])
 	_expect(npcs[0].get("memories", []).size() == 1 and npcs[1].get("memories", []).size() == 1, "Both participants should remember their shared encounter.")
 	_expect(npcs[0]["memories"][0].get("source") == "witnessed", "Participant memory should record direct experience provenance.")
@@ -224,14 +228,72 @@ func _test_rejects_invalid_social_encounter_proposals() -> void:
 	_expect(world.event_log.size() == 0, "Rejected encounter proposals must not mutate the event log.")
 
 
-func _test_rejects_cross_location_encounters() -> void:
+func _test_encounters_across_different_locations_are_rejected() -> void:
 	var world = SimulationWorld.new([
 		{"npc_id": "mina", "schedule": [{"activity_id": "class", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
 		{"npc_id": "yui", "schedule": [{"activity_id": "study", "location_id": "park", "start_minute": 400, "end_minute": 600}]}
 	], 1, 420)
-	var event: Dictionary = world.record_social_encounter(["mina", "yui"], 1.0)
-	_expect(event.is_empty(), "Encounters must not be recorded across different scheduled locations.")
-	_expect(world.event_log.size() == 0, "Cross-location encounter proposals must not mutate the event log.")
+	_expect(world.record_social_encounter(["mina", "yui"], 1.0).is_empty(), "Two NPCs whose presence locations differ must not record an encounter.")
+	_expect(world.event_log.size() == 0, "A cross-location encounter must never enter the event log.")
+	_expect(world.snapshot()["npcs"][0]["memories"].is_empty() and world.snapshot()["npcs"][1]["memories"].is_empty(), "Neither participant may remember a rejected encounter.")
+
+
+func _test_observed_locations_drive_encounter_presence() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "mina", "schedule": [{"activity_id": "class", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
+		{"npc_id": "yui", "schedule": [{"activity_id": "study", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
+	], 1, 420)
+	if not world.has_method("report_npc_observed_location"):
+		_expect(false, "SimulationWorld must expose the observed-location reporting API for the presence contract.")
+		quit(1)
+		return
+	_expect(not world.report_npc_observed_location("missing_npc", "school"), "Unknown NPCs must not receive observed locations.")
+	_expect(world.report_npc_observed_location("mina", "school"), "The world must accept observed locations for known NPCs.")
+	_expect(world.report_npc_observed_location("yui", "school"), "The world must accept observed locations for known NPCs.")
+	var event: Dictionary = world.record_social_encounter(["yui", "mina"], 1.1)
+	_expect(not event.is_empty(), "NPCs observed at one shared location may record an encounter.")
+	if not event.is_empty():
+		_expect(event.get("payload", {}).get("location_ids", []) == ["school", "school"], "The encounter must record the shared presence location.")
+		_expect(event.get("payload", {}).get("presence_statuses", []) == ["observed_at_location", "observed_at_location"], "The encounter payload must expose the presence basis of the validation.")
+	world.report_npc_observed_location("yui", "park")
+	_expect(world.record_social_encounter(["yui", "mina"], 1.1).is_empty(), "NPCs observed at different locations must not record an encounter.")
+	_expect(world.event_log.size() == 1, "A rejected second encounter must not mutate the event log.")
+
+
+func _test_npc_in_transit_is_not_present_at_a_location() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "mina", "schedule": [{"activity_id": "class", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
+		{"npc_id": "yui", "schedule": [{"activity_id": "study", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
+	], 1, 420)
+	if not world.has_method("report_npc_observed_location"):
+		_expect(false, "SimulationWorld must expose the observed-location reporting API for the presence contract.")
+		quit(1)
+		return
+	_expect(world.report_npc_observed_location("mina", "school"), "The world must accept observed locations.")
+	_expect(world.report_npc_observed_location("yui", ""), "Reporting an empty observed location must mark the NPC as in transit.")
+	_expect(world.record_social_encounter(["mina", "yui"], 1.0).is_empty(), "An NPC that is moving between locations is not present at any location.")
+	_expect(world.event_log.size() == 0, "An in-transit encounter must not enter the event log.")
+	world.report_npc_observed_location("yui", "school")
+	_expect(not world.record_social_encounter(["mina", "yui"], 1.0).is_empty(), "Once both NPCs are present at the same location the encounter is valid.")
+
+
+func _test_snapshot_exposes_presence_contract() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "npc_a", "schedule": [{"activity_id": "class", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
+	], 1, 420)
+	if not world.has_method("report_npc_observed_location"):
+		_expect(false, "SimulationWorld must expose the observed-location reporting API for the presence contract.")
+		quit(1)
+		return
+	var snapshot: Dictionary = world.snapshot()["npcs"][0]
+	_expect(snapshot.get("presence", {}) == {"status": "unverified", "location_id": "school"}, "Without scene observations the presence must fall back to the scheduled destination and be marked unverified.")
+	world.report_npc_observed_location("npc_a", "school")
+	snapshot = world.snapshot()["npcs"][0]
+	_expect(snapshot.get("presence", {}) == {"status": "observed_at_location", "location_id": "school"}, "An observed NPC must expose its observed presence.")
+	world.report_npc_observed_location("npc_a", "")
+	snapshot = world.snapshot()["npcs"][0]
+	_expect(snapshot.get("presence", {}) == {"status": "in_transit", "location_id": ""}, "A moving NPC must be distinguishable from an NPC present at its scheduled destination.")
+	_expect(snapshot.get("location_id", "") == "school", "The scheduled destination must stay visible next to the presence state.")
 
 
 func _test_records_accepted_and_declined_social_interactions() -> void:
@@ -239,40 +301,42 @@ func _test_records_accepted_and_declined_social_interactions() -> void:
 		{"npc_id": "mina", "schedule": [{"activity_id": "walk", "location_id": "park", "start_minute": 400, "end_minute": 600}]},
 		{"npc_id": "yui", "schedule": [{"activity_id": "walk", "location_id": "park", "start_minute": 400, "end_minute": 600}], "social_profile": {"response_policy": "decline"}}
 	], 1, 420)
-	var declined: Dictionary = world.attempt_social_interaction("mina", "yui", "greeting", 1.0)
-	_expect(str(declined.get("kind", "")) == "event", "A valid refusal should be returned as a committed event result.")
-	_expect(str(declined.get("status", "")) == "declined", "Committed refusals must carry their outcome status.")
-	_expect(declined.get("event", {}).get("event_type") == "npc.social.interaction.declined", "A valid refusal should be recorded as a social event.")
+	var declined_outcome: Dictionary = world.attempt_social_interaction("mina", "yui", "greeting", 1.0)
+	var declined_event: Dictionary = declined_outcome.get("committed_event", {})
+	_expect(declined_event.get("event_type") == "npc.social.interaction.declined", "A valid refusal must be committed as a social event.")
+	_expect(bool(declined_outcome.get("cooldown_required", false)), "A committed refusal requires cooldown.")
 	_expect(world.snapshot()["npcs"][0]["memories"].size() == 1 and world.snapshot()["npcs"][1]["memories"].size() == 1, "Both participants should remember a direct interaction outcome.")
 	world.social_profiles["yui"] = {"response_policy": "accept"}
-	var accepted: Dictionary = world.attempt_social_interaction("mina", "yui", "brief_question", 0.8)
-	_expect(str(accepted.get("kind", "")) == "event" and str(accepted.get("status", "")) == "accepted", "A permitted interaction may be accepted as a committed event.")
-	_expect(str(accepted.get("event", {}).get("event_id", "")) != "", "Committed events must carry their event id.")
+	var accepted_outcome: Dictionary = world.attempt_social_interaction("mina", "yui", "brief_question", 0.8)
+	_expect(accepted_outcome.get("committed_event", {}).get("event_type") == "npc.social.interaction.accepted", "A permitted interaction may be accepted.")
+	_expect(bool(accepted_outcome.get("cooldown_required", false)), "A committed acceptance requires cooldown.")
 	_expect(world.event_log.size() == 2, "Accepted and declined outcomes should both be preserved in the event log.")
 
 
-func _test_busy_npc_cannot_be_interrupted() -> void:
+func _test_blocked_interaction_is_never_a_committed_event() -> void:
 	var world = SimulationWorld.new([
 		{"npc_id": "mina", "schedule": [{"activity_id": "exam", "location_id": "school", "start_minute": 400, "end_minute": 600, "social_availability": "busy"}]},
 		{"npc_id": "yui", "schedule": [{"activity_id": "wait", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
 	], 1, 420)
-	var result: Dictionary = world.attempt_social_interaction("yui", "mina", "greeting", 1.0)
-	_expect(str(result.get("kind", "")) == "decision", "Busy NPCs must return a decision, not a committed event.")
-	_expect(str(result.get("status", "")) == "blocked", "Busy NPCs must reject new interaction attempts with a blocked decision.")
-	_expect(not result.has("event"), "Blocked decisions must not carry a committed event.")
+	var outcome: Dictionary = world.attempt_social_interaction("yui", "mina", "greeting", 1.0)
+	_expect(str(outcome.get("decision_status", "")) == "blocked", "Busy NPCs must produce a blocked decision status.")
+	_expect(str(outcome.get("decision", {}).get("reason", "")) == "participant_busy", "The blocked decision must keep its reason.")
+	_expect(outcome.get("committed_event", {}).is_empty(), "A blocked attempt must never be reported as a committed event.")
+	_expect(not bool(outcome.get("cooldown_required", true)), "A blocked attempt must not require cooldown.")
 	_expect(world.event_log.size() == 0, "Blocked interaction attempts must not mutate authoritative event history.")
-	_expect(world.snapshot()["npcs"][0]["memories"].is_empty() and world.snapshot()["npcs"][1]["memories"].is_empty(), "Blocked decisions must not create memories.")
+	_expect(world.snapshot()["npcs"][0]["memories"].is_empty() and world.snapshot()["npcs"][1]["memories"].is_empty(), "Blocked attempts must not create memories.")
 
 
-func _test_blocked_interaction_returns_decision_not_event() -> void:
+func _test_rejects_non_finite_confidence_for_world_memories() -> void:
 	var world = SimulationWorld.new([
-		{"npc_id": "mina", "schedule": [{"activity_id": "exam", "location_id": "school", "start_minute": 400, "end_minute": 600, "social_availability": "busy"}]},
-		{"npc_id": "yui", "schedule": [{"activity_id": "wait", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
-	], 1, 420)
-	var boundary: Dictionary = world.attempt_social_interaction("missing", "mina", "greeting", 1.0)
-	_expect(boundary.is_empty(), "Invalid participants must still return nothing at all.")
-	var result: Dictionary = world.attempt_social_interaction("yui", "mina", "greeting", 1.0)
-	_expect(str(result.get("kind", "")) == "decision", "Blocked attempts must be returned as decisions.")
-	_expect(str(result.get("status", "")) == "blocked", "The decision must carry its blocked status.")
-	_expect(not result.has("event"), "Blocked decisions must never carry a committed event.")
-	_expect(world.event_log.size() == 0, "Blocked decisions must not mutate the event log.")
+		{"npc_id": "npc_a", "schedule": [
+			{"activity_id": "class", "location_id": "room_1", "start_minute": 480, "end_minute": 540}
+		]}
+	], 1, 479)
+	var events: Array = world.advance_minutes(1)
+	var event_id: String = events[0]["event_id"]
+	_expect(not world.observe_event_for_npc("npc_a", event_id, "witnessed", NAN), "NaN confidence must be rejected.")
+	_expect(not world.observe_event_for_npc("npc_a", event_id, "witnessed", INF), "Infinite confidence must be rejected.")
+	_expect(not world.observe_event_for_npc("npc_a", event_id, "witnessed", -INF), "Negative infinite confidence must be rejected.")
+	_expect(world.snapshot()["npcs"][0]["memories"].is_empty(), "Non-finite confidence must not enter authoritative memory.")
+	_expect(world.observe_event_for_npc("npc_a", event_id, "witnessed", 0.9), "A finite confidence stays acceptable after rejections.")
