@@ -7,6 +7,8 @@ const WorldEventLog = preload("res://scripts/simulation/world_event_log.gd")
 const MemoryAgent = preload("res://scripts/simulation/npc_memory_agent.gd")
 const SocialAgent = preload("res://scripts/simulation/npc_social_interaction_agent.gd")
 const InternalState = preload("res://scripts/simulation/npc_internal_state.gd")
+const GoalAgent = preload("res://scripts/simulation/npc_goal_agent.gd")
+const DecisionAgent = preload("res://scripts/simulation/npc_decision_agent.gd")
 
 var clock
 var npc_agents: Dictionary = {}
@@ -14,6 +16,8 @@ var event_log = WorldEventLog.new()
 var memory_agents: Dictionary = {}
 var social_profiles: Dictionary = {}
 var internal_state_agents: Dictionary = {}
+var goal_agents: Dictionary = {}
+var decision_agents: Dictionary = {}
 var social_agent = SocialAgent.new()
 
 ## Values: String location id reported by the scene layer, or "" while the NPC
@@ -49,6 +53,8 @@ func _init(
 		npc_agents[npc_id] = agent
 		memory_agents[npc_id] = MemoryAgent.new(npc_id)
 		internal_state_agents[npc_id] = InternalState.new()
+		goal_agents[npc_id] = GoalAgent.new()
+		decision_agents[npc_id] = DecisionAgent.new()
 		var profile_value = definition.get("social_profile", {})
 		social_profiles[npc_id] = profile_value.duplicate(true) if profile_value is Dictionary else {}
 
@@ -97,8 +103,7 @@ func observe_event_for_npc(npc_id: String, event_id: String, source: String, con
 		return false
 
 	var event: Dictionary = event_log.get_event(event_id)
-	if event.is_empty():
-		return false
+	if event.is_empty():		return false
 
 	return memory_agents[npc_id].observe_event(event, source, confidence)
 
@@ -193,12 +198,55 @@ func set_npc_need(npc_id: String, need_name: String, value: Variant) -> bool:
 	return internal_state_agents[npc_id].set_need(need_name, value)
 
 
+## Register a goal on the NPC-owned goal agent. Goals remain proposals;
+## registration never changes world state or creates an event.
+func add_npc_goal(npc_id: String, goal: Variant) -> bool:
+	if not goal_agents.has(npc_id):
+		return false
+	return goal_agents[npc_id].add_goal(goal)
+
+
+## Return a deterministic ranking based on this NPC's current authoritative
+## needs snapshot. The goal agent returns copies and does not mutate stored goals.
+func get_npc_ranked_goals(npc_id: String, context: Variant = {}) -> Array:
+	if not goal_agents.has(npc_id) or not internal_state_agents.has(npc_id):
+		return []
+	var state_snapshot: Dictionary = internal_state_agents[npc_id].snapshot()
+	return goal_agents[npc_id].prioritize(state_snapshot.get("needs", {}), context)
+
+
+## Register an advisory behavior option. Options are matched to ranked goal
+## actions; they are not executable commands.
+func register_npc_behavior_option(npc_id: String, option: Variant) -> bool:
+	if not decision_agents.has(npc_id):
+		return false
+	return decision_agents[npc_id].register_option(option)
+
+
+## Queue a deterministic interrupt for the NPC's next decision evaluation.
+func submit_npc_interrupt(npc_id: String, interrupt: Variant) -> bool:
+	if not decision_agents.has(npc_id):
+		return false
+	return decision_agents[npc_id].submit_interrupt(interrupt)
+
+
+## Connect live internal needs -> goal ranking -> decision scoring. The
+## returned record is advisory only; this method never executes its action,
+## moves an actor, writes memory, or appends to the World Event Log.
+func propose_npc_decision(npc_id: String, context: Variant = {}) -> Dictionary:
+	if not decision_agents.has(npc_id) or not internal_state_agents.has(npc_id):
+		return {}
+	var state_snapshot: Dictionary = internal_state_agents[npc_id].snapshot()
+	var needs: Dictionary = state_snapshot.get("needs", {})
+	var ranked_goals: Array = goal_agents[npc_id].prioritize(needs, context)
+	return decision_agents[npc_id].decide(needs, ranked_goals, context)
+
+
 ## Threshold crossings are internal observations, never authoritative world events.
 func pop_npc_internal_state_events(npc_id: String) -> Array:
 	if not internal_state_agents.has(npc_id):
 		return []
 	return internal_state_agents[npc_id].pop_threshold_events()
-
 
 ## Explicitly record a completed conversation between two co-present NPCs
 ## (H-005). This is the only path that produces "npc.social.conversation.
@@ -297,8 +345,7 @@ func record_social_encounter(participant_ids: Array, distance_m: float) -> Dicti
 
 	var stored_event: Dictionary = event_log.get_event(event_id)
 	for npc_id in ordered_ids:
-		memory_agents[npc_id].observe_event(stored_event, "witnessed", 1.0)
-	return stored_event
+		memory_agents[npc_id].observe_event(stored_event, "witnessed", 1.0)	return stored_event
 
 
 func attempt_social_interaction(initiator_id: String, target_id: String, intent: String, distance_m: float) -> Dictionary:
