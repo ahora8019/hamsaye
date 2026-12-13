@@ -1,0 +1,66 @@
+extends SceneTree
+
+const Runtime = preload("res://scripts/world/npc_simulation_runtime.gd")
+
+var failures: int = 0
+
+
+func _initialize() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
+	var runtime = Runtime.new()
+	runtime.configure([{"npc_id": "mina"}], 1, 420)
+	_expect(runtime.add_npc_goal("mina", {
+		"goal_id": "eat_lunch",
+		"kind": "short_term",
+		"action": "eat",
+		"need": "hunger",
+		"priority": 0.6,
+	}), "Runtime should expose validated NPC goal registration.")
+	_expect(runtime.register_npc_behavior_option("mina", {
+		"option_id": "eat_option",
+		"action": "eat",
+		"serves_needs": ["hunger"],
+	}), "Runtime should expose validated behavior option registration.")
+	_expect(runtime.get_npc_planner_suggestion("mina").is_empty(), "No planner output should exist before the first scheduled evaluation.")
+
+	runtime.advance_minutes(4)
+	_expect(runtime.get_npc_planner_suggestion("mina").is_empty(), "Planner cadence must not evaluate before its five-minute boundary.")
+	var first_events: Array = runtime.advance_minutes(1)
+	var first: Dictionary = runtime.get_npc_planner_suggestion("mina")
+	_expect(first.get("kind") == "suggestion" and first.get("status") == "suggested", "The five-minute planner tick should publish an advisory suggestion.")
+	_expect(first.get("source_id") == "eat_lunch" and first.get("action") == "eat", "The planner should select the highest-ranked registered goal.")
+	_expect(first.get("evaluation_minute") == 425, "The planner output must record its authoritative evaluation minute.")
+	_expect(first_events.is_empty(), "A planner suggestion alone must not emit world events.")
+	_expect(runtime.get_npc_snapshot("mina").get("memories", []).is_empty(), "A planner suggestion alone must not create NPC memories.")
+
+	_expect(runtime.submit_npc_interrupt("mina", {
+		"interrupt_id": "teacher_call",
+		"reason": "teacher_calls",
+		"action": "answer_teacher",
+		"priority": 1.0,
+	}), "Runtime should accept a validated interrupt proposal.")
+	runtime.advance_minutes(4)
+	_expect(runtime.get_npc_planner_suggestion("mina").get("source_id") == "eat_lunch", "Queued interrupts must wait until the next planner cadence.")
+	runtime.advance_minutes(1)
+	var interrupted: Dictionary = runtime.get_npc_planner_suggestion("mina")
+	_expect(interrupted.get("source") == "interrupt" and interrupted.get("source_id") == "teacher_call", "A high-priority interrupt should supersede the current goal suggestion at the next cadence.")
+	_expect(interrupted.get("superseded_previous") == true, "The planner should expose that the prior suggestion was superseded.")
+	_expect(runtime.get_npc_planner_suggestion("mina").get("action") == "answer_teacher", "The runtime should expose the latest advisory action.")
+	_expect(runtime.get("simulation_world").event_log.size() == 0, "Neither goal evaluation nor interrupts may commit world events.")
+
+	runtime.free()
+	if failures > 0:
+		push_error("Hamsaye NPC planner runtime tests failed: %d" % failures)
+		quit(1)
+		return
+	print("Hamsaye NPC planner runtime tests passed.")
+	quit(0)
+
+
+func _expect(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
