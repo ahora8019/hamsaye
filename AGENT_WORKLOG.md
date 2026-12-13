@@ -221,3 +221,14 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - TDD RED: [49164283570](https://github.com/ahora8019/hamsaye/actions/runs/49164283570) failed on the missing world-owned internal state and schedule sleep state. GREEN: [49164369814](https://github.com/ahora8019/hamsaye/actions/runs/49164369814) passed after implementation. Extended API/threshold tests: [49164495286](https://github.com/ahora8019/hamsaye/actions/runs/49164495286) passed import validation, smoke/layout checks, and all 24 Godot test scripts.
 - Commits: implementation `e69af24`; need stimulus/threshold isolation tests `0db2306`.
 - Limitations: needs currently affect snapshots and expose validated stimulus/threshold APIs, but do not yet drive goal selection, planner interruption, navigation, or animation. Need tuning is prototype-level, not a validated human-behavior model. No local Godot, FPS, or device test is claimed.
+
+## Live NPC needs → goals → decision proposals — 2026-12-14
+
+- Added per-NPC Goal Agent and Decision Agent ownership to `SimulationWorld`.
+- Added world APIs to register goals and behavior options, retrieve deterministic goal rankings from the NPC's live internal-needs snapshot, queue interrupts, and request a decision proposal.
+- The proposal path passes ranked goals to the Decision Agent and returns its advisory record. It does not execute actions, alter actor movement, write memories, or append to the authoritative Event Log.
+- Added SimulationWorld integration coverage for need-sensitive ranking, unknown-NPC rejection, behavior-option fit bonus, interrupt supersession, and no event-log mutation.
+- Core CI [49165725778](https://github.com/ahora8019/hamsaye/actions/runs/49165725778) passed all 24 validation/test steps.
+- TDD note: the first test-only CI attempt was blocked by a malformed test-file boundary introduced during remote chunked editing (parse error, not a product assertion). The test file was reconstructed from the clean baseline, the contract tests were re-added, and the complete suite passed. The intended missing-behavior RED assertion was therefore not independently observed.
+- Limitations: no initial goals/options are authored for Mina/Yui, no decision cadence or planner execution exists, and suggestions remain non-authoritative. No local Godot, device, FPS, export, or deployment validation is claimed.
+- Implementation commit: `6609fef`; formatting repair/reconstruction: `8b4ee15`; final integration tests: `ef7b7e8`.
