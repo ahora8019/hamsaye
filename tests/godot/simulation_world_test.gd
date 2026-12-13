@@ -27,6 +27,7 @@ func _run_tests() -> void:
 	_test_observed_locations_drive_encounter_presence()
 	_test_npc_in_transit_is_not_present_at_a_location()
 	_test_snapshot_exposes_presence_contract()
+	_test_unverified_presence_cannot_create_social_facts()
 	_test_records_accepted_and_declined_social_interactions()
 	_test_blocked_interaction_is_never_a_committed_event()
 	_test_rejects_non_finite_confidence_for_world_memories()
@@ -120,6 +121,21 @@ func _test_snapshots_npcs_in_stable_order() -> void:
 	_expect(npcs[2]["npc_id"] == "npc_c", "Snapshots should include all registered NPCs.")
 
 
+
+func _test_unverified_presence_cannot_create_social_facts() -> void:
+	var world = SimulationWorld.new([
+		{"npc_id": "mina", "schedule": [{"activity_id": "class", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
+		{"npc_id": "yui", "schedule": [{"activity_id": "class", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
+	], 1, 420)
+	_expect(world.get_npc_presence("mina").get("status") == "unverified", "A schedule destination without scene observation must remain unverified.")
+	_expect(str(world.get_npc_presence("mina").get("location_id", "")) == "", "Unverified presence must not expose the scheduled destination as a physical location.")
+	_expect(world.record_social_encounter(["mina", "yui"], 1.0).is_empty(), "Unverified co-scheduled NPCs must not create an encounter.")
+	_expect(world.record_completed_conversation(["mina", "yui"], "unsupported").is_empty(), "Unverified co-scheduled NPCs must not create a completed conversation.")
+	var interaction: Dictionary = world.attempt_social_interaction("mina", "yui", "greeting", 1.0)
+	_expect(interaction.get("committed_event", {}).is_empty(), "Unverified co-scheduled NPCs must not commit an interaction.")
+	_expect(world.event_log.size() == 0, "Unverified presence must not create authoritative social events.")
+
+
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
@@ -211,6 +227,8 @@ func _test_records_valid_social_encounters_for_both_participants() -> void:
 		{"npc_id": "mina", "schedule": [{"activity_id": "class", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
 		{"npc_id": "yui", "schedule": [{"activity_id": "study", "location_id": "school", "start_minute": 400, "end_minute": 600}]}
 	], 1, 420)
+	world.report_npc_observed_location("mina", "school")
+	world.report_npc_observed_location("yui", "school")
 	var event: Dictionary = world.record_social_encounter(["yui", "mina"], 1.25)
 	_expect(not event.is_empty(), "A valid nearby pair at one shared location should create a social encounter event.")
 	_expect(event.get("event_type") == "npc.social.encounter", "Social encounter should use its dedicated event type.")
@@ -289,7 +307,7 @@ func _test_snapshot_exposes_presence_contract() -> void:
 		quit(1)
 		return
 	var snapshot: Dictionary = world.snapshot()["npcs"][0]
-	_expect(snapshot.get("presence", {}) == {"status": "unverified", "location_id": "school"}, "Without scene observations the presence must fall back to the scheduled destination and be marked unverified.")
+	_expect(snapshot.get("presence", {}) == {"status": "unverified", "location_id": ""}, "Without scene observations the NPC must have no verified physical location.")
 	world.report_npc_observed_location("npc_a", "school")
 	snapshot = world.snapshot()["npcs"][0]
 	_expect(snapshot.get("presence", {}) == {"status": "observed_at_location", "location_id": "school"}, "An observed NPC must expose its observed presence.")
@@ -431,6 +449,8 @@ func _test_records_explicit_completed_conversations() -> void:
 		{"npc_id": "mina", "schedule": [{"activity_id": "studying", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
 		{"npc_id": "yui", "schedule": [{"activity_id": "studying", "location_id": "school", "start_minute": 400, "end_minute": 600}]},
 	], 1, 420)
+	world.report_npc_observed_location("mina", "school")
+	world.report_npc_observed_location("yui", "school")
 	var event: Dictionary = world.record_completed_conversation(["mina", "yui"], "library_study")
 	_expect(str(event.get("event_type", "")) == "npc.social.conversation.completed", "A completed conversation must be committed as its own event type.")
 	_expect(world.event_log.size() == 1, "The completed conversation must enter the authoritative event log exactly once.")

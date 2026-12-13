@@ -13,6 +13,7 @@ func _run_tests() -> void:
 	_test_appends_events_with_monotonic_sequence()
 	_test_rejects_duplicate_event_ids()
 	_test_rejects_malformed_events()
+	_test_rejects_wrong_types_and_incompatible_payloads()
 	_test_returns_defensive_copies()
 	_test_snapshot_preserves_event_order()
 
@@ -92,6 +93,31 @@ func _test_snapshot_preserves_event_order() -> void:
 	log.append_event({"event_id": "second", "event_type": "test", "day": 1, "minute_of_day": 2})
 	var events: Array = log.snapshot()
 	_expect(events[0]["event_id"] == "first" and events[1]["event_id"] == "second", "Snapshot should preserve append order.")
+
+
+
+func _test_rejects_wrong_types_and_incompatible_payloads() -> void:
+	var log = WorldEventLog.new()
+	var valid_base := {"event_id": "strict_event", "event_type": "test.event", "day": 1, "minute_of_day": 10, "payload": {}}
+	var bad_id: Dictionary = valid_base.duplicate(true)
+	bad_id["event_id"] = 42
+	var bad_type: Dictionary = valid_base.duplicate(true)
+	bad_type["event_type"] = ["not", "a", "type"]
+	var bad_day: Dictionary = valid_base.duplicate(true)
+	bad_day["day"] = 1.5
+	var bad_minute: Dictionary = valid_base.duplicate(true)
+	bad_minute["minute_of_day"] = "10"
+	var bad_payload: Dictionary = valid_base.duplicate(true)
+	bad_payload["payload"] = ["not", "a", "dictionary"]
+	var whitespace_id: Dictionary = valid_base.duplicate(true)
+	whitespace_id["event_id"] = "   "
+	_expect(not log.append_event(bad_id), "Non-string event identities must be rejected, not coerced.")
+	_expect(not log.append_event(bad_type), "Non-string event types must be rejected, not coerced.")
+	_expect(not log.append_event(bad_day), "Fractional timestamps must be rejected.")
+	_expect(not log.append_event(bad_minute), "String timestamps must be rejected.")
+	_expect(not log.append_event(bad_payload), "Incompatible event payloads must be rejected.")
+	_expect(not log.append_event(whitespace_id), "Whitespace-only event identities must be rejected.")
+	_expect(log.size() == 0, "Rejected event shapes must not mutate the authoritative log.")
 
 
 func _expect(condition: bool, message: String) -> void:
