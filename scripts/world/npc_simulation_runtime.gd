@@ -9,6 +9,7 @@ const DialogueContextAgent = preload("res://scripts/simulation/npc_dialogue_cont
 const SoundEventBus = preload("res://scripts/simulation/npc_sound_event_bus.gd")
 const PerceptionEvidenceAgent = preload("res://scripts/simulation/npc_perception_evidence_agent.gd")
 const ConversationSessionAgent = preload("res://scripts/simulation/npc_conversation_session_agent.gd")
+const PlayerConversationSessionAgent = preload("res://scripts/simulation/player_conversation_session_agent.gd")
 const ActionExecutor = preload("res://scripts/simulation/npc_action_executor.gd")
 
 @export var automatic_schedule: bool = true
@@ -24,6 +25,7 @@ var _social_agent = SocialAgent.new()
 var _social_intent_scheduler = SocialIntentScheduler.new()
 var _dialogue_context_agent = DialogueContextAgent.new()
 var _conversation_session_agent = ConversationSessionAgent.new()
+var _player_conversation_session_agent = PlayerConversationSessionAgent.new()
 var _action_executor = ActionExecutor.new()
 var _automatic_action_ids: Dictionary = {}
 var _last_encounter_minute_by_pair: Dictionary = {}
@@ -38,6 +40,7 @@ func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: 
 	_perception_evidence_agents.clear()
 	_latest_planner_suggestions.clear()
 	_conversation_session_agent = ConversationSessionAgent.new()
+	_player_conversation_session_agent = PlayerConversationSessionAgent.new()
 	_action_executor = ActionExecutor.new()
 	_automatic_action_ids.clear()
 	_action_executor.register_action("eat_snack", Callable(self, "_can_eat_snack"), Callable(self, "_commit_eat_snack"))
@@ -66,6 +69,7 @@ func register_actor(actor: Node) -> bool:
 
 func unregister_actor(npc_id: String) -> void:
 	_conversation_session_agent.cancel_for_participant(npc_id, "participant_unregistered")
+	_player_conversation_session_agent.cancel_for_target(npc_id, "target_unregistered")
 	if actors.has(npc_id) and simulation_world != null:
 		# A removed scene actor can no longer prove physical presence. Clear
 		# the last observation before dropping the actor reference so stale
@@ -112,6 +116,7 @@ func advance_minutes(delta_minutes: int) -> Array:
 		var clock_state: Dictionary = simulation_world.clock.snapshot()
 		var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
 		_conversation_session_agent.expire_sessions(absolute_minute)
+		_player_conversation_session_agent.expire_sessions(absolute_minute)
 		_dispatch_snapshot()
 		events.append_array(evaluate_social_proximity())
 		events.append_array(evaluate_autonomous_social_intents())
@@ -475,6 +480,164 @@ func evaluate_autonomous_social_intents() -> Array:
 			created_events.append(committed)
 
 	return created_events
+
+
+
+## Resolve a player/NPC conversation context from current physical state.
+## The player is not inserted into the NPC registry and this read-only path
+## cannot create world events or NPC memories.
+func build_player_dialogue_context(player_body: Node3D, target_id: String, intent: String) -> Dictionary:
+	var resolved := _resolve_player_conversation_context(player_body, target_id, intent)
+	if str(resolved.get("decision", {}).get("status", "")) != "accepted":
+		return {}
+	return resolved.get("context", {}).duplicate(true)
+
+
+func _resolve_player_conversation_context(player_body: Node3D, target_id: String, intent: String) -> Dictionary:
+	var rejected := {"context": {}, "decision": {}, "reject_reason": "invalid_player_context"}
+	if simulation_world == null or player_body == null or not actors.has(target_id):
+		rejected["reject_reason"] = "missing_player_or_target"
+		return rejected
+	var target_actor: Node = actors[target_id]
+	var target_body := target_actor.get_node_or_null("Body") as Node3D
+	var route_graph = target_actor.get("route_graph")
+	if target_body == null or route_graph == null or not route_graph.has_method("get_location_at_position"):
+		rejected["reject_reason"] = "missing_target_body_or_route_graph"
+		return rejected
+
+	var target_state: Dictionary = get_npc_snapshot(target_id)
+	var target_presence: Dictionary = target_state.get("presence", {})
+	if str(target_presence.get("status", "")) != "observed_at_location":
+		rejected["reject_reason"] = "target_not_physically_present"
+		return rejected
+	var target_location := str(target_presence.get("location_id", ""))
+	var player_location := str(route_graph.call("get_location_at_position", player_body.global_position, 1.25))
+	if target_location.is_empty() or player_location.is_empty() or player_location != target_location:
+		rejected["reject_reason"] = "player_and_target_not_in_same_location"
+		return rejected
+
+	var offset := Vector2(
+		player_body.global_position.x - target_body.global_position.x,
+		player_body.global_position.z - target_body.global_position.z
+	)
+	var distance_m := offset.length()
+	if not is_finite(distance_m) or distance_m > SocialAgent.PROXIMITY_RADIUS_METERS:
+		rejected["reject_reason"] = "out_of_range"
+		return rejected
+
+	var player_state := {
+		"npc_id": "player",
+		"activity_id": "walking",
+		"location_id": player_location,
+		"social_availability": "available",
+		"memories": [],
+		"presence": {"status": "observed_at_location", "location_id": player_location},
+	}
+	var clock_state: Dictionary = simulation_world.clock.snapshot()
+	var absolute_minute := (int(clock_state.get("day", 1)) - 1) * 1440 + int(clock_state.get("minute_of_day", 0))
+	var context: Dictionary = _dialogue_context_agent.build_context(
+		"player",
+		player_state,
+		target_id,
+		target_state,
+		intent,
+		absolute_minute,
+		[],
+		_audio_elapsed_seconds
+	)
+	if context.is_empty():
+		rejected["reject_reason"] = "invalid_dialogue_context"
+		return rejected
+
+	# Apply the NPC's authored social boundaries without pretending the player
+	# is an NPC or committing an NPC-vs-NPC interaction event.
+	var decision: Dictionary = _social_agent.evaluate_interaction(
+		"player",
+		player_state,
+		target_id,
+		target_state,
+		intent,
+		distance_m,
+		{},
+		simulation_world.social_profiles.get(target_id, {})
+	)
+	return {
+		"context": context,
+		"decision": decision,
+		"reject_reason": "" if str(decision.get("status", "")) == "accepted" else str(decision.get("reason", "interaction_not_accepted")),
+		"absolute_minute": absolute_minute,
+	}
+
+
+func begin_player_conversation(player_body: Node3D, target_id: String, intent: String) -> Dictionary:
+	var outcome := {
+		"started": false,
+		"reject_reason": "",
+		"decision": {},
+		"session": {},
+		"context": {},
+	}
+	if _player_conversation_session_agent.has_active_target(target_id):
+		outcome["reject_reason"] = "target_already_in_player_conversation"
+		return outcome
+	var resolved := _resolve_player_conversation_context(player_body, target_id, intent)
+	outcome["decision"] = resolved.get("decision", {})
+	if str(resolved.get("decision", {}).get("status", "")) != "accepted":
+		outcome["reject_reason"] = str(resolved.get("reject_reason", "invalid_player_context"))
+		return outcome
+	var context: Dictionary = resolved.get("context", {})
+	var absolute_minute := int(resolved.get("absolute_minute", -1))
+	var session: Dictionary = _player_conversation_session_agent.begin(target_id, context, absolute_minute)
+	if session.is_empty():
+		outcome["reject_reason"] = "session_rejected"
+		return outcome
+	outcome["started"] = true
+	outcome["session"] = session
+	outcome["context"] = context.duplicate(true)
+	return outcome
+
+
+func submit_player_utterance(player_body: Node3D, session_id: String, utterance: String) -> Dictionary:
+	var session: Dictionary = _player_conversation_session_agent.get_session(session_id)
+	if session.is_empty() or str(session.get("status", "")) != "active":
+		return {"accepted": false, "reason": "session_not_active"}
+	var target_id := str(session.get("target_id", ""))
+	var resolved := _resolve_player_conversation_context(player_body, target_id, "greeting")
+	var context: Dictionary = resolved.get("context", {})
+	if context.is_empty() or str(context.get("location_id", "")) != str(session.get("location_id", "")):
+		_player_conversation_session_agent.cancel_for_target(target_id, "conversation_context_lost")
+		return {"accepted": false, "reason": "conversation_context_lost"}
+	return _player_conversation_session_agent.submit_player_utterance(
+		session_id,
+		utterance,
+		int(resolved.get("absolute_minute", -1))
+	)
+
+
+func submit_npc_conversation_response(player_body: Node3D, session_id: String, response_type: String) -> Dictionary:
+	var session: Dictionary = _player_conversation_session_agent.get_session(session_id)
+	if session.is_empty() or str(session.get("status", "")) != "active":
+		return {"accepted": false, "reason": "session_not_active"}
+	var target_id := str(session.get("target_id", ""))
+	var resolved := _resolve_player_conversation_context(player_body, target_id, "greeting")
+	var context: Dictionary = resolved.get("context", {})
+	if context.is_empty() or str(context.get("location_id", "")) != str(session.get("location_id", "")):
+		_player_conversation_session_agent.cancel_for_target(target_id, "conversation_context_lost")
+		return {"accepted": false, "reason": "conversation_context_lost"}
+	return _player_conversation_session_agent.submit_npc_response(
+		session_id,
+		target_id,
+		response_type,
+		int(resolved.get("absolute_minute", -1))
+	)
+
+
+func end_player_conversation(session_id: String, reason: String = "player_disengaged") -> Dictionary:
+	return _player_conversation_session_agent.disengage(session_id, reason)
+
+
+func get_player_conversation_session(session_id: String) -> Dictionary:
+	return _player_conversation_session_agent.get_session(session_id)
 
 
 func build_dialogue_context(initiator_id: String, target_id: String, intent: String) -> Dictionary:
