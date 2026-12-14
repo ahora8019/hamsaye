@@ -390,3 +390,9 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Added Android export configuration tests and connected them to Core CI.
 - Added a manual/push-triggered Android APK workflow that installs Godot 4.4.1 templates, Java 17 and Android SDK, signs with a temporary CI-only debug key, and uploads a 14-day debug APK artifact. It does not publish to GitHub Releases or use a production signing key.
 - Real-device touch, keyboard/IME, performance, thermal and sustained-session testing remain required before calling the Android build release-ready.
+
+
+## Android touch platform detection fix — 2026-12-14
+
+- Core CI run 49191409550 caught a Godot 4.4.1 API mismatch: OS.get_features() is not available. The touch-control script now builds its feature list using OS.has_feature() and passes that list to the tested platform classifier.
+- The previous CI run failed in the pre-existing web export configuration test while loading the shared mobile-controls script; the new Android-specific test was therefore skipped. Re-run Core CI after this correction.

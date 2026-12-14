@@ -12,11 +12,19 @@ var _held_actions: Array[StringName] = []
 
 
 func _ready() -> void:
-	visible = should_show_touch_controls(OS.get_features())
+	visible = should_show_touch_controls(_get_platform_features())
 	_camera_pivot = get_node_or_null("../Player/CameraPivot") as SpringArm3D
 	_build_controls()
 	_layout_controls()
 	get_viewport().size_changed.connect(_layout_controls)
+
+
+func _get_platform_features() -> PackedStringArray:
+	var features := PackedStringArray()
+	for feature in ["android", "ios", "mobile", "web"]:
+		if OS.has_feature(feature):
+			features.append(feature)
+	return features
 
 
 func should_show_touch_controls(platform_features: PackedStringArray) -> bool:
