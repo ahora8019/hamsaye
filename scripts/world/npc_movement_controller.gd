@@ -37,7 +37,10 @@ var _last_progress_position: Vector3 = Vector3.ZERO
 func _ready() -> void:
 	navigation_agent = NavigationAgent3D.new()
 	navigation_agent.name = "NavigationAgent3D"
-	navigation_agent.path_desired_distance = 0.35
+	# Runtime-baked navigation polygons can sit half a voxel above the
+	# collision surface. Use enough path tolerance to advance past the initial
+	# projected start point; final arrival still uses the stricter target radius.
+	navigation_agent.path_desired_distance = maxf(arrival_radius, 0.75)
 	navigation_agent.target_desired_distance = maxf(arrival_radius, 0.1)
 	navigation_agent.radius = 0.35
 	navigation_agent.height = 1.8
