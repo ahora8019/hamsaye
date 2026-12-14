@@ -189,3 +189,15 @@ Verified implementation head: `2af7777ab179597dbc6a9783b6b756738ffeeacb`
 - Interrupts are consumed only when they win at a planner evaluation; a high-priority teacher-call interrupt supersedes the prior goal suggestion at the next cadence. Lower-level agent tests continue to cover queueing, cancellation, and deterministic tie-breaking.
 - Core CI for cadence integration: [49170164044](https://github.com/ahora8019/hamsaye/actions/runs/49170164044) passed. The goal-lifecycle additions are included in the later Core CI run for commit `88a95b3`; check the latest Actions status before treating that extended suite as green.
 - Remaining: author meaningful Mina/Yui goals and behavior options, define action preconditions and execution/rollback semantics, add planner cadence/load measurements, and connect only validated actions to movement/world APIs. No autonomous action execution is claimed.
+
+
+## Autonomous route-to-action vertical slice — 2026-12-14
+
+- Added `tests/godot/npc_autonomous_route_action_test.gd` and wired it into Core CI.
+- The test loads the real FirstSlice scene, freezes automatic wall-clock advancement, advances Mina's schedule from school to cafe, and waits for the real CharacterBody3D to traverse the authored school → residential → cafe waypoint route.
+- The test verifies Mina is not teleported, the route contains intermediate waypoints, cafe presence is reported from the actor's physical position, no action commits before arrival, and the next five-minute planner boundary commits exactly one `eat_snack` action with performed memory and visible Eating feedback.
+- The first RED run exposed a real scene-layout defect: Mina and Yui spawned at the same residential route anchor, so Yui's CharacterBody3D blocked Mina at the intermediate residential waypoint. The route diagnostic showed Mina stopped approximately 0.69 m from the anchor with zero horizontal velocity.
+- Fixed FirstSlice NPC spawn placement by giving Yui a separate offset spawn point that remains inside the residential region. Added a regression assertion that NPC spawn bodies do not overlap/block one another.
+- Core CI GREEN: [49189819685](https://github.com/ahora8019/hamsaye/actions/runs/49189819685), all 34 configured steps passed, including the new natural-route/action test.
+- Current implementation HEAD at this update: `9e4d95a6a9032641bcda6d138a5c70696bb40006`. `main` remains unchanged at `5e9e501c756206168e379309d3fa6940e1367fa3`.
+- Remaining limitations: movement is still waypoint-based rather than NavigationServer/NavMesh pathfinding or full obstacle avoidance; only `eat_snack` is an implemented gameplay action. No local Godot run, real-device test, FPS benchmark, successful Web Preview, or deployment is claimed.
