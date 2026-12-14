@@ -472,3 +472,13 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - TDD: RED contract commit `ad3fdfd`; implementation commit is awaiting CI evidence. The RED CI run [49196235384](https://github.com/ahora8019/hamsaye/actions/runs/49196235384) is queued at the time of this log update.
 - Tests: Core CI will validate import, schedule-aware GoalAgent ranking, runtime planner integration, first-slice profile wiring, and the rest of the configured suite. No local Godot binary or physical-device validation is claimed.
 - Next: inspect the RED/GREEN CI outcomes; if green, mark S1 complete and begin S2 NavigationAgent3D architecture with a test-first path-following contract. If red, fix only the failing Simulation Core test or coordinate any Presentation-owned failure.
+
+
+## S1 schedule-to-goal integration — verified complete — 2026-12-14
+
+- Core CI GREEN: [49196495596](https://github.com/ahora8019/hamsaye/actions/runs/49196495596) completed successfully on implementation commit `ec04c114440d029f2f4b4a00fbb69f07a22f95c9`. Import validation and every configured Godot test step passed, including first-slice layout, NPC GoalAgent, NPC planner runtime, autonomous route/action, perception, social, dialogue, memory, and Android export configuration tests.
+- The Presentation-owned third-person camera test also passed in this run; the earlier failure at [49195997047](https://github.com/ahora8019/hamsaye/actions/runs/49195997047) was corrected by the parallel Presentation commit.
+- S1 exit criteria met: current schedule activity is supplied to planner context; matching preferred-activity goals receive deterministic ranking preference; Mina's cafe goal and Yui's park-rest intent are authored; integration tests verify schedule transition and suggestion.
+- Scope boundary: Yui's `rest_in_park` remains a suggestion only. No rest action handler or need mutation was introduced. Mina's existing `eat_snack` remains the only committed NPC gameplay action.
+- No local Godot, physical Android device, FPS, or NavMesh validation is claimed.
+- Next: S2 NavigationAgent3D. Preserve the semantic route graph as destination routing, add a navigation path-following layer with map readiness, arrival, stuck detection and repath handling. Before implementation, prove a navigation map can be built from the current first-slice geometry; do not silently fall back to waypoints and claim NavMesh success.
