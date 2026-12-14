@@ -52,17 +52,16 @@ func _run_tests() -> void:
 		return
 	_expect(controller.has_method("is_using_navigation_agent") and bool(controller.call("is_using_navigation_agent")), "The live NPC must use NavigationAgent3D rather than the waypoint-only fallback.")
 
-	# The CharacterBody origin is centered in its 1.8 m capsule, while the
-	# navigation surface is at the capsule feet. The NavigationAgent must be
-	# parented under a ground-aligned Node3D anchor rather than the body center.
-	var navigation_anchor := controller.get_node_or_null("NavigationAnchor") as Node3D
-	_expect(navigation_anchor != null, "Mina's movement body must provide a ground-aligned NavigationAnchor.")
-	if navigation_anchor == null:
-		quit(1)
-		return
-	_expect(is_equal_approx(navigation_anchor.global_position.y, 0.0), "NavigationAnchor must align with the walkable ground plane.")
-	var nav_agent := navigation_anchor.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
-	_expect(nav_agent != null, "The NavigationAgent3D must be parented beneath the ground-aligned anchor.")
+	# Godot's NavigationAgent3D steers its immediate parent actor. Keep it
+	# directly below CharacterBody3D; the body's origin must be at the floor,
+	# while its centered capsule and visual mesh are offset upward.
+	_expect(is_equal_approx(controller.global_position.y, 0.0), "NPC CharacterBody3D origin must align with the walkable ground plane.")
+	var body_shape := controller.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	_expect(body_shape != null, "NPC body must expose its capsule collision shape.")
+	if body_shape != null:
+		_expect(is_equal_approx(body_shape.position.y, 0.9), "The centered capsule must be offset above the ground-level body origin.")
+	var nav_agent := controller.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	_expect(nav_agent != null, "NavigationAgent3D must be a direct child of the CharacterBody3D it steers.")
 	if nav_agent == null:
 		quit(1)
 		return

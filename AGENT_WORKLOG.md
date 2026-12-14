@@ -576,3 +576,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - The NavigationAgent3D is now parented beneath the ground-aligned anchor. Its target desired distance matches the controller's arrival radius instead of the previous vertical-offset workaround of 1.0 m.
 - The integration test now resolves the nested agent under `NavigationAnchor`, asserts ground-plane alignment, and continues to require real school → residential → cafe traversal using the same world navigation map.
 - Next: use Core CI evidence to confirm the capsule feet align with the baked ground and that Mina physically reaches cafe. If this passes, add obstacle/unreachable-route tests before closing S2.
+
+
+## S2 NavigationAgent3D — CharacterBody parent contract — RED — 2026-12-14
+
+- Review of the official Godot 4.4 NavigationAgent tutorial showed the agent is a helper for its immediate parent actor: the caller must move that parent node after each `get_next_path_position()` update. The attempted intermediate `NavigationAnchor` therefore violated the API's parent-actor contract: navigation steered the anchor while the simulation moved the CharacterBody3D.
+- Replaced the anchor contract with a RED scene contract: NPC CharacterBody origin must be at ground height; its capsule stays centered via a +0.9 m CollisionShape3D offset; NavigationAgent3D must be a direct Body child.
+- No production code changed in this RED test commit. Next: align the NPC Body/capsule scene exactly like the player scene and restore direct NavigationAgent parenting.
+- Source: Godot 4.4 “Using NavigationAgents” (https://docs.godotengine.org/en/4.4/tutorials/navigation/navigation_using_navigationagents.html).
