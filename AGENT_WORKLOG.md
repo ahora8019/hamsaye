@@ -660,3 +660,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Yui's `rest_in_park` test proves schedule destination does not substitute for physical presence, sufficient energy rejects the action, and only a tired NPC observed at park can recover energy and create one typed authoritative event plus a personal performed memory.
 - NPC Actor integration verifies the Resting cue as well as the existing Eating cue. Both Runtime and Actor tests passed in Core CI [49373348163](https://github.com/ahora8019/hamsaye/actions/runs/49373348163).
 - Two tested action vertical slices are complete; additional reversible activities and interrupt/cancellation rules remain in S4.
+
+
+## S3 — sensory evidence promotion contract — RED test — 2026-12-14
+
+- Added memory-agent acceptance tests for promoting one NPC's validated auditory observation into private personal knowledge with explicit `heard` provenance.
+- The contract requires observer identity, external source, finite bounded loudness/distance and a stable sound ID; duplicate observations are rejected.
+- The promoted record is explicitly `npc.perception.heard_sound`, not a claim that the implied physical event occurred. It must not append to the authoritative World Event Log.
+- RED expected on this test-only commit: the world promotion API and `heard` provenance are not implemented yet.

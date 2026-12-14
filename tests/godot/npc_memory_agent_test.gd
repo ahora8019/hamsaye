@@ -18,6 +18,8 @@ func _run_tests() -> void:
 	_test_allows_different_perspectives_of_same_event()
 	_test_clamps_confidence_and_keeps_details_private()
 	_test_rejects_malformed_event_shapes_without_mutation()
+	_test_promotes_observed_sound_to_private_memory_without_world_event()
+	_test_rejects_unobserved_or_self_generated_sound_evidence()
 
 	if failures > 0:
 		push_error("Hamsaye NPC memory agent tests failed: %d" % failures)
@@ -100,6 +102,55 @@ func _test_rejects_malformed_event_shapes_without_mutation() -> void:
 	_expect(not memory.observe_event(bad_timestamp, "witnessed", 1.0), "Memory must reject malformed timestamps.")
 	_expect(memory.snapshot().is_empty(), "Malformed source events must not create partial memories.")
 
+
+
+func _test_promotes_observed_sound_to_private_memory_without_world_event() -> void:
+	var world = SimulationWorld.new([{"npc_id": "observer"}, {"npc_id": "source"}], 1, 510)
+	var evidence := {
+		"observer_id": "observer",
+		"sound_id": "sound-001",
+		"source_id": "source",
+		"sound_type": "footstep",
+		"distance_m": 4.0,
+		"received_loudness": 0.6,
+		"occluded": false,
+		"position": Vector3(4.0, 0.0, 2.0),
+	}
+	var before_events: int = world.event_log.size()
+	_expect(world.record_perception_memory("observer", evidence), "A valid sensory observation should be promotable to the observer's private memory.")
+	var memories: Array = world.snapshot_npc("observer").get("memories", [])
+	_expect(memories.size() == 1, "A promoted sensory observation should create exactly one personal memory.")
+	if memories.size() == 1:
+		_expect(memories[0].get("source") == "heard", "Auditory knowledge must retain heard provenance.")
+		_expect(memories[0].get("event_type") == "npc.perception.heard_sound", "A sound observation must not be mislabeled as the implied real-world action.")
+		_expect(memories[0].get("details", {}).get("sound_type") == "footstep", "The memory must retain only the observed sound category.")
+	_expect(world.event_log.size() == before_events, "Sensory memory promotion must not create an authoritative world event.")
+	_expect(not world.record_perception_memory("observer", evidence), "The same sound observation must not be memorized twice.")
+
+
+func _test_rejects_unobserved_or_self_generated_sound_evidence() -> void:
+	var world = SimulationWorld.new([{"npc_id": "observer"}, {"npc_id": "source"}], 1, 510)
+	var valid := {
+		"observer_id": "observer",
+		"sound_id": "sound-002",
+		"source_id": "source",
+		"sound_type": "footstep",
+		"distance_m": 4.0,
+		"received_loudness": 0.6,
+		"occluded": false,
+		"position": Vector3(4.0, 0.0, 2.0),
+	}
+	_expect(not world.record_perception_memory("observer", {}), "Empty evidence must not become memory.")
+	var wrong_observer := valid.duplicate(true)
+	wrong_observer["observer_id"] = "source"
+	_expect(not world.record_perception_memory("observer", wrong_observer), "Evidence observed by another NPC must not be transferred.")
+	var self_sound := valid.duplicate(true)
+	self_sound["source_id"] = "observer"
+	_expect(not world.record_perception_memory("observer", self_sound), "An NPC must not form a heard memory from its own sound.")
+	var invalid_loudness := valid.duplicate(true)
+	invalid_loudness["received_loudness"] = 1.5
+	_expect(not world.record_perception_memory("observer", invalid_loudness), "Out-of-range evidence must be rejected.")
+	_expect(world.snapshot_npc("observer").get("memories", []).is_empty(), "Rejected evidence must leave personal memory unchanged.")
 
 func _sample_event() -> Dictionary:
 	return {
