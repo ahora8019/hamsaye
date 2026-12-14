@@ -37,7 +37,7 @@ func _run_tests() -> void:
 
 	player.global_position = yui_body.global_position + Vector3(1.0, 0.0, 0.0)
 	var event_count_before := _world_event_count(runtime)
-	var yui_memory_count_before := runtime.get_npc_snapshot("yui").get("memories", []).size()
+	var yui_memory_count_before: int = runtime.get_npc_snapshot("yui").get("memories", []).size()
 	var start: Dictionary = runtime.call("begin_player_conversation", player, "yui", "greeting")
 	_expect(start.get("started", false), "A nearby, available NPC should accept a valid player conversation request.")
 	var session: Dictionary = start.get("session", {})
@@ -56,7 +56,7 @@ func _run_tests() -> void:
 	_expect(runtime.call("get_player_conversation_session", session_id).get("next_speaker_id") == "player", "The player should receive the next turn after the NPC response.")
 
 	var event_count_after := _world_event_count(runtime)
-	var yui_memory_count_after := runtime.get_npc_snapshot("yui").get("memories", []).size()
+	var yui_memory_count_after: int = runtime.get_npc_snapshot("yui").get("memories", []).size()
 	_expect(event_count_after == event_count_before, "Player conversation turns must not fabricate authoritative world events.")
 	_expect(yui_memory_count_after == yui_memory_count_before, "Player conversation turns must not write NPC memories before a future explicit commit contract.")
 
