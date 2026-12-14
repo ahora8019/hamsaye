@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HamsayeNpcMemoryAgent
 
-const ALLOWED_SOURCES: Array[String] = ["witnessed", "told", "inferred", "public", "performed"]
+const ALLOWED_SOURCES: Array[String] = ["witnessed", "told", "inferred", "public", "performed", "heard"]
 
 var npc_id: String
 var _memories: Array[Dictionary] = []

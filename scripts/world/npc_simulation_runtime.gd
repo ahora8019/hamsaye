@@ -399,6 +399,22 @@ func record_hearing_observations(npc_id: String, hearing_snapshot: Dictionary) -
 	return stored_count
 
 
+
+## Explicit promotion is a separate caller decision; sensing itself stays read-only.
+func promote_heard_evidence_to_memory(npc_id: String, sound_id: String) -> bool:
+	if simulation_world == null or not _perception_evidence_agents.has(npc_id):
+		return false
+	var requested_id := sound_id.strip_edges()
+	if requested_id.is_empty():
+		return false
+	var evidence_list: Array = _perception_evidence_agents[npc_id].get_active_evidence(_audio_elapsed_seconds)
+	for evidence_value in evidence_list:
+		if not evidence_value is Dictionary or str(evidence_value.get("sound_id", "")) != requested_id:
+			continue
+		return bool(simulation_world.call("record_perception_memory", npc_id, evidence_value))
+	return false
+
+
 func get_recent_heard_evidence(npc_id: String) -> Array:
 	if not _perception_evidence_agents.has(npc_id):
 		return []

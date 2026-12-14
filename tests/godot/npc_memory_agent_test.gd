@@ -1,6 +1,7 @@
 extends SceneTree
 
 const MemoryAgent = preload("res://scripts/simulation/npc_memory_agent.gd")
+const SimulationWorld = preload("res://scripts/simulation/simulation_world.gd")
 
 var failures: int = 0
 
@@ -20,6 +21,7 @@ func _run_tests() -> void:
 	_test_rejects_malformed_event_shapes_without_mutation()
 	_test_promotes_observed_sound_to_private_memory_without_world_event()
 	_test_rejects_unobserved_or_self_generated_sound_evidence()
+	_test_rejects_non_finite_sensory_values()
 
 	if failures > 0:
 		push_error("Hamsaye NPC memory agent tests failed: %d" % failures)
@@ -151,6 +153,26 @@ func _test_rejects_unobserved_or_self_generated_sound_evidence() -> void:
 	invalid_loudness["received_loudness"] = 1.5
 	_expect(not world.record_perception_memory("observer", invalid_loudness), "Out-of-range evidence must be rejected.")
 	_expect(world.snapshot_npc("observer").get("memories", []).is_empty(), "Rejected evidence must leave personal memory unchanged.")
+
+
+func _test_rejects_non_finite_sensory_values() -> void:
+	var world = SimulationWorld.new([{"npc_id": "observer"}], 1, 510)
+	var evidence := {
+		"observer_id": "observer",
+		"sound_id": "sound-nan",
+		"source_id": "source",
+		"sound_type": "footstep",
+		"distance_m": NAN,
+		"received_loudness": 0.6,
+		"occluded": false,
+		"position": Vector3.ZERO,
+	}
+	_expect(not world.record_perception_memory("observer", evidence), "Non-finite sensory distance must be rejected.")
+	evidence["sound_id"] = "sound-inf"
+	evidence["distance_m"] = 4.0
+	evidence["position"] = Vector3(INF, 0.0, 0.0)
+	_expect(not world.record_perception_memory("observer", evidence), "Non-finite sensory position must be rejected.")
+	_expect(world.snapshot_npc("observer").get("memories", []).is_empty(), "Non-finite sensory data must not mutate memory.")
 
 func _sample_event() -> Dictionary:
 	return {

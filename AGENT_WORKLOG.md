@@ -668,3 +668,12 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - The contract requires observer identity, external source, finite bounded loudness/distance and a stable sound ID; duplicate observations are rejected.
 - The promoted record is explicitly `npc.perception.heard_sound`, not a claim that the implied physical event occurred. It must not append to the authoritative World Event Log.
 - RED expected on this test-only commit: the world promotion API and `heard` provenance are not implemented yet.
+
+
+## S3 — sensory evidence promotion — GREEN implementation — 2026-12-14
+
+- Added explicit `heard` memory provenance and a validated `SimulationWorld.record_perception_memory` boundary. It checks observer ownership, external source identity, stable sound ID, semantic sound category, finite distance/position and loudness in (0, 1].
+- A promoted record is named `npc.perception.heard_sound`; it stores the observed category/source/range/loudness/occlusion/position and a bounded confidence estimate. It does not claim the source actually performed an implied action and does not append a World Event.
+- Added `NpcSimulationRuntime.promote_heard_evidence_to_memory`: a caller must explicitly request promotion by sound ID, and the runtime can promote only still-active evidence already captured for that same NPC. Expired or another NPC's evidence cannot be promoted.
+- Tests cover accepted personal memory, explicit provenance, no world-event side effect, deduplication, wrong observer, self-generated sound, malformed loudness, NaN distance and non-finite position.
+- Full Core CI is required before calling this slice complete. The first test-only commit was pushed as `e368303`; GitHub did not return a workflow run for that SHA at the first query, so RED execution was not independently observed. GREEN will be judged by the resulting CI run.

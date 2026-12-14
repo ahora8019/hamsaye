@@ -113,6 +113,62 @@ func observe_event_for_npc(npc_id: String, event_id: String, source: String, con
 	return memory_agents[npc_id].observe_event(event, source, confidence)
 
 
+
+## Promote validated sensory evidence to one NPC's private memory. This is
+## explicitly not a World Event: hearing a footstep does not prove who moved
+## or what happened beyond the observed sound.
+func record_perception_memory(observer_id: String, evidence: Dictionary) -> bool:
+	if not memory_agents.has(observer_id):
+		return false
+	if str(evidence.get("observer_id", "")) != observer_id:
+		return false
+	var sound_id_value: Variant = evidence.get("sound_id")
+	var source_id_value: Variant = evidence.get("source_id")
+	var sound_type_value: Variant = evidence.get("sound_type")
+	var distance_value: Variant = evidence.get("distance_m")
+	var loudness_value: Variant = evidence.get("received_loudness")
+	var occluded_value: Variant = evidence.get("occluded")
+	var position_value: Variant = evidence.get("position")
+	if not sound_id_value is String or not source_id_value is String or not sound_type_value is String:
+		return false
+	if not distance_value is float and not distance_value is int:
+		return false
+	if not loudness_value is float and not loudness_value is int:
+		return false
+	if not occluded_value is bool or not position_value is Vector3:
+		return false
+	var sound_id: String = sound_id_value.strip_edges()
+	var source_id: String = source_id_value.strip_edges()
+	var sound_type: String = sound_type_value.strip_edges()
+	var distance_m := float(distance_value)
+	var loudness := float(loudness_value)
+	var position: Vector3 = position_value
+	if sound_id.is_empty() or source_id.is_empty() or source_id == observer_id or sound_type.is_empty():
+		return false
+	if not is_finite(distance_m) or distance_m < 0.0:
+		return false
+	if not is_finite(loudness) or loudness <= 0.0 or loudness > 1.0:
+		return false
+	if not is_finite(position.x) or not is_finite(position.y) or not is_finite(position.z):
+		return false
+	var confidence := clampf(loudness * (0.85 if occluded_value else 1.0), 0.05, 1.0)
+	var memory_event := {
+		"event_id": "heard_%s" % sound_id,
+		"event_type": "npc.perception.heard_sound",
+		"day": int(clock.day),
+		"minute_of_day": int(clock.minute_of_day),
+		"payload": {
+			"source_id": source_id,
+			"sound_type": sound_type,
+			"distance_m": distance_m,
+			"received_loudness": loudness,
+			"occluded": occluded_value,
+			"position": position,
+		},
+	}
+	return memory_agents[observer_id].observe_event(memory_event, "heard", confidence)
+
+
 ## Scene-layer presence reporting. An empty location id means the NPC is
 ## currently in transit and present at no location. Reporting is runtime state,
 ## not authoritative history; it never creates world events.

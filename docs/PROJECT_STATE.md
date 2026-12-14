@@ -75,3 +75,9 @@ See [Simulation Core Roadmap](SIMULATION_CORE_ROADMAP.md) for milestones, exit g
 ## Legacy material policy
 
 The old React/Three.js/TypeScript prototype remains available as historical reference under `src/` and associated Vite files. It is not part of the active Godot game. It is retained pending separate product-owner review. `web/offline.html` and Godot export presets remain active.
+
+
+### S3 progress — auditory evidence promotion
+- Sensory evidence remains short-lived and per-observer; it is not automatically promoted.
+- Explicit promotion can create a private `heard` memory only from that observer's active, validated sound evidence. The memory says a sound was heard, not that an inferred physical action definitely occurred.
+- This path does not append an authoritative World Event. Visual/object/environment evidence promotion and bounded memory retrieval remain open.
