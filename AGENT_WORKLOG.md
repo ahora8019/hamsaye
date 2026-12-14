@@ -619,3 +619,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Added per-physics diagnostic capture of the actual next path position and desired horizontal velocity. The scene test now also reports NavigationAgent path index and full path, floor state and collision count. This distinguishes a path-progress issue from CharacterBody collision or a zero steering vector.
 - Moved the focused ActionExecutor Runtime test before the longer NavigationAgent integration step in Core CI. This ensures the new Yui park-rest acceptance test runs and reports its own outcome even while S2 is still under investigation.
 - Corrected the First Slice test message: schedule-matched Yui must not rest while physical presence remains residential.
+
+
+## Simulation Core roadmap and status reconciliation — 2026-12-14
+
+- Added `docs/SIMULATION_CORE_ROADMAP.md` as the execution contract for S1–S6. Each milestone includes implemented foundation, remaining work and testable exit criteria. The roadmap preserves the project's authority, provenance, presence and determinism invariants.
+- Updated README and `docs/PROJECT_STATE.md` to reflect the two action types. The Yui park-rest Runtime acceptance test passed in Core CI run [49372396905](https://github.com/ahora8019/hamsaye/actions/runs/49372396905) before the NavigationAgent integration step.
+- Current CI evidence at authoring: import, smoke, camera, mobile controls, first-slice, route graph, adapter, waypoint controller and ActionExecutor passed; NavigationAgent3D physical movement test remained in progress. Web/PWA export [49372396753](https://github.com/ahora8019/hamsaye/actions/runs/49372396753) succeeded. Android debug APK run [49372396810](https://github.com/ahora8019/hamsaye/actions/runs/49372396810) remained in progress.
+- No S2 completion, real-device validation, FPS benchmark, production release or natural-language dialogue capability is claimed.
