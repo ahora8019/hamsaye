@@ -27,6 +27,9 @@ func _run_tests() -> void:
 		quit(1)
 		return
 
+	# Disable wall-clock ticks before any scene-level assertions. A script error
+	# in this acceptance test must not leave the live simulation advancing.
+	runtime.automatic_schedule = false
 	var navigation_ready := false
 	for _frame in range(600):
 		await physics_frame
@@ -50,23 +53,30 @@ func _run_tests() -> void:
 	_expect(controller.has_method("is_using_navigation_agent") and bool(controller.call("is_using_navigation_agent")), "The live NPC must use NavigationAgent3D rather than the waypoint-only fallback.")
 
 	var nav_agent := controller.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
-	var agent_map := nav_agent.get_navigation_map() if nav_agent != null else RID()
+	_expect(nav_agent != null, "Mina's CharacterBody3D must own a NavigationAgent3D child.")
+	if nav_agent == null:
+		quit(1)
+		return
+	var agent_map := nav_agent.get_navigation_map()
 	var agent_iteration := NavigationServer3D.map_get_iteration_id(agent_map) if agent_map.is_valid() else -1
-	print("NAV_DIAG agent_map_valid=%s agent_iteration=%d controller_pos=%s agent_pos=%s" % [str(agent_map.is_valid()), agent_iteration, str(controller.global_position), str(nav_agent.global_position if nav_agent != null else Vector3.ZERO)])
-	runtime.automatic_schedule = false
+	_expect(agent_map == region_map, "The NavigationAgent3D must query the same world navigation map as the baked region.")
+	_expect(agent_iteration > 0, "The NavigationAgent3D navigation map must be synchronized before destination assignment.")
+	print("NAV_DIAG agent_map_valid=%s agent_iteration=%d controller_pos=%s agent_parent=%s" % [str(agent_map.is_valid()), agent_iteration, str(controller.global_position), str(nav_agent.get_parent().get_path())])
 	var start_position := controller.global_position
 	runtime.advance_minutes(1)
 	_expect(str(runtime.get_npc_snapshot("mina").get("location_id", "")) == "cafe", "Mina's 07:01 schedule transition must request the cafe destination.")
 
 	var reached_cafe := false
-	for _frame in range(180):
+	# The authored school -> residential -> cafe route spans multiple anchors.
+	# Give the CharacterBody3D enough physics frames to traverse the whole route.
+	for _frame in range(3000):
 		await physics_frame
 		var presence: Dictionary = runtime.get_npc_snapshot("mina").get("presence", {})
 		if str(presence.get("location_id", "")) == "cafe":
 			reached_cafe = true
 			break
 	_expect(reached_cafe, "NavigationAgent3D must move Mina through the baked navigation mesh to physical cafe presence.")
-	print("NAV_DIAG final_pos=%s distance=%.3f index=%d pending=%s active=%s failed=%s reason=%s arrived=%s target=%s path_points=%d finished=%s reachable=%s velocity=%s" % [str(controller.global_position), controller.global_position.distance_to(start_position), int(controller.get("waypoint_index")), str(controller.get("_navigation_pending")), str(controller.get("_navigation_active")), str(controller.get("navigation_failed")), str(controller.get("navigation_failure_reason")), str(controller.get("navigation_arrived")), str(nav_agent.target_position if nav_agent != null else Vector3.ZERO), nav_agent.get_current_navigation_path().size() if nav_agent != null else 0, str(nav_agent.is_navigation_finished() if nav_agent != null else true), str(nav_agent.is_target_reachable() if nav_agent != null else false), str(controller.velocity)])
+	print("NAV_DIAG final_pos=%s distance=%.3f index=%d pending=%s active=%s failed=%s reason=%s arrived=%s target=%s path_points=%d finished=%s reachable=%s velocity=%s" % [str(controller.global_position), controller.global_position.distance_to(start_position), int(controller.get("waypoint_index")), str(controller.get("_navigation_pending")), str(controller.get("_navigation_active")), str(controller.get("navigation_failed")), str(controller.get("navigation_failure_reason")), str(controller.get("navigation_arrived")), str(nav_agent.target_position), nav_agent.get_current_navigation_path().size(), str(nav_agent.is_navigation_finished()), str(nav_agent.is_target_reachable()), str(controller.velocity)])
 	_expect(controller.global_position.distance_to(start_position) > 1.0, "The NavigationAgent3D route must produce real CharacterBody3D movement before timeout.")
 	_expect(not bool(controller.get("navigation_failed")), "The tested school-to-cafe navigation path must not report a failure.")
 

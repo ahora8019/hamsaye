@@ -36,7 +36,8 @@ jobs:
       - name: Run NPC movement controller tests
         run: godot --headless --path . --script res://tests/godot/npc_movement_controller_test.gd
       - name: Run NPC NavigationAgent3D integration tests
-        run: godot --headless --path . --script res://tests/godot/npc_navigation_integration_test.gd
+        timeout-minutes: 2
+        run: timeout 120s godot --headless --path . --script res://tests/godot/npc_navigation_integration_test.gd
       - name: Run NPC perception system tests
         run: godot --headless --path . --script res://tests/godot/npc_perception_system_test.gd
       - name: Run NPC hearing system tests
