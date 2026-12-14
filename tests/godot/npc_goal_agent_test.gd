@@ -17,6 +17,7 @@ func _run_tests() -> void:
 	_test_prioritize_ignores_bad_need_data()
 	_test_prioritize_never_mutates_goal_state()
 	_test_valid_need_names_come_from_the_constructor()
+	_test_preferred_activity_boosts_matching_goal()
 
 	if failures > 0:
 		push_error("Hamsaye NPC goal agent tests failed: %d" % failures)
@@ -137,3 +138,19 @@ func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+
+func _test_preferred_activity_boosts_matching_goal() -> void:
+	var agent = GoalAgent.new()
+	_expect(agent.add_goal({
+		"goal_id": "scheduled_goal",
+		"kind": "short_term",
+		"action": "study",
+		"need": "",
+		"priority": 0.5,
+		"preferred_activity": "morning_class",
+	}), "Goals may declare a preferred schedule activity.")
+	_expect(agent.add_goal(_goal("fallback_goal", "wander", "short_term", "", 0.55)), "A competing fallback goal should be accepted.")
+	var ranked: Array = agent.prioritize({}, {"activity_id": "morning_class"})
+	_expect(ranked[0]["goal_id"] == "scheduled_goal", "A goal matching the NPC's active schedule activity must receive a deterministic ranking boost.")
+	_expect(is_equal_approx(float(ranked[0]["effective_priority"]), 0.6), "The matching activity boost must be exactly 0.1.")

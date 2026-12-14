@@ -11,18 +11,26 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	var runtime = Runtime.new()
-	runtime.configure([{"npc_id": "mina"}], 1, 420)
+	runtime.configure([{"npc_id": "mina", "schedule": [{"activity_id": "morning_class", "location_id": "school", "start_minute": 421, "end_minute": 500}]}], 1, 420)
 	_expect(runtime.add_npc_goal("mina", {
-		"goal_id": "eat_lunch",
+		"goal_id": "schedule_goal",
 		"kind": "short_term",
-		"action": "eat",
-		"need": "hunger",
-		"priority": 0.6,
-	}), "Runtime should expose validated NPC goal registration.")
+		"action": "study",
+		"need": "",
+		"priority": 0.5,
+		"preferred_activity": "morning_class",
+	}), "Runtime should accept a goal tied to an authored schedule activity.")
+	_expect(runtime.add_npc_goal("mina", {
+		"goal_id": "fallback_goal",
+		"kind": "short_term",
+		"action": "wander",
+		"need": "",
+		"priority": 0.55,
+	}), "Runtime should accept a competing fallback goal.")
 	_expect(runtime.register_npc_behavior_option("mina", {
-		"option_id": "eat_option",
-		"action": "eat",
-		"serves_needs": ["hunger"],
+		"option_id": "study_option",
+		"action": "study",
+		"serves_needs": [],
 	}), "Runtime should expose validated behavior option registration.")
 	_expect(runtime.get_npc_planner_suggestion("mina").is_empty(), "No planner output should exist before the first scheduled evaluation.")
 
@@ -31,7 +39,7 @@ func _run_tests() -> void:
 	var first_events: Array = runtime.advance_minutes(1)
 	var first: Dictionary = runtime.get_npc_planner_suggestion("mina")
 	_expect(first.get("kind") == "suggestion" and first.get("status") == "suggested", "The five-minute planner tick should publish an advisory suggestion.")
-	_expect(first.get("source_id") == "eat_lunch" and first.get("action") == "eat", "The planner should select the highest-ranked registered goal.")
+	_expect(first.get("source_id") == "schedule_goal" and first.get("action") == "study", "The planner should select the highest-ranked registered goal.")
 	_expect(first.get("evaluation_minute") == 425, "The planner output must record its authoritative evaluation minute.")
 	_expect(first_events.is_empty(), "A planner suggestion alone must not emit world events.")
 	_expect(runtime.get_npc_snapshot("mina").get("memories", []).is_empty(), "A planner suggestion alone must not create NPC memories.")

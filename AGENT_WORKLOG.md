@@ -441,3 +441,12 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Added `tests/godot/third_person_camera_test.gd` and wired it into Core CI. The red-phase run [49195819316](https://github.com/ahora8019/hamsaye/actions/runs/49195819316) failed explicitly because the shared method was missing; the preceding scene smoke test passed.
 - This change does not touch NPC simulation or the shared world builder. No visual editor review, real-device touch test, FPS profiling, or animation asset verification is claimed.
 - Next: verify the green Core CI run, then audit responsive touch layout and the current player visual/animation hooks without changing Simulation Core-owned files.
+
+
+## S1 schedule-aware goal ranking — RED contract — 2026-12-14
+
+- Workstream: Simulation Core. Live starting branch head: a8dd262804ac44fe8ce6b48ff48d90e4cb825bc2. Presentation changes from the parallel workstream are present and were left untouched.
+- Added regression contracts requiring goals to declare an optional `preferred_activity`, receive a deterministic +0.1 effective-priority boost when it matches the NPC's active schedule activity, and have the runtime pass the live schedule activity into planner context.
+- Expected RED: current GoalAgent ignores `preferred_activity`, and Runtime planner context currently contains only observed physical location. Implementation is intentionally not included in this test-only commit.
+- CI baseline at starting HEAD: Godot checks run [49195997047](https://github.com/ahora8019/hamsaye/actions/runs/49195997047) failed in the Presentation-owned third-person camera test (two pitch/orientation assertions); import and smoke test passed, remaining steps skipped. The Presentation stream subsequently pushed a camera-test correction; its CI result will be inspected separately.
+- No production behavior changed in this RED commit. Next: implement schedule-aware goal validation/ranking and feed current activity into the planner, then add authored Mina/Yui schedule goals.
