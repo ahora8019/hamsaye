@@ -559,3 +559,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Reconciled README and `docs/PROJECT_STATE.md` with the current architecture: schedule-aware Mina/Yui goals, the real `eat_snack` commit path, player conversation UI and response-proposal limitation, and the NavigationAgent3D status. The docs no longer claim that an old waypoint test proves NavMesh integration.
 - Verification at the time of review: Android APK run [49247148601](https://github.com/ahora8019/hamsaye/actions/runs/49247148601) succeeded. Core CI run [49247148306](https://github.com/ahora8019/hamsaye/actions/runs/49247148306) had reached the NavigationAgent3D integration test but had not completed. The previous Web Preview run [49247145784](https://github.com/ahora8019/hamsaye/actions/runs/49247145784) failed before a runner job was created; the corrected workflow must be verified by its next run.
 - Scope: documentation, tracked-export ignore hygiene and CI workflow credential gating only. No NPC gameplay logic, player movement, camera, controls or world simulation code changed.
+
+
+## S2 NavigationAgent3D — grounded agent anchor regression — RED — 2026-12-14
+
+- The corrected scene integration run [49368824177](https://github.com/ahora8019/hamsaye/actions/runs/49368824177) confirmed the NavigationRegion bake (109 polygons), shared world map and reachable two-point path. Mina nevertheless stayed at its initial body position with zero velocity for the full 3000-frame route window.
+- Root cause narrowed to the navigation query origin: NPC CharacterBody origin is 0.9 m above the ground because the 1.8 m capsule is centered at the body origin. NavigationAgent3D is a Node and uses its parent Node3D position; it therefore begins above the navmesh by 0.9 m. The first path point remains at the actor's current horizontal position and the controller never receives a non-zero horizontal direction.
+- Added a regression contract requiring a dedicated NavigationAnchor Node3D at ground height and a NavigationAgent3D child under that anchor. RED is expected until the controller provides this anchor.
+- No production code changed in this RED commit. Next: add the anchor as a child of the CharacterBody with its local Y offset derived from the capsule bottom, then verify the real school → residential → cafe traversal.

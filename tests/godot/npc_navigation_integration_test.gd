@@ -52,8 +52,17 @@ func _run_tests() -> void:
 		return
 	_expect(controller.has_method("is_using_navigation_agent") and bool(controller.call("is_using_navigation_agent")), "The live NPC must use NavigationAgent3D rather than the waypoint-only fallback.")
 
-	var nav_agent := controller.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
-	_expect(nav_agent != null, "Mina's CharacterBody3D must own a NavigationAgent3D child.")
+	# The CharacterBody origin is centered in its 1.8 m capsule, while the
+	# navigation surface is at the capsule feet. The NavigationAgent must be
+	# parented under a ground-aligned Node3D anchor rather than the body center.
+	var navigation_anchor := controller.get_node_or_null("NavigationAnchor") as Node3D
+	_expect(navigation_anchor != null, "Mina's movement body must provide a ground-aligned NavigationAnchor.")
+	if navigation_anchor == null:
+		quit(1)
+		return
+	_expect(is_equal_approx(navigation_anchor.global_position.y, 0.0), "NavigationAnchor must align with the walkable ground plane.")
+	var nav_agent := navigation_anchor.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	_expect(nav_agent != null, "The NavigationAgent3D must be parented beneath the ground-aligned anchor.")
 	if nav_agent == null:
 		quit(1)
 		return
