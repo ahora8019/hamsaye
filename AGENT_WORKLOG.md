@@ -396,3 +396,9 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 
 - Core CI run 49191409550 caught a Godot 4.4.1 API mismatch: OS.get_features() is not available. The touch-control script now builds its feature list using OS.has_feature() and passes that list to the tested platform classifier.
 - The previous CI run failed in the pre-existing web export configuration test while loading the shared mobile-controls script; the new Android-specific test was therefore skipped. Re-run Core CI after this correction.
+
+
+## Android SDK workflow compatibility fix — 2026-12-14
+
+- First Android APK workflow attempt failed in android-actions/setup-android because its default package list still requested the retired SDK package named tools.
+- Restricted the setup action's initial package list to platform-tools; the workflow installs the required platform and build-tools packages explicitly in the next step.
