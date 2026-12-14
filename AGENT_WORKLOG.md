@@ -379,3 +379,14 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Implementation commits: session agent `715fa55`, runtime bridge `cf87951`, UI `c2d96af`, scene hookup `4836e24`, mobile TALK button `fc75adc`, UI regression test `c0a6e86`, CI `15a8758`.
 - Current `development` HEAD at this update: `15a875826aefd525a67ff49bdf4fe7608b7c8459`. `main` remains unchanged at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 - Limitations: no natural NPC text generation, voice, player/NPC memory commit policy, device validation, or FPS benchmark. The UI currently submits the player's first turn and waits; a real response producer is the next dependency.
+
+
+## Android compatibility and APK pipeline — 2026-12-14
+
+- Live starting development HEAD: 2aa164dbdae8c74af85210e2ea9036adb0dc34c0.
+- Confirmed the main scene already contains the touch overlay and Talk button, but no Android export preset existed. The updater also requires Android Internet permission.
+- Added Android export preset (ARM64, landscape, immersive, Internet permission) with stable package ID com.ahora8019.hamsaye and project handheld orientation set to landscape.
+- Updated mobile touch controls to detect Android explicitly and calculate scaled, bottom-safe positions for movement, jump and Talk buttons.
+- Added Android export configuration tests and connected them to Core CI.
+- Added a manual/push-triggered Android APK workflow that installs Godot 4.4.1 templates, Java 17 and Android SDK, signs with a temporary CI-only debug key, and uploads a 14-day debug APK artifact. It does not publish to GitHub Releases or use a production signing key.
+- Real-device touch, keyboard/IME, performance, thermal and sustained-session testing remain required before calling the Android build release-ready.

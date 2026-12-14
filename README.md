@@ -207,3 +207,11 @@ AGENT_WORKLOG.md
 Planner پایه در Runtime هر ۵ دقیقه NPCها را به ترتیب شناسه ارزیابی می‌کند. Action Executor پیشنهاد را با decision ID فعلی، سن پیشنهاد، Goal فعال و action ثبت‌شده تطبیق می‌دهد؛ سپس precondition و Handler ثبت‌شده را با snapshot دفاعی فراخوانی می‌کند. request ID پس از اجرای موفق برای جلوگیری از replay نگه‌داری می‌شود. تست فعلی از Handler بی‌اثر استفاده می‌کند؛ هنوز هیچ حرکت NPC، تغییر نیاز، رویداد یا خاطره‌ی gameplay از این مسیر ساخته نمی‌شود. مرحله‌ی بعد ثبت Handlerهای کوچک و authoritative از طریق APIهای مشخص SimulationWorld است.
 
 آخرین Core CI موفق: [49172567775](https://github.com/ahora8019/hamsaye/actions/runs/49172567775)؛ شامل تست Action Execution و کل مجموعه‌ی Godot.
+
+
+### خروجی Android
+
+- پریست Android برای ARM64، حالت افقی و دسترسی اینترنت در export_presets.cfg تعریف شده است.
+- اجرای workflow با نام **Android APK** در GitHub Actions یک APK آزمایشی Debug می‌سازد و آن را به‌صورت Artifact به مدت ۱۴ روز نگه می‌دارد.
+- این APK برای تست است، نه انتشار نهایی؛ امضای انتشار ثابت هنوز تنظیم نشده است. شناسهٔ بستهٔ Android برابر com.ahora8019.hamsaye است و نباید پس از انتشار عوض شود.
+- کنترل‌های لمسی و چیدمان دکمه‌ها تست خودکار دارند؛ تست نهایی روی گوشی واقعی همچنان لازم است.

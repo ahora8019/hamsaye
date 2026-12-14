@@ -223,3 +223,13 @@ Verified implementation head: `2af7777ab179597dbc6a9783b6b756738ffeeacb`
 - Core CI GREEN: [49191139601](https://github.com/ahora8019/hamsaye/actions/runs/49191139601), all configured steps passed, including the three player-conversation tests and updater tests.
 - Current implementation HEAD at this update: `15a875826aefd525a67ff49bdf4fe7608b7c8459`; `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 - Remaining: connect a genuine NPC dialogue response producer without inventing player intent or letting a model write authoritative state; add an explicit player/NPC conversation memory policy only after the exchange semantics are defined. No natural-language model, voice, device test, or FPS benchmark is claimed.
+
+
+## Android compatibility foundation — 2026-12-14
+
+- Added an Android export preset for ARM64, landscape orientation, immersive display, and Internet permission required by the GitHub updater. Package ID is com.ahora8019.hamsaye; keep it stable after distributing an installable build.
+- Set handheld project orientation to landscape and hardened touch-control platform detection for Android/iOS/Web.
+- Reworked touch-button sizing and positions so the movement pad, jump, and Talk controls remain inside the viewport on shorter landscape displays.
+- Added tests/godot/android_export_configuration_test.gd and wired it into Core CI. The test checks Android preset, package identity, ARM64, Internet permission, landscape mode, touch platform detection, and touch overlay bounds.
+- Added an Android APK GitHub Actions workflow. It provisions Java 17, Android SDK, matching Godot 4.4.1 export templates, a CI-only debug keystore, then exports and uploads a debug APK artifact.
+- This is an Android-ready debug build path, not a production release. No release keystore is committed. A real-device test is still required for touch behavior, keyboard/IME, thermal load, frame pacing, and performance.
