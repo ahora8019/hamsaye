@@ -504,3 +504,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - RED contract: `f67c610`; GREEN evidence is pending Core CI [run not yet available at log authoring time].
 - Limitations: no dynamic crowd avoidance, off-mesh links, NavMesh rebaking on runtime world edits, or device performance validation. No real-device testing is claimed.
 - Next: inspect Core CI; fix any baking, pathing, or scene-integration failures before marking S2 complete. Then add obstacle/stuck regression coverage and benchmark the 1/10/50/100 NPC path update cost.
+
+
+## S2 deferred world-root navigation registration fix — 2026-12-14
+
+- Core CI on initial implementation [49196948817](https://github.com/ahora8019/hamsaye/actions/runs/49196948817) passed import, camera, layout, route-graph, adapter and waypoint-controller checks, then failed the new NavigationAgent3D integration test.
+- Root cause from CI logs: FirstSlice attempted to add its NavigationRegion3D sibling while the parent world root was still setting up children; Godot rejected the immediate `add_child()`, so the required region was absent. The region RID was also left unregistered at test exit.
+- Corrected region registration to use `add_child.call_deferred()`. NPC actors now discover the deferred world-root region during snapshot application/physics processing. If a schedule destination was already assigned before the region appears, the movement controller upgrades that existing route to NavigationAgent3D instead of continuing on waypoint fallback.
+- No changes to Presentation camera, mobile UI, materials, or lighting. Next CI must confirm region creation, bake completion, non-empty polygons, and physical school-to-cafe pathing.

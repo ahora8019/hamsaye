@@ -47,8 +47,17 @@ func _ready() -> void:
 
 
 func configure_navigation(region: NavigationRegion3D) -> void:
+	if region == navigation_region:
+		return
 	navigation_region = region
 	navigation_required = region != null
+	if navigation_required and waypoint_index < waypoints.size():
+		# The world-root region may be added deferred while the FirstSlice
+		# scene is building. Preserve the active semantic destination and
+		# upgrade it from fallback locomotion to NavigationAgent3D.
+		_navigation_pending = true
+		_navigation_active = false
+		_navigation_query_started = false
 
 
 func is_using_navigation_agent() -> bool:

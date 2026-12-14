@@ -41,7 +41,7 @@ func _build_npc_navigation_region() -> void:
 	var region := NavigationRegion3D.new()
 	region.name = "NpcNavigationRegion"
 	region.set_script(NPC_NAVIGATION_REGION_SCRIPT)
-	world_root.add_child(region)
+	world_root.add_child.call_deferred(region)
 
 
 func _build_route_graph() -> void:

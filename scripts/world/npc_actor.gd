@@ -22,6 +22,18 @@ var _action_feedback_label: Label3D
 var _action_feedback_remaining: float = 0.0
 
 
+func _bind_navigation_region() -> void:
+	if movement_controller == null or movement_controller.navigation_required:
+		return
+	var slice := get_parent()
+	var world_root := slice.get_parent() if slice != null else null
+	if world_root == null:
+		return
+	var navigation_region := world_root.get_node_or_null("NpcNavigationRegion") as NavigationRegion3D
+	if navigation_region != null:
+		movement_controller.configure_navigation(navigation_region)
+
+
 func _ready() -> void:
 	var slice := get_parent()
 	route_graph = slice.get_node_or_null("LocationRouteGraph")
@@ -36,9 +48,7 @@ func _ready() -> void:
 		return
 
 	movement_controller.route_graph = route_graph
-	var world_root := slice.get_parent()
-	var navigation_region := world_root.get_node_or_null("NpcNavigationRegion") as NavigationRegion3D if world_root != null else null
-	movement_controller.configure_navigation(navigation_region)
+	_bind_navigation_region()
 	movement_controller.global_position = global_position + Vector3(0.0, 0.9, 0.0)
 	_last_footstep_position = movement_controller.global_position
 	if not bool(simulation_runtime.call("register_actor", self)):
@@ -48,6 +58,7 @@ func _ready() -> void:
 func apply_npc_snapshot(npc_state: Dictionary, initial: bool = false) -> void:
 	if npc_state.is_empty() or movement_controller == null:
 		return
+	_bind_navigation_region()
 	var destination_id := str(npc_state.get("location_id", ""))
 	if initial:
 		current_location_id = destination_id
@@ -73,6 +84,7 @@ func apply_npc_snapshot(npc_state: Dictionary, initial: bool = false) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_bind_navigation_region()
 	if _action_feedback_remaining > 0.0:
 		_action_feedback_remaining = maxf(0.0, _action_feedback_remaining - delta)
 		if _action_feedback_remaining <= 0.0 and _action_feedback_label != null:
