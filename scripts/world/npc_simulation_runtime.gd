@@ -10,6 +10,7 @@ const SoundEventBus = preload("res://scripts/simulation/npc_sound_event_bus.gd")
 const PerceptionEvidenceAgent = preload("res://scripts/simulation/npc_perception_evidence_agent.gd")
 const ConversationSessionAgent = preload("res://scripts/simulation/npc_conversation_session_agent.gd")
 const PlayerConversationSessionAgent = preload("res://scripts/simulation/player_conversation_session_agent.gd")
+const NpcResponseProposalAgent = preload("res://scripts/simulation/npc_response_proposal_agent.gd")
 const ActionExecutor = preload("res://scripts/simulation/npc_action_executor.gd")
 
 @export var automatic_schedule: bool = true
@@ -612,6 +613,23 @@ func submit_player_utterance(player_body: Node3D, session_id: String, utterance:
 		utterance,
 		int(resolved.get("absolute_minute", -1))
 	)
+
+
+## Return a non-authoritative NPC response-action proposal for the current player turn.
+## The proposal is never committed automatically; callers must explicitly submit
+## a response through submit_npc_conversation_response after revalidation.
+func propose_npc_conversation_response(player_body: Node3D, session_id: String) -> Dictionary:
+	var session: Dictionary = _player_conversation_session_agent.get_session(session_id)
+	if session.is_empty() or str(session.get("status", "")) != "active":
+		return {}
+	var target_id := str(session.get("target_id", ""))
+	var resolved := _resolve_player_conversation_context(player_body, target_id, "greeting")
+	var context: Dictionary = resolved.get("context", {})
+	if context.is_empty() or str(context.get("location_id", "")) != str(session.get("location_id", "")):
+		return {}
+	var profile: Dictionary = simulation_world.social_profiles.get(target_id, {})
+	var proposal_agent = NpcResponseProposalAgent.new()
+	return proposal_agent.propose(session, context, profile)
 
 
 func submit_npc_conversation_response(player_body: Node3D, session_id: String, response_type: String) -> Dictionary:
