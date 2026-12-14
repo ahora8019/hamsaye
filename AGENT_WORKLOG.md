@@ -592,3 +592,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - The test requires the action to fail closed when schedule destination says park but observed physical presence remains residential, and when energy is sufficient. It then requires one automatic planner-boundary commit after Yui is physically observed at park and her energy is low.
 - The committed result must raise energy within [0, 1], append exactly one typed `npc.need.action.committed` event at park, create Yui's individual `performed` memory, and complete her linked goal.
 - This is a test-only RED contract; the runtime currently registers only `eat_snack`, so `rest_in_park` is expected to remain unregistered and the action acceptance assertion should fail.
+
+
+## S2 NavigationAgent3D — direct parent actor correction — implementation — 2026-12-14
+
+- TDD RED: Core CI [49370396560](https://github.com/ahora8019/hamsaye/actions/runs/49370396560) failed at the newly added direct-parent contract. The previous NavigationAnchor was present at y=0, but Godot's NavigationAgent3D helper controls its immediate parent; the test confirmed the CharacterBody was still at y=0.9 and no direct-child Agent existed.
+- Rebuilt the NPC scene like the Player scene: CharacterBody origin at the floor, capsule CollisionShape3D and Visual offset upward by 0.9 m, NavigationAgent3D directly under Body. NPC actor initialization no longer raises the Body by 0.9 m.
+- This preserves capsule height and visible placement while aligning navigation queries and body motion to the baked ground plane.
+- S2 is still open until the physical school → residential → cafe integration test and full Core CI pass.

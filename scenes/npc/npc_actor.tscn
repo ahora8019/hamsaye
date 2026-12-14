@@ -22,8 +22,10 @@ script = ExtResource("1_actor")
 script = ExtResource("2_movement")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+position = Vector3(0, 0.9, 0)
 shape = SubResource("CapsuleShape_body")
 
 [node name="Visual" type="MeshInstance3D" parent="Body"]
+position = Vector3(0, 0.9, 0)
 mesh = SubResource("CapsuleMesh_body")
 material_override = SubResource("Material_body")
