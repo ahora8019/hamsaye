@@ -12,22 +12,26 @@ func _run_tests() -> void:
 	camera.set_script(load("res://scripts/camera/third_person_camera.gd"))
 	root.add_child(camera)
 
-	camera.apply_look_delta(Vector2(100.0, 50.0), 0.01)
+	if not camera.has_method("apply_look_delta"):
+		_fail("Third-person camera must expose the shared pointer-rotation method.")
+		return
+
+	camera.call("apply_look_delta", Vector2(100.0, 50.0), 0.01)
 	_expect(is_equal_approx(camera.rotation.y, -1.0), "Pointer delta should rotate camera yaw using the supplied sensitivity.")
 	_expect(is_equal_approx(camera.rotation.x, -0.5), "Pointer delta should rotate camera pitch using the supplied sensitivity.")
 
-	camera.apply_look_delta(Vector2.ZERO, 0.01)
+	camera.call("apply_look_delta", Vector2.ZERO, 0.01)
 	_expect(is_equal_approx(camera.rotation.x, -0.5), "Zero pointer delta should preserve the current camera orientation.")
 
-	camera.apply_look_delta(Vector2(0.0, -10000.0), 0.01)
+	camera.call("apply_look_delta", Vector2(0.0, -10000.0), 0.01)
 	_expect(
-		is_equal_approx(camera.rotation.x, deg_to_rad(camera.maximum_pitch_degrees)),
+		is_equal_approx(camera.rotation.x, deg_to_rad(camera.get("maximum_pitch_degrees"))),
 		"Camera pitch must clamp to the configured maximum."
 	)
 
-	camera.apply_look_delta(Vector2(0.0, 10000.0), 0.01)
+	camera.call("apply_look_delta", Vector2(0.0, 10000.0), 0.01)
 	_expect(
-		is_equal_approx(camera.rotation.x, deg_to_rad(camera.minimum_pitch_degrees)),
+		is_equal_approx(camera.rotation.x, deg_to_rad(camera.get("minimum_pitch_degrees"))),
 		"Camera pitch must clamp to the configured minimum."
 	)
 
@@ -44,3 +48,8 @@ func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures += 1
 		push_error(message)
+
+
+func _fail(message: String) -> void:
+	push_error(message)
+	quit(1)
