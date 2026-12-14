@@ -512,3 +512,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Root cause from CI logs: FirstSlice attempted to add its NavigationRegion3D sibling while the parent world root was still setting up children; Godot rejected the immediate `add_child()`, so the required region was absent. The region RID was also left unregistered at test exit.
 - Corrected region registration to use `add_child.call_deferred()`. NPC actors now discover the deferred world-root region during snapshot application/physics processing. If a schedule destination was already assigned before the region appears, the movement controller upgrades that existing route to NavigationAgent3D instead of continuing on waypoint fallback.
 - No changes to Presentation camera, mobile UI, materials, or lighting. Next CI must confirm region creation, bake completion, non-empty polygons, and physical school-to-cafe pathing.
+
+
+## S2 navigation bake source-geometry correction — 2026-12-14
+
+- Core CI on deferred-registration commit [49197047532](https://github.com/ahora8019/hamsaye/actions/runs/49197047532) passed project import, smoke, camera, layout, route graph, adapter, and waypoint controller tests, but the NavigationAgent3D integration test failed because the runtime bake produced zero polygons.
+- Root cause: relying on implicit root-child geometry discovery did not capture the procedurally generated collider geometry in this runtime-created NavigationRegion3D.
+- Changed to explicit `SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN` with the `npc_navigation_geometry` group. The world Ground collider and generated static building colliders are now explicitly tagged as navigation bake sources. The navigation bake still parses static colliders only; dynamic NPC/player bodies and decorative meshes are excluded.
+- Next CI must confirm non-empty polygons and actual route traversal. If the bake remains empty, inspect the NavigationServer source-geometry parser directly rather than weakening the integration assertion.

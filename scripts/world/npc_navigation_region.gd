@@ -10,7 +10,8 @@ var navigation_failure_reason: String = ""
 func _ready() -> void:
 	var nav_mesh := NavigationMesh.new()
 	nav_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	nav_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
+	nav_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	nav_mesh.geometry_source_group_name = &"npc_navigation_geometry"
 	nav_mesh.geometry_collision_mask = 1
 	nav_mesh.agent_radius = 0.35
 	nav_mesh.agent_height = 1.8

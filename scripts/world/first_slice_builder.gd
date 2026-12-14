@@ -38,6 +38,9 @@ func _build_npc_navigation_region() -> void:
 	if world_root == null:
 		push_error("FirstSlice cannot create NPC navigation without a world root.")
 		return
+	var ground := world_root.get_node_or_null("Ground") as StaticBody3D
+	if ground != null:
+		ground.add_to_group("npc_navigation_geometry")
 	var region := NavigationRegion3D.new()
 	region.name = "NpcNavigationRegion"
 	region.set_script(NPC_NAVIGATION_REGION_SCRIPT)
@@ -132,6 +135,7 @@ func _build_outer_hills() -> void:
 
 func _add_solid_box(parent: Node3D, node_name: String, size: Vector3, position: Vector3, color: Color) -> void:
 	var body := StaticBody3D.new()
+	body.add_to_group("npc_navigation_geometry")
 	body.name = node_name
 	body.position = position
 	var collision := CollisionShape3D.new()
