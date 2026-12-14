@@ -343,3 +343,16 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Confirmed the real FirstSlice runtime auto-executes Mina's eat_snack action only at the five-minute planner boundary after the Actor reports physical presence in cafe.
 - The integration test checks the action is not committed at minute 424, then is committed at minute 425, and verifies the performed memory and visible Eating feedback on the same scene Actor.
 - Full Core CI [49174454611](https://github.com/ahora8019/hamsaye/actions/runs/49174454611) passed all 34 configured steps. The test deliberately positions the Actor in cafe; the natural school-to-cafe waypoint journey plus action remains the next full vertical-slice verification.
+
+
+## Natural route-to-action integration — 2026-12-14
+
+- Added `tests/godot/npc_autonomous_route_action_test.gd` and a dedicated Core CI step. It loads the real FirstSlice scene and verifies Mina's uninterrupted CharacterBody3D route from school through residential to cafe without teleporting.
+- The test freezes automatic clock advancement, triggers the 07:01 schedule transition, checks authored intermediate waypoints, waits for route-graph-backed physical cafe presence, and then advances to the next five-minute planner boundary.
+- On successful arrival, the runtime commits exactly one `eat_snack` action; the test verifies the authoritative action event, Mina's performed memory, and the Actor's visible Eating feedback.
+- Initial RED run [49189357279](https://github.com/ahora8019/hamsaye/actions/runs/49189357279) exposed a real spawn collision: Mina and Yui shared the residential route anchor. Diagnostic position showed Mina stopped just outside the waypoint while Yui's CharacterBody3D occupied the target.
+- Fixed spawn placement in `first_slice_builder.gd`: Yui now starts offset from the residential anchor while remaining inside the authored residential region. Added a regression assertion for non-overlapping NPC spawn bodies.
+- Final GREEN Core CI [49189819685](https://github.com/ahora8019/hamsaye/actions/runs/49189819685) passed all 34 configured steps, including the new natural-route/action scenario.
+- Implementation commits: test + CI `5d50595`, diagnostic `a7f5e0b`, spawn separation `1e69783`, final regression assertion/test `9e4d95a`.
+- Current `development` HEAD: `9e4d95a6a9032641bcda6d138a5c70696bb40006`. `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
+- Limitations: the graph still uses waypoint locomotion, not NavMesh/NavigationServer or full obstacle avoidance; only one gameplay Action is implemented. No local Godot run, real-device test, FPS benchmark, successful Web Preview, or deployment is claimed.
