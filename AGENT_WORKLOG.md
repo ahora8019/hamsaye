@@ -642,3 +642,21 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - The stale assertion queried `get_desired_velocity()` immediately after schedule destination assignment. In navigation mode this API intentionally returns the currently applied Body velocity, which is still zero until the first physics tick; it does not synchronously calculate the next NavigationServer steering vector.
 - Updated the Actor integration test to assert the navigation request is accepted/pending or active immediately, while retaining the existing 30-physics-frame assertion that the CharacterBody actually moves. This preserves the physical behavior gate instead of weakening it.
 - Re-run the full Core CI; S2 is not reported fully closed until all later Actor, autonomous route/action and simulation tests pass.
+
+
+## S2 NavigationAgent3D — COMPLETE — 2026-12-14
+
+- Root cause: the baked NavigationMesh start point was projected to `(0.0, 0.5, -8.0)` while the CharacterBody floor origin was `(0.0, 0.0, -8.0)`. The 0.5 m vertical-only start offset flattened to zero horizontal steering, leaving the Agent at path index 0.
+- Fix: raised `path_desired_distance` to `max(arrival_radius, 0.75)` to consume the projected start waypoint while keeping the final target threshold and horizontal physical-arrival check strict. The Agent is a direct child of the ground-level CharacterBody; the collision capsule and visual remain offset +0.9 m.
+- The NavigationAgent3D scene test passed on commit `0f76c8804fc62b331dc64a3986729c7e8a8f4959`: 109 polygon bake, synchronized shared map, physical movement across school → residential → cafe and verified cafe presence.
+- A later full Core CI exposed a stale Actor integration assertion that queried applied velocity synchronously before the first physics tick. Updated the test to assert the navigation request was accepted and retained the real 30-physics-frame CharacterBody displacement requirement.
+- Final GREEN: Core CI [49373348163](https://github.com/ahora8019/hamsaye/actions/runs/49373348163) passed all 44 configured steps on verified head `daf3aa81e5846c4a0911e4b994f381f5ff30dff7`, including NavigationAgent3D, autonomous route/action and NPC Actor integration.
+- Web/PWA export [49373348180](https://github.com/ahora8019/hamsaye/actions/runs/49373348180) succeeded on the same head. Android debug APK [49373022685](https://github.com/ahora8019/hamsaye/actions/runs/49373022685) succeeded on the immediately preceding code head `0f76c880`; the remaining commit only changes a test assertion and Worklog.
+- S2 is complete. Remaining nav limitations: RVO/crowd avoidance is disabled pending profiling; runtime NavMesh rebaking and obstacle-dynamic updates are not implemented. No physical-device test or FPS benchmark is claimed.
+
+## S4 Action Execution — first two NPC actions verified — 2026-12-14
+
+- `eat_snack` and `rest_in_park` now share the same validated ActionExecutor → SimulationWorld commit boundary.
+- Yui's `rest_in_park` test proves schedule destination does not substitute for physical presence, sufficient energy rejects the action, and only a tired NPC observed at park can recover energy and create one typed authoritative event plus a personal performed memory.
+- NPC Actor integration verifies the Resting cue as well as the existing Eating cue. Both Runtime and Actor tests passed in Core CI [49373348163](https://github.com/ahora8019/hamsaye/actions/runs/49373348163).
+- Two tested action vertical slices are complete; additional reversible activities and interrupt/cancellation rules remain in S4.

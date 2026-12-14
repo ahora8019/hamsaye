@@ -3,7 +3,7 @@
 Last reviewed: 2026-12-14  
 Repository: `ahora8019/hamsaye`  
 Active branch: `development`  
-Source review baseline: `4a0d1c0a910d47a6e167f354e810353fbc9abd9a`  
+Verified implementation head: `daf3aa81e5846c4a0911e4b994f381f5ff30dff7`  
 `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 
 ## Active technology
@@ -22,38 +22,39 @@ Source review baseline: `4a0d1c0a910d47a6e167f354e810353fbc9abd9a`
 - Authoritative World Event Log, per-NPC personal memory and provenance-aware validation.
 - Proposal-only Decision pipeline with deterministic five-minute planner cadence, interrupt handling, goal lifecycle and defensive snapshots.
 - `eat_snack`: Mina must be physically present at cafe; hunger decreases, one authoritative action event is recorded and Mina receives a personal `performed` memory.
-- `rest_in_park`: NPC must be physically present at park and energy must be at or below 0.65; energy recovers by 0.30 (clamped to 1.0), one authoritative action event and personal `performed` memory are recorded. Runtime acceptance test passed on current Core CI before the NavAgent step.
+- `rest_in_park`: NPC must be physically present at park and energy must be at or below 0.65; energy recovers by 0.30 (clamped to 1.0), one authoritative action event and personal `performed` memory are recorded. Runtime and Actor presentation tests both passed in full Core CI.
 - Runtime ActionExecutor revalidates the current decision ID, suggestion age, active goal, handler registration, precondition and duplicate request ID before dispatch.
 - Visual perception with horizontal field of view, range and physics LOS; independent hearing, distance/occlusion attenuation, transient footstep events and bounded per-NPC auditory evidence.
 - NPC conversation sessions, player conversation UI/session infrastructure, preservation of original player text and deterministic response-action proposals. Natural-language text generation, speech and LLM integration are not implemented.
 - Structural snapshot tests for 2/10/50/100 NPCs. These are not timed performance benchmarks.
 
-## S2 — NavigationAgent3D (in progress)
+## S2 — NavigationAgent3D (complete)
 
-- `NavigationRegion3D` runtime bake consumes explicitly grouped static ground/building collision geometry. Last observed bake produced 109 polygons and a synchronized shared NavigationServer map.
-- `LocationRouteGraph` remains responsible for semantic schedule destinations and high-level route anchors.
-- Current NPC body layout follows Godot's parent-actor contract: CharacterBody root at ground height; 1.8 m capsule and visual offset upward by 0.9 m; NavigationAgent3D is a direct child of the CharacterBody it steers.
-- The integration test requires physical movement from school through residential to cafe; mesh existence, path reachability or waypoint-only movement are not sufficient acceptance evidence.
-- Last observed Core CI on this baseline had passed import, smoke, camera, mobile layout, first-slice, route graph, adapter, waypoint movement and ActionExecutor tests. NavigationAgent integration was still running. See [Core CI run 49372396905](https://github.com/ahora8019/hamsaye/actions/runs/49372396905).
-- New diagnostics record navigation path points/index, next path position, desired steering velocity, body velocity, floor state and collision count. The current root issue is not closed until this evidence shows physical travel and the full workflow passes.
-- RVO/crowd avoidance remains disabled pending measured performance. Runtime NavMesh rebaking is not implemented.
+- `NavigationRegion3D` runtime bake consumes explicitly grouped static ground/building collision geometry. The verified scene bake produced 109 polygons and a synchronized shared NavigationServer map.
+- `LocationRouteGraph` remains responsible for semantic schedule destinations and high-level route anchors; NavigationAgent3D handles local path following between anchors.
+- NPC body layout follows Godot's parent-actor contract: CharacterBody root at ground height; 1.8 m capsule and visual offset upward by 0.9 m; NavigationAgent3D is a direct child of the CharacterBody it steers.
+- The baked NavMesh start point was projected 0.5 m above the Body's ground origin. Raising `path_desired_distance` to `max(arrival_radius, 0.75)` allows the Agent to consume that initial voxel waypoint without weakening the final horizontal arrival check.
+- Scene integration proves Mina physically traverses school → residential → cafe without teleporting and reports cafe presence only after the body enters the authored region. The autonomous route/action vertical slice then proves `eat_snack` commits only after physical arrival.
+- Full Core CI [49373348163](https://github.com/ahora8019/hamsaye/actions/runs/49373348163) passed all 44 configured steps, including NavigationAgent3D integration, Actor integration and the natural route/action test.
+- RVO/crowd avoidance remains disabled pending measured crowd performance; runtime NavMesh rebaking is not implemented.
 
-## S4 — Action Execution (first vertical slice)
+## S4 — Action Execution (first vertical slices complete)
 
-- Both snack and park-rest use the same validated action boundary.
-- Yui's park-rest Runtime test has passed in the current Core CI run, including rejection while schedule destination and physical presence differ, rejection while energy is sufficient, and successful automatic commit at the planner cadence with energy recovery, event, performed memory and goal completion.
-- The real Actor's Resting visual cue is covered by the scene-level NPC actor integration test later in the workflow; that step has not yet run because the NavAgent acceptance test is first failing/long-running.
+- Both `eat_snack` and `rest_in_park` use the same validated ActionExecutor → SimulationWorld commit boundary.
+- Runtime tests prove schedule destination alone is insufficient, correct physical presence is required, the need threshold is checked, and rejected attempts have no authoritative side effects.
+- A successful park-rest commit recovers energy, writes one typed event, creates Yui's personal performed memory and completes the linked goal.
+- Actor integration verifies the temporary `Eating` and `Resting` feedback labels. Full Core CI [49373348163](https://github.com/ahora8019/hamsaye/actions/runs/49373348163) passed the Runtime and Actor integration suites.
 
 ## Current CI and exports
 
-- Core CI run [49372396905](https://github.com/ahora8019/hamsaye/actions/runs/49372396905): Import, smoke, presentation, first-slice, route graph, adapter, waypoint controller and ActionExecutor tests succeeded; NavAgent scene integration is in progress.
-- Web/PWA export run [49372396753](https://github.com/ahora8019/hamsaye/actions/runs/49372396753) succeeded on this source baseline.
-- Android debug APK run [49372396810](https://github.com/ahora8019/hamsaye/actions/runs/49372396810) is still in progress at review time. It is not a production-signed release.
+- Core CI [49373348163](https://github.com/ahora8019/hamsaye/actions/runs/49373348163) succeeded on verified implementation head `daf3aa81`: all 44 configured steps passed, including NavigationAgent3D physical travel, autonomous route/action, ActionExecutor, Actor feedback and all existing simulation/social/dialogue/memory tests.
+- Web/PWA export [49373348180](https://github.com/ahora8019/hamsaye/actions/runs/49373348180) succeeded on the same head.
+- Android Debug APK workflow [49373022685](https://github.com/ahora8019/hamsaye/actions/runs/49373022685) succeeded on the immediately preceding code head `0f76c880`; subsequent changes to `daf3aa81` only adjusted an integration assertion and Worklog. The artifact is debug-signed, not a production release.
 - No local Godot editor run, physical-device test, FPS benchmark, thermal test or production release is claimed.
 
 ## Known limitations
 
-- NavAgent scene integration has not yet passed the physical school-to-cafe acceptance test; dynamic crowd avoidance is not active.
+- Dynamic crowd avoidance/RVO is not active pending measured performance; runtime NavMesh rebaking is not implemented.
 - More gameplay actions, long-running action interrupts/cancellation and real-time interaction loops remain future work.
 - No natural-language dialogue generator, speech playback, voice recognition or persistent player/NPC conversation memory policy.
 - No persistent save/load, deterministic replay, simulation LOD or timed 100-NPC performance benchmark.
@@ -62,8 +63,8 @@ Source review baseline: `4a0d1c0a910d47a6e167f354e810353fbc9abd9a`
 
 ## Immediate next work
 
-1. Close S2 with real CharacterBody movement through the baked NavigationServer path, then add obstacle/unreachable/stuck regression cases.
-2. Finish S4 scene-level confirmation of Yui's Resting feedback and expand with reversible actions such as sit/read/buy food.
+1. Add obstacle, unreachable-target, stuck and repath regression coverage to the now-verified S2 navigation layer.
+2. Expand S4 with reversible actions such as sit/read/buy food and define interruption/cancellation for longer actions.
 3. Extend S3 with object/environment perception and an evidence-to-memory promotion policy while keeping sensing read-only.
 4. Implement bounded memory retrieval and deterministic NPC response composition before introducing a language model.
 5. Add persistent save/restore and deterministic replay before expanding simulation scale.

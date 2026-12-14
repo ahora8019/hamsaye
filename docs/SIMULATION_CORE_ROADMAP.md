@@ -30,24 +30,24 @@
 **معیار خروج:** تست‌های GoalAgent، Planner Runtime و First Slice سبز باشند.
 
 ### S2 — NavigationAgent3D و حرکت فیزیکی
-**وضعیت: 🟡 در حال انجام**
+**وضعیت: ✅ تکمیل‌شده؛ Core CI سبز**
 
-پیاده‌سازی موجود:
+پیاده‌سازی و شواهد:
 - LocationRouteGraph مقصدهای معنایی و anchorهای سطح بالا را مشخص می‌کند.
 - NavigationRegion3D هنگام اجرا از Colliderهای ثابت زمین و ساختمان‌ها bake می‌شود.
 - NPC برای مسیر محلی از NavigationAgent3D استفاده می‌کند؛ readiness، انتظار برای sync نقشه، وضعیت مسیر، رسیدن، مسیر ناممکن و repath محدود مدیریت می‌شوند.
 - NPC CharacterBody در ارتفاع زمین قرار دارد، capsule و visual در ارتفاع +۰٫۹ متر هستند و NavigationAgent3D فرزند مستقیم همان Body است تا بدنه‌ای را هدایت کند که `move_and_slide()` را اجرا می‌کند.
 
-**مانع فعلی:** NavMesh معتبر و مسیر قابل‌دسترسی ساخته می‌شود، اما تست صحنه هنوز حرکت واقعی Mina را تأیید نکرده است. تشخیص دقیق از مسیر بعدی، path index، steering velocity و برخوردهای فیزیکی در حال انجام است.
+**یافتهٔ تعیین‌کننده:** NavigationMesh نقطه شروع را در y=0.5 برمی‌گرداند، درحالی‌که CharacterBody در سطح collider و y=0 قرار دارد. آستانهٔ `path_desired_distance` از ۰٫۳۵ به `max(arrival_radius, 0.75)` افزایش یافت تا Agent از waypoint آغازینِ projectionشده عبور کند؛ آستانهٔ رسیدن نهایی و بررسی ورود افقی به منطقه حفظ شده‌اند.
 
-**معیار خروج:**
-1. Mina بدون teleport از نقطه شروع مدرسه حرکت کند.
-2. Agent مستقیماً CharacterBody را روی NavMesh هدایت کند.
-3. Mina مسیر school → residential → cafe را طی کند.
-4. حضور در cafe فقط پس از ورود فیزیکی بدنه به محدوده ثبت شود.
-5. کل Core CI، از جمله تست مسیر طبیعی و Action پس از رسیدن، سبز شود.
+**معیارهای خروج که اکنون پاس شده‌اند:**
+1. Mina بدون teleport از نقطه شروع مدرسه حرکت می‌کند.
+2. Agent مستقیم CharacterBody را روی NavMesh هدایت می‌کند.
+3. Mina مسیر school → residential → cafe را طی می‌کند.
+4. حضور در cafe فقط پس از ورود فیزیکی بدنه به محدوده ثبت می‌شود.
+5. Core CI کامل، شامل تست مسیر طبیعی و Action پس از رسیدن، سبز شده است.
 
-صرف وجود polygon یا معتبر بودن path برای بستن S2 کافی نیست. اجتناب جمعیتی/RVO تا زمان پروفایلینگ فعال نمی‌شود.
+شاهد پذیرش: [Core CI با ۴۴ مرحلهٔ موفق](https://github.com/ahora8019/hamsaye/actions/runs/49373348163). اجتناب جمعیتی/RVO تا زمان پروفایلینگ فعال نمی‌شود.
 
 ### S3 — Perception و دانش شخصی
 **وضعیت: 🟡 زیرساخت پایه موجود؛ پوشش معنایی جهان ناقص**
@@ -65,14 +65,14 @@
 **معیار خروج:** شواهد فقط به NPC مشاهده‌گر برسند، انقضا deterministic باشد، ادراک به‌تنهایی رویداد قطعی نسازد و فقط evidence تأییدشده بتواند به حافظه شخصی ارتقا یابد.
 
 ### S4 — Goal Execution و Actionهای NPC
-**وضعیت: 🟡 مرز اجرا موجود؛ دو vertical slice در حال اعتبارسنجی**
+**وضعیت: ✅ دو vertical slice تأییدشده؛ گسترش Actionها ادامه دارد**
 
 موجود:
 - ActionExecutor جدا از Decision و با Handler و Precondition ثبت‌شده.
 - Runtime پیش از dispatch شناسه تصمیم، سن پیشنهاد، Goal فعال، Handler، شرط اجرا و request ID تکراری را بررسی می‌کند.
 - `eat_snack`: حضور Mina در cafe لازم است؛ hunger کم می‌شود و رویداد authoritative و حافظه performed ساخته می‌شود.
 - `rest_in_park`: حضور فیزیکی در park و energy حداکثر ۰٫۶۵ لازم است؛ انرژی ۰٫۳۰ بازیابی می‌شود و event/memory شخصی ثبت می‌شوند.
-- تست Runtime هر دو Action در CI فعلی سبز شده است؛ تست scene-level بازخورد بصری Resting باید در ادامه workflow اجرا شود.
+- تست Runtime هر دو Action و تست Scene-level بازخوردهای Actor با برچسب‌های Eating و Resting در Core CI موفق شده‌اند. شاهد: [49373348163](https://github.com/ahora8019/hamsaye/actions/runs/49373348163).
 
 ادامه:
 - Actionهای کوچک و برگشت‌پذیر مثل نشستن، خواندن و خرید غذا.
@@ -115,12 +115,14 @@
 
 ## ترتیب اجرای کار در ادامه
 
-1. بستن S2 با حرکت واقعی در صحنه و سپس افزودن تست obstacle/unreachable/stuck.
-2. تکمیل تست scene-level برای Resting و گسترش Actionهای برگشت‌پذیر.
+1. افزودن تست obstacle/unreachable/stuck/repath به لایهٔ ناوبری S2 که اکنون تأیید شده است.
+2. گسترش Actionهای برگشت‌پذیر مثل نشستن، خواندن و خرید غذا و تعریف interruption/cancellation برای Actionهای طولانی.
 3. توسعه perception اشیا و سیاست evidence-to-memory در S3.
 4. memory retrieval و پاسخ deterministic در S5 پیش از هر LLM.
 5. save/restore و replay deterministic پیش از افزایش جمعیت شبیه‌سازی.
 6. benchmark زمانی S6 و پروفایلینگ قبل از فعال‌سازی crowd avoidance.
+
+**وضعیت نهایی این نوبت:** S1 و S2 تکمیل شده‌اند؛ S4 دو Action واقعی و تست‌شده دارد. S3 هنوز به perception اشیا و سیاست evidence-to-memory، S5 به پاسخ طبیعی مبتنی بر Memory Retrieval و S6 به benchmark زمانی نیاز دارد.
 
 ## قواعد تغییر و انتشار
 
