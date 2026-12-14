@@ -65,6 +65,7 @@ func _run_tests() -> void:
 			reached_cafe = true
 			break
 
+	print("AUTONOMOUS_ROUTE_DIAGNOSTIC start=%s end=%s velocity=%s waypoint=%d/%d floor=%s presence=%s" % [str(start_position), str(controller.global_position), str(controller.velocity), controller.waypoint_index, controller.waypoints.size(), str(controller.is_on_floor()), str(runtime.get_npc_snapshot("mina").get("presence", {}))])
 	_expect(reached_cafe, "Mina must physically walk from school through the route graph and reach cafe.")
 	_expect(
 		controller.global_position.distance_to(start_position) > 20.0,
