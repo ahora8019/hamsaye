@@ -16,9 +16,9 @@ func _run_tests() -> void:
 		_fail("Third-person camera must expose the shared pointer-rotation method.")
 		return
 
-	camera.call("apply_look_delta", Vector2(100.0, 50.0), 0.01)
+	camera.call("apply_look_delta", Vector2(100.0, 20.0), 0.01)
 	_expect(is_equal_approx(camera.rotation.y, -1.0), "Pointer delta should rotate camera yaw using the supplied sensitivity.")
-	_expect(is_equal_approx(camera.rotation.x, -0.5), "Pointer delta should rotate camera pitch using the supplied sensitivity.")
+	_expect(is_equal_approx(camera.rotation.x, -0.2), "Pointer delta should rotate camera pitch using the supplied sensitivity.")
 
 	camera.call("apply_look_delta", Vector2.ZERO, 0.01)
 	_expect(is_equal_approx(camera.rotation.x, -0.5), "Zero pointer delta should preserve the current camera orientation.")
