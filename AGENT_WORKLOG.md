@@ -611,3 +611,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - New Runtime test already added in the preceding RED commit verifies schedule-vs-presence separation, sufficient-energy rejection, one automatic park-rest commit, energy recovery, a typed event, performed memory and goal completion.
 - The Core CI workflow will move ActionExecutor tests before the longer NavigationAgent integration gate so the two failing slices are independently diagnosable.
 - CI verification is pending; no S4 or S2 completion claim is made until the new run passes.
+
+
+## S2 diagnostics and independent action CI gate — 2026-12-14
+
+- Core CI on direct-body layout commit `3e65ce7c38df7cb04f99c3a099f7a610df34b372` passed import, smoke, presentation, first-slice, route graph, adapter and waypoint-controller checks. NavigationAgent integration still failed: region polygons=109, map valid/iteration=1, direct Agent parent=Body, Body origin=(0,0,-8), but Mina remained stationary. S2 remains open.
+- Added per-physics diagnostic capture of the actual next path position and desired horizontal velocity. The scene test now also reports NavigationAgent path index and full path, floor state and collision count. This distinguishes a path-progress issue from CharacterBody collision or a zero steering vector.
+- Moved the focused ActionExecutor Runtime test before the longer NavigationAgent integration step in Core CI. This ensures the new Yui park-rest acceptance test runs and reports its own outcome even while S2 is still under investigation.
+- Corrected the First Slice test message: schedule-matched Yui must not rest while physical presence remains residential.

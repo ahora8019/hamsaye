@@ -23,6 +23,8 @@ var navigation_failed: bool = false
 var navigation_failure_reason: String = ""
 var navigation_arrived: bool = false
 var navigation_repath_count: int = 0
+var last_navigation_next_position: Vector3 = Vector3.ZERO
+var last_navigation_desired_velocity: Vector3 = Vector3.ZERO
 
 var _navigation_pending: bool = false
 var _navigation_active: bool = false
@@ -168,15 +170,18 @@ func _get_navigation_desired_velocity(delta: float) -> Vector3:
 			return Vector3.ZERO
 		next_position = navigation_agent.get_next_path_position()
 
+	last_navigation_next_position = next_position
 	var offset := next_position - global_position
 	offset.y = 0.0
 	if offset.length_squared() <= 0.0001:
+		last_navigation_desired_velocity = Vector3.ZERO
 		_unreachable_frames += 1
 		if _unreachable_frames > MAX_UNREACHABLE_FRAMES and navigation_agent.get_current_navigation_path().size() <= 1:
 			_fail_navigation("empty_navigation_path")
 		return Vector3.ZERO
 
 	var desired := offset.normalized() * maxf(move_speed, 0.0)
+	last_navigation_desired_velocity = desired
 	_update_stuck_state(delta, desired)
 	return desired
 

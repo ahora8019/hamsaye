@@ -35,6 +35,8 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/npc_location_adapter_test.gd
       - name: Run NPC movement controller tests
         run: godot --headless --path . --script res://tests/godot/npc_movement_controller_test.gd
+      - name: Run NPC action execution runtime tests
+        run: godot --headless --path . --script res://tests/godot/npc_action_execution_runtime_test.gd
       - name: Run NPC NavigationAgent3D integration tests
         timeout-minutes: 2
         run: timeout 120s godot --headless --path . --script res://tests/godot/npc_navigation_integration_test.gd
@@ -58,8 +60,6 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/npc_runtime_authority_test.gd
       - name: Run NPC planner runtime tests
         run: godot --headless --path . --script res://tests/godot/npc_planner_runtime_test.gd
-      - name: Run NPC action execution runtime tests
-        run: godot --headless --path . --script res://tests/godot/npc_action_execution_runtime_test.gd
       - name: Run web export configuration tests
         run: godot --headless --path . --script res://tests/godot/web_export_configuration_test.gd
       - name: Run simulation clock tests

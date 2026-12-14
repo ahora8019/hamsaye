@@ -60,7 +60,7 @@ func _run_tests() -> void:
 			for event in runtime.get("simulation_world").event_log.snapshot():
 				if str(event.get("event_type", "")) == "npc.need.action.committed":
 					committed_action_count += 1
-			_expect(committed_action_count == 0, "A schedule-matched goal remains advisory until an authoritative action handler exists.")
+			_expect(committed_action_count == 0, "Yui must not rest until her physical presence is verified at the park.")
 
 	if failures > 0:
 		push_error("Hamsaye first-slice layout tests failed: %d" % failures)
