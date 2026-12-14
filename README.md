@@ -215,3 +215,10 @@ Planner پایه در Runtime هر ۵ دقیقه NPCها را به ترتیب ش
 - اجرای workflow با نام **Android APK** در GitHub Actions یک APK آزمایشی Debug می‌سازد و آن را به‌صورت Artifact به مدت ۱۴ روز نگه می‌دارد.
 - این APK برای تست است، نه انتشار نهایی؛ امضای انتشار ثابت هنوز تنظیم نشده است. شناسهٔ بستهٔ Android برابر com.ahora8019.hamsaye است و نباید پس از انتشار عوض شود.
 - کنترل‌های لمسی و چیدمان دکمه‌ها تست خودکار دارند؛ تست نهایی روی گوشی واقعی همچنان لازم است.
+
+
+### NPC response proposal foundation
+
+Player-to-NPC conversations now have a deterministic, non-authoritative response-action proposal layer. It validates the active turn and matching dialogue context, then proposes a supported action such as `answer` or `ask_back`. Authored response preferences take precedence; otherwise the policy uses only bounded context signals. Proposals do not commit turns, world events, or memories. The runtime caller must explicitly submit a selected action through the existing session validation path.
+
+This is not natural-language dialogue generation: NPC response text, speech, and LLM integration are not implemented.
