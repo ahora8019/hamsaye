@@ -402,3 +402,14 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 
 - First Android APK workflow attempt failed in android-actions/setup-android because its default package list still requested the retired SDK package named tools.
 - Restricted the setup action's initial package list to platform-tools; the workflow installs the required platform and build-tools packages explicitly in the next step.
+
+
+## NPC response proposal foundation — 2026-12-14
+
+- Added `HamsayeNpcResponseProposalAgent`, a deterministic, read-only policy that proposes one supported response action for a live player-to-NPC turn.
+- Proposal requires an active session, the NPC to own the next turn, the last accepted turn to be the player's utterance, and matching target/location dialogue context.
+- Authored `response_preferences` are considered in order; absent a preference, ask-mode and recent-sound contexts propose `ask_back`, otherwise the conservative default is `answer`.
+- Proposals are explicitly non-authoritative and include source, reason, and conservative confidence. They do not append turns, world events, or memories.
+- Runtime exposes `propose_npc_conversation_response(player_body, session_id)`; the caller must explicitly submit the chosen response through the existing validated response API.
+- Added standalone agent tests and runtime assertions; Core CI run triggered by these commits is still being checked.
+- This is response-action selection only: no natural-language generation, speech, model integration, or response text exists yet.
