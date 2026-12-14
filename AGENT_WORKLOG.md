@@ -547,3 +547,15 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Added the focused test to Core CI immediately after the camera test so Presentation validation runs before unrelated Simulation Core tests.
 - Scope is limited to Presentation UI and its tests; no NPC runtime, planner, schedule, or world simulation files changed.
 - Physical-device safe-area, multi-touch, readability, and real-frame visual verification remain pending.
+
+
+## Repository hygiene and state reconciliation — 2026-12-14
+
+- Reviewed the live `development` source HEAD `b2189364db75ab1440b2ef6ff8f357c242c85c3e`, its recursive tree, recent commits, branch comparison, README, project-state document, workflows and current Actions runs.
+- The repository has only `main` and `development`. Their histories are divergent; no merge, rebase, reset, force update, branch creation or branch deletion was attempted. `main` was not modified.
+- Kept the React/Three.js/Vite prototype and its small TypeScript test in place: repository policy explicitly preserves them as historical reference pending separate review. Kept `web/offline.html` because it is used by the active Godot Web/PWA export preset.
+- Removed `export_presets.cfg` from `.gitignore` because the tracked Godot Web and Android presets are required configuration, not generated output.
+- Fixed the Web Preview workflow credential gate. GitHub Actions does not permit direct `secrets.*` references in step `if` expressions; a short credential-check step now exposes only an `available=true/false` output, and deployment/skipped-deployment steps branch on that output. Token contents are not printed.
+- Reconciled README and `docs/PROJECT_STATE.md` with the current architecture: schedule-aware Mina/Yui goals, the real `eat_snack` commit path, player conversation UI and response-proposal limitation, and the NavigationAgent3D status. The docs no longer claim that an old waypoint test proves NavMesh integration.
+- Verification at the time of review: Android APK run [49247148601](https://github.com/ahora8019/hamsaye/actions/runs/49247148601) succeeded. Core CI run [49247148306](https://github.com/ahora8019/hamsaye/actions/runs/49247148306) had reached the NavigationAgent3D integration test but had not completed. The previous Web Preview run [49247145784](https://github.com/ahora8019/hamsaye/actions/runs/49247145784) failed before a runner job was created; the corrected workflow must be verified by its next run.
+- Scope: documentation, tracked-export ignore hygiene and CI workflow credential gating only. No NPC gameplay logic, player movement, camera, controls or world simulation code changed.

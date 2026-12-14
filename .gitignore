@@ -2,8 +2,8 @@
 .godot/
 .import/
 export.cfg
-export_presets.cfg
 mono/
+# export_presets.cfg is intentionally tracked for the Godot Web and Android export pipelines.
 
 # Legacy web prototype dependencies/build output
 node_modules/

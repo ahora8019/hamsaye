@@ -36,15 +36,25 @@ jobs:
         run: |
           cd build/web
           zip -r ../../hamsaye-iphone-pwa.zip .
+      - name: Check Cloudflare deployment credentials
+        id: cloudflare-credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Deploy public iPhone preview to Cloudflare Pages
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        if: ${{ steps.cloudflare-credentials.outputs.available == 'true' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: e47b60737a4663198bc9440fcf908134
         run: |
           npx --yes wrangler@4 pages deploy build/web --project-name hamsaye-iphone-test --branch development
       - name: Explain skipped deployment when token is missing
-        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' }}
+        if: ${{ steps.cloudflare-credentials.outputs.available == 'false' }}
         run: echo "Cloudflare deployment skipped. Add CLOUDFLARE_API_TOKEN as a repository Actions secret."
       - name: Upload iPhone PWA artifact
         uses: actions/upload-artifact@v4
