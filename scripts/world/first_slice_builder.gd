@@ -207,12 +207,12 @@ func _build_npc_simulation_runtime() -> void:
 
 func _build_npc_actors() -> void:
 	_add_npc_actor("mina", "Npc_Mina", "school")
-	_add_npc_actor("yui", "Npc_Yui", "residential")
+	_add_npc_actor("yui", "Npc_Yui", "residential", Vector3(-3.0, 0.0, 1.5))
 
 
-func _add_npc_actor(npc_id: String, actor_name: String, start_location_id: String) -> void:
+func _add_npc_actor(npc_id: String, actor_name: String, start_location_id: String, spawn_offset: Vector3 = Vector3.ZERO) -> void:
 	var npc := NPC_ACTOR_SCENE.instantiate()
 	npc.name = actor_name
 	npc.npc_id = npc_id
-	npc.position = ROUTE_GRAPH_SCRIPT.LOCATION_POSITIONS[start_location_id]
+	npc.position = ROUTE_GRAPH_SCRIPT.LOCATION_POSITIONS[start_location_id] + spawn_offset
 	add_child(npc)
