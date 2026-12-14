@@ -43,6 +43,8 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/npc_goal_agent_test.gd
       - name: Run NPC actor integration tests
         run: godot --headless --path . --script res://tests/godot/npc_actor_integration_test.gd
+      - name: Run NPC autonomous route and action test
+        run: godot --headless --path . --script res://tests/godot/npc_autonomous_route_action_test.gd
       - name: Run shared NPC simulation runtime tests
         run: godot --headless --path . --script res://tests/godot/shared_npc_simulation_runtime_test.gd
       - name: Run NPC runtime authority tests
