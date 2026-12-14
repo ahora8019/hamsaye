@@ -51,6 +51,11 @@ func _run_tests() -> void:
 	_expect(player_turn.get("turn", {}).get("text", "") == utterance, "Runtime must preserve the exact player-entered text.")
 	_expect(runtime.call("get_player_conversation_session", session_id).get("next_speaker_id") == "yui", "The NPC should own the turn after the player submits text.")
 
+	var proposal: Dictionary = runtime.call("propose_npc_conversation_response", player, session_id)
+	_expect(proposal.get("response_type") == "answer", "Runtime should expose a deterministic advisory response proposal for a neutral context.")
+	_expect(proposal.get("authoritative") == false, "Runtime response proposals must remain non-authoritative.")
+	_expect(runtime.call("get_player_conversation_session", session_id).get("turns", []).size() == 1, "Requesting a response proposal must not commit an NPC turn.")
+
 	var npc_turn: Dictionary = runtime.call("submit_npc_conversation_response", player, session_id, "ask_back")
 	_expect(npc_turn.get("accepted", false), "The target NPC should be able to submit a supported response action.")
 	_expect(runtime.call("get_player_conversation_session", session_id).get("next_speaker_id") == "player", "The player should receive the next turn after the NPC response.")
