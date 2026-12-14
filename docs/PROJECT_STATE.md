@@ -243,3 +243,11 @@ Verified implementation head: `2af7777ab179597dbc6a9783b6b756738ffeeacb`
 - CI includes `tests/godot/third_person_camera_test.gd`, covering yaw, pitch, zero movement, and minimum/maximum pitch clamping.
 - **Verification boundary:** automated headless camera behavior is covered by the current CI run. Visual framing, camera collision in a rendered scene, touch behavior on physical Android/iOS hardware, and performance remain unverified.
 - **Current implementation HEAD:** see the latest `development` branch head after this commit.
+
+
+## Presentation camera milestone verification — 2026-12-14
+
+- The shared camera rotation implementation and its automated test passed the complete configured Godot workflow at commit `a8dd262804ac44fe8ce6b48ff48d90e4cb825bc2`: [Core CI 49196162018](https://github.com/ahora8019/hamsaye/actions/runs/49196162018).
+- The test covers yaw, pitch, zero-delta stability, and minimum/maximum pitch clamping. Desktop mouse and mobile touch call the same camera method.
+- Current branch head is `ad3fdfd7af3778ec4acdbf17f9bd9556fe3b4d3b`. Its latest Core CI is intentionally RED in the separate Simulation Core schedule-aware-goal test; the failing step is `Run NPC goal agent tests`, not the camera test: [run 49196235384](https://github.com/ahora8019/hamsaye/actions/runs/49196235384).
+- No physical-device touch test, rendered visual review, safe-area verification, animation integration, or performance profiling has been performed.

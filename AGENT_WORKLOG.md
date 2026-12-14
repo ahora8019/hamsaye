@@ -450,3 +450,13 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Expected RED: current GoalAgent ignores `preferred_activity`, and Runtime planner context currently contains only observed physical location. Implementation is intentionally not included in this test-only commit.
 - CI baseline at starting HEAD: Godot checks run [49195997047](https://github.com/ahora8019/hamsaye/actions/runs/49195997047) failed in the Presentation-owned third-person camera test (two pitch/orientation assertions); import and smoke test passed, remaining steps skipped. The Presentation stream subsequently pushed a camera-test correction; its CI result will be inspected separately.
 - No production behavior changed in this RED commit. Next: implement schedule-aware goal validation/ranking and feed current activity into the planner, then add authored Mina/Yui schedule goals.
+
+
+## Presentation camera milestone — GREEN — 2026-12-14
+
+- The camera test's first implementation run exposed two incorrect test expectations: one requested a pitch beyond the configured -25° clamp, and the zero-delta assertion retained the old pre-clamp value. The test fixture was corrected; production camera behavior did not need a follow-up change.
+- Camera-specific test and the complete configured Godot Core CI passed at presentation commit `a8dd262804ac44fe8ce6b48ff48d90e4cb825bc2`: [run 49196162018](https://github.com/ahora8019/hamsaye/actions/runs/49196162018).
+- A later Simulation Core test-only commit `ad3fdfd7af3778ec4acdbf17f9bd9556fe3b4d3b` intentionally introduced a RED contract for schedule-aware goal ranking. Its current Core CI run fails only at `Run NPC goal agent tests` ([run 49196235384](https://github.com/ahora8019/hamsaye/actions/runs/49196235384)); the camera test had already passed on the preceding complete green run.
+- Current camera acceptance: shared desktop/touch rotation API, separate sensitivities, shared pitch clamp, headless yaw/pitch/zero-delta/boundary tests.
+- Still unverified: rendered camera framing and collision, multi-touch interaction on a physical phone, safe-area behavior across device aspect ratios, animation assets, and FPS/memory profiling.
+- Next Presentation task: add responsive-layout regression coverage for the existing mobile movement/jump/TALK controls, then audit the player visual/animation extension point. Avoid Simulation Core-owned files.
