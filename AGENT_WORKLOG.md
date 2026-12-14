@@ -584,3 +584,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Replaced the anchor contract with a RED scene contract: NPC CharacterBody origin must be at ground height; its capsule stays centered via a +0.9 m CollisionShape3D offset; NavigationAgent3D must be a direct Body child.
 - No production code changed in this RED test commit. Next: align the NPC Body/capsule scene exactly like the player scene and restore direct NavigationAgent parenting.
 - Source: Godot 4.4 “Using NavigationAgents” (https://docs.godotengine.org/en/4.4/tutorials/navigation/navigation_using_navigationagents.html).
+
+
+## S4 Action Execution — Yui park-rest acceptance contract — RED — 2026-12-14
+
+- Added a Runtime acceptance test for Yui's existing `quiet_park_break` / `rest_in_park` goal.
+- The test requires the action to fail closed when schedule destination says park but observed physical presence remains residential, and when energy is sufficient. It then requires one automatic planner-boundary commit after Yui is physically observed at park and her energy is low.
+- The committed result must raise energy within [0, 1], append exactly one typed `npc.need.action.committed` event at park, create Yui's individual `performed` memory, and complete her linked goal.
+- This is a test-only RED contract; the runtime currently registers only `eat_snack`, so `rest_in_park` is expected to remain unregistered and the action acceptance assertion should fail.
