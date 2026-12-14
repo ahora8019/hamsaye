@@ -36,6 +36,9 @@ func _ready() -> void:
 		return
 
 	movement_controller.route_graph = route_graph
+	var world_root := slice.get_parent()
+	var navigation_region := world_root.get_node_or_null("NpcNavigationRegion") as NavigationRegion3D if world_root != null else null
+	movement_controller.configure_navigation(navigation_region)
 	movement_controller.global_position = global_position + Vector3(0.0, 0.9, 0.0)
 	_last_footstep_position = movement_controller.global_position
 	if not bool(simulation_runtime.call("register_actor", self)):

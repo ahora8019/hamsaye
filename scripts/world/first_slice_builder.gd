@@ -12,6 +12,7 @@ const ROUTE_GRAPH_SCRIPT = preload("res://scripts/world/location_route_graph.gd"
 const NPC_LOCATION_ADAPTER_SCRIPT = preload("res://scripts/world/npc_location_adapter.gd")
 const NPC_SIMULATION_RUNTIME_SCRIPT = preload("res://scripts/world/npc_simulation_runtime.gd")
 const NPC_PERCEPTION_SYSTEM_SCRIPT = preload("res://scripts/world/npc_perception_system.gd")
+const NPC_NAVIGATION_REGION_SCRIPT = preload("res://scripts/world/npc_navigation_region.gd")
 const NPC_ACTOR_SCENE = preload("res://scenes/npc/npc_actor.tscn")
 
 
@@ -23,10 +24,24 @@ func _ready() -> void:
 	_build_pedestrian_loop()
 	_build_waterway_reserve()
 	_build_outer_hills()
+	_build_npc_navigation_region()
 	_build_route_graph()
 	_build_npc_perception_system()
 	_build_npc_simulation_runtime()
 	_build_npc_actors()
+
+
+func _build_npc_navigation_region() -> void:
+	# NavigationRegion3D must be a sibling of FirstSlice so its bake root can
+	# include the world Ground and the generated static building colliders.
+	var world_root := get_parent()
+	if world_root == null:
+		push_error("FirstSlice cannot create NPC navigation without a world root.")
+		return
+	var region := NavigationRegion3D.new()
+	region.name = "NpcNavigationRegion"
+	region.set_script(NPC_NAVIGATION_REGION_SCRIPT)
+	world_root.add_child(region)
 
 
 func _build_route_graph() -> void:

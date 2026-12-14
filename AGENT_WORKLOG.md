@@ -492,3 +492,15 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Godot 4.4 docs confirm NavigationAgent3D requires `get_next_path_position()` once per physics frame and requires valid navigation data; NavigationRegion3D supports runtime `bake_navigation_mesh()` and `bake_finished`. Avoidance is disabled initially because its documented per-agent cost is significant and must be justified by profiling. Sources: [NavigationAgent3D](https://docs.godotengine.org/en/4.4/classes/class_navigationagent3d.html), [NavigationRegion3D](https://docs.godotengine.org/en/4.4/classes/class_navigationregion3d.html), [NavigationMesh](https://docs.godotengine.org/en/4.4/classes/class_navigationmesh.html).
 - Expected RED: the current scene has no `NpcNavigationRegion`, and the movement controller has no NavigationAgent3D integration. No production code is included in this contract commit.
 - Next: add the region as a world-root sibling after FirstSlice geometry is built, bake static colliders (ground + building obstacles), wait for bake and physics-map synchronization, then implement NavigationAgent3D segment following, bounded stuck/repath behavior, and scene-level green coverage.
+
+
+## S2 NavigationAgent3D — initial implementation — 2026-12-14
+
+- Implementation starting HEAD: f67c61049c0e9bc6026131272c8e4f2a2a3c958d.
+- Added a world-root sibling `NpcNavigationRegion` after FirstSlice collision geometry is generated. It runtime-bakes a NavigationMesh from static colliders only (world ground + building collision), with NPC-sized agent radius/height and bounded voxel resolution; it waits for a physics-frame synchronization before advertising readiness.
+- NPC movement now creates a NavigationAgent3D. In the live world, semantic route-graph anchors are followed segment-by-segment through NavigationAgent3D path queries; the controller does not silently fall back to waypoints when a navigation region is configured. Isolated controller unit tests without a region retain the legacy waypoint mode.
+- Added navigation map readiness gating, first-query handling, reachable/unreachable distinction, arrival progression, bounded stuck repaths, and explicit failure reason/state. RVO avoidance remains disabled pending crowd performance evidence.
+- NPC Actor binds its movement controller to the world-root navigation region. Existing natural route/action test continues to assert authored route anchors and physical presence; new NavigationAgent3D integration test checks baked polygons and actual school-to-cafe movement.
+- RED contract: `f67c610`; GREEN evidence is pending Core CI [run not yet available at log authoring time].
+- Limitations: no dynamic crowd avoidance, off-mesh links, NavMesh rebaking on runtime world edits, or device performance validation. No real-device testing is claimed.
+- Next: inspect Core CI; fix any baking, pathing, or scene-integration failures before marking S2 complete. Then add obstacle/stuck regression coverage and benchmark the 1/10/50/100 NPC path update cost.

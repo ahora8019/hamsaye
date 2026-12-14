@@ -1,15 +1,58 @@
 extends CharacterBody3D
 class_name HamsayeNpcMovementController
-## Minimal collision-aware waypoint locomotion.
-## Route selection is supplied by the location adapter; this controller does not perform pathfinding.
+## Semantic destinations come from the route graph. In a live world, each
+## route segment is followed with NavigationAgent3D; isolated unit tests may
+## use the explicit waypoint fallback when no navigation region is configured.
 
 @export var move_speed: float = 2.4
 @export var arrival_radius: float = 0.65
 @export var gravity: float = 18.0
 
+const MAX_STUCK_REPATHS: int = 2
+const STUCK_TIMEOUT_SECONDS: float = 2.5
+const MIN_PROGRESS_DISTANCE: float = 0.12
+const MAX_UNREACHABLE_FRAMES: int = 3
+
 var route_graph: Node
 var waypoints: Array[Vector3] = []
 var waypoint_index: int = 0
+var navigation_region: NavigationRegion3D
+var navigation_agent: NavigationAgent3D
+var navigation_required: bool = false
+var navigation_failed: bool = false
+var navigation_failure_reason: String = ""
+var navigation_arrived: bool = false
+var navigation_repath_count: int = 0
+
+var _navigation_pending: bool = false
+var _navigation_active: bool = false
+var _navigation_query_started: bool = false
+var _unreachable_frames: int = 0
+var _stuck_elapsed: float = 0.0
+var _last_progress_position: Vector3 = Vector3.ZERO
+
+
+func _ready() -> void:
+	navigation_agent = NavigationAgent3D.new()
+	navigation_agent.name = "NavigationAgent3D"
+	navigation_agent.path_desired_distance = 0.35
+	navigation_agent.target_desired_distance = maxf(arrival_radius, 0.65)
+	navigation_agent.radius = 0.35
+	navigation_agent.height = 1.8
+	navigation_agent.max_speed = move_speed
+	# RVO avoidance is intentionally off until crowd profiling justifies its
+	# per-agent cost. CharacterBody3D collision remains authoritative.
+	navigation_agent.avoidance_enabled = false
+	add_child(navigation_agent)
+
+
+func configure_navigation(region: NavigationRegion3D) -> void:
+	navigation_region = region
+	navigation_required = region != null
+
+
+func is_using_navigation_agent() -> bool:
+	return navigation_required and navigation_agent != null and navigation_region != null
 
 
 func set_destination(destination: Dictionary) -> bool:
@@ -34,7 +77,16 @@ func set_destination(destination: Dictionary) -> bool:
 
 	# The first route node is commonly the NPC's current location.
 	_advance_reached_waypoints()
-	return not waypoints.is_empty()
+	if waypoints.is_empty() or waypoint_index >= waypoints.size():
+		return false
+
+	if navigation_required:
+		_navigation_pending = true
+		_try_start_navigation()
+		# A valid semantic destination is accepted even while the world bake
+		# is pending. No waypoint fallback is used in a live navigation world.
+		return true
+	return true
 
 
 func clear_destination() -> void:
@@ -42,6 +94,8 @@ func clear_destination() -> void:
 
 
 func get_desired_velocity() -> Vector3:
+	if navigation_required:
+		return Vector3(velocity.x, 0.0, velocity.z)
 	_advance_reached_waypoints()
 	if waypoint_index >= waypoints.size():
 		return Vector3.ZERO
@@ -61,7 +115,109 @@ func get_desired_velocity() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
-	var desired_velocity := get_desired_velocity()
+	var desired_velocity := Vector3.ZERO
+	if navigation_required:
+		desired_velocity = _get_navigation_desired_velocity(delta)
+	else:
+		desired_velocity = get_desired_velocity()
+
+	_apply_movement_velocity(desired_velocity, delta)
+
+
+func _get_navigation_desired_velocity(delta: float) -> Vector3:
+	if _navigation_pending and not _navigation_active:
+		_try_start_navigation()
+	if not _navigation_active or navigation_agent == null:
+		return Vector3.ZERO
+
+	var next_position := Vector3.ZERO
+	if not _navigation_query_started:
+		# First call after a target change requests/updates the path.
+		next_position = navigation_agent.get_next_path_position()
+		_navigation_query_started = true
+	else:
+		if navigation_agent.is_navigation_finished():
+			if navigation_agent.is_target_reachable():
+				_advance_navigation_waypoint()
+			else:
+				_unreachable_frames += 1
+				if _unreachable_frames > MAX_UNREACHABLE_FRAMES:
+					_fail_navigation("unreachable_segment")
+				return Vector3.ZERO
+			if not _navigation_active:
+				return Vector3.ZERO
+			# A new route segment was assigned; query it on the next physics frame.
+			return Vector3.ZERO
+		next_position = navigation_agent.get_next_path_position()
+
+	var offset := next_position - global_position
+	offset.y = 0.0
+	if offset.length_squared() <= 0.0001:
+		_update_stuck_state(delta, Vector3.ZERO)
+		return Vector3.ZERO
+
+	var desired := offset.normalized() * maxf(move_speed, 0.0)
+	_update_stuck_state(delta, desired)
+	return desired
+
+
+func _try_start_navigation() -> bool:
+	if not navigation_required or navigation_region == null or navigation_agent == null:
+		return false
+	if not bool(navigation_region.get("is_navigation_ready")):
+		return false
+	var map := navigation_agent.get_navigation_map()
+	if not map.is_valid() or NavigationServer3D.map_get_iteration_id(map) <= 0:
+		return false
+	if waypoint_index >= waypoints.size():
+		_fail_navigation("missing_route_segment")
+		return false
+
+	_navigation_pending = false
+	_navigation_active = true
+	_navigation_query_started = false
+	_unreachable_frames = 0
+	_stuck_elapsed = 0.0
+	_last_progress_position = global_position
+	navigation_agent.target_position = waypoints[waypoint_index]
+	return true
+
+
+func _advance_navigation_waypoint() -> void:
+	waypoint_index += 1
+	_unreachable_frames = 0
+	_navigation_query_started = false
+	_stuck_elapsed = 0.0
+	_last_progress_position = global_position
+	if waypoint_index >= waypoints.size():
+		_navigation_active = false
+		_navigation_pending = false
+		navigation_arrived = true
+		return
+	navigation_agent.target_position = waypoints[waypoint_index]
+
+
+func _update_stuck_state(delta: float, desired_velocity: Vector3) -> void:
+	if global_position.distance_to(_last_progress_position) >= MIN_PROGRESS_DISTANCE:
+		_last_progress_position = global_position
+		_stuck_elapsed = 0.0
+		return
+	if desired_velocity.length_squared() <= 0.01:
+		return
+	_stuck_elapsed += delta
+	if _stuck_elapsed < STUCK_TIMEOUT_SECONDS:
+		return
+	if navigation_repath_count < MAX_STUCK_REPATHS and waypoint_index < waypoints.size():
+		navigation_repath_count += 1
+		_stuck_elapsed = 0.0
+		_navigation_query_started = false
+		_last_progress_position = global_position
+		navigation_agent.target_position = waypoints[waypoint_index]
+		return
+	_fail_navigation("stuck")
+
+
+func _apply_movement_velocity(desired_velocity: Vector3, delta: float) -> void:
 	var horizontal_direction := Vector2(desired_velocity.x, desired_velocity.z)
 	if horizontal_direction.length_squared() > 0.0001:
 		var target_yaw := atan2(-desired_velocity.x, -desired_velocity.z)
@@ -84,8 +240,26 @@ func _advance_reached_waypoints() -> void:
 		waypoint_index += 1
 
 
+func _fail_navigation(reason: String) -> void:
+	navigation_failed = true
+	navigation_failure_reason = reason
+	_navigation_pending = false
+	_navigation_active = false
+	velocity.x = 0.0
+	velocity.z = 0.0
+
+
 func _clear_destination() -> void:
 	waypoints.clear()
 	waypoint_index = 0
+	navigation_failed = false
+	navigation_failure_reason = ""
+	navigation_arrived = false
+	navigation_repath_count = 0
+	_navigation_pending = false
+	_navigation_active = false
+	_navigation_query_started = false
+	_unreachable_frames = 0
+	_stuck_elapsed = 0.0
 	velocity.x = 0.0
 	velocity.z = 0.0
