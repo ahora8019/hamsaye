@@ -20,6 +20,7 @@ func _run_tests() -> void:
 		_expect(presets.get_value("preset.1.options", "screen/immersive_mode", false), "Android export must use immersive mode.")
 
 	_expect(ProjectSettings.get_setting("display/window/handheld/orientation", -1) == 0, "Handheld orientation must be landscape.")
+	_expect(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc", false), "Android export must import ETC2/ASTC texture formats.")
 
 	var controls_script := load("res://scripts/ui/mobile_controls.gd")
 	_expect(controls_script != null, "Mobile controls script must load.")
