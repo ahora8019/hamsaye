@@ -537,3 +537,13 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - NPC body origins are 0.9 m above ground-level route anchors. Raised `target_desired_distance` to at least 1.0 m and made segment advancement require horizontal arrival within `arrival_radius`; a finished path outside that horizontal radius now fails explicitly instead of silently advancing the route.
 - Added explicit empty-path detection after the first path query so an agent cannot remain stationary indefinitely while claiming an active route.
 - Next: CI evidence must show map registration and movement state. No S2 completion claim until school-to-cafe physical movement passes.
+
+
+## P-002 responsive mobile controls — 2026-12-14
+
+- Added a deterministic `calculate_control_layout(viewport_size)` geometry function and routed the live touch overlay through it.
+- Replaced the previous hard 0.8 minimum scale with viewport-aware scaling (0.45–1.0), based on both width and height. The movement cluster remains left-aligned; jump and TALK remain right-aligned and vertically stacked.
+- Added layout contracts for compact landscape, common phone landscape, wide landscape, desktop-sized, and portrait viewports. Tests assert viewport bounds, no movement-button overlap, no movement/action overlap, and compact-vs-large scale behavior.
+- Added the focused test to Core CI immediately after the camera test so Presentation validation runs before unrelated Simulation Core tests.
+- Scope is limited to Presentation UI and its tests; no NPC runtime, planner, schedule, or world simulation files changed.
+- Physical-device safe-area, multi-touch, readability, and real-frame visual verification remain pending.

@@ -251,3 +251,12 @@ Verified implementation head: `2af7777ab179597dbc6a9783b6b756738ffeeacb`
 - The test covers yaw, pitch, zero-delta stability, and minimum/maximum pitch clamping. Desktop mouse and mobile touch call the same camera method.
 - Current branch head is `ad3fdfd7af3778ec4acdbf17f9bd9556fe3b4d3b`. Its latest Core CI is intentionally RED in the separate Simulation Core schedule-aware-goal test; the failing step is `Run NPC goal agent tests`, not the camera test: [run 49196235384](https://github.com/ahora8019/hamsaye/actions/runs/49196235384).
 - No physical-device touch test, rendered visual review, safe-area verification, animation integration, or performance profiling has been performed.
+
+
+## Presentation UI — responsive touch layout — 2026-12-14
+
+- Touch controls now use deterministic viewport-aware geometry with scale range 0.45–1.0, derived from viewport width and height.
+- Four movement buttons form a left-side D-pad cluster. Jump and TALK remain stacked on the right, with geometry calculated from the same layout result.
+- Added automated geometry coverage for 320×180, 568×320, 844×390, 1280×720, and 240×320 viewports, including bounds and overlap assertions.
+- Core CI runs the focused mobile layout test immediately after the third-person camera test.
+- Not yet verified on a physical phone: display cutout/safe-area insets, simultaneous multi-touch, thumb reach, font readability, and actual rendered appearance.

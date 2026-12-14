@@ -115,46 +115,75 @@ func _button_style(color: Color) -> StyleBoxFlat:
 	return style
 
 
-func _layout_controls() -> void:
-	if _root == null:
-		return
-	var viewport_size := get_viewport().get_visible_rect().size
+func calculate_control_layout(viewport_size: Vector2) -> Dictionary:
 	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
-		return
+		return {}
 
-	var buttons := _root.get_children()
-	if buttons.size() < 7:
-		return
-
-	var scale_factor := clampf(minf(viewport_size.x / 640.0, viewport_size.y / 360.0), 0.8, 1.0)
+	var scale_factor := clampf(
+		minf(viewport_size.x / 380.0, viewport_size.y / 360.0),
+		0.45,
+		1.0
+	)
 	var action_size := BUTTON_SIZE * scale_factor
 	var jump_size := Vector2(82.0, 68.0) * scale_factor
 	var margin := 20.0 * scale_factor
 	var gap := 12.0 * scale_factor
 	var step_x := action_size.x + gap
 	var bottom := viewport_size.y - action_size.y - margin
+	var jump_position := Vector2(
+		viewport_size.x - margin - jump_size.x,
+		viewport_size.y - margin - jump_size.y
+	)
 
-	for index in range(1, 5):
-		var button := buttons[index] as Button
+	return {
+		"scale_factor": scale_factor,
+		"action_size": action_size,
+		"jump_size": jump_size,
+		"action_positions": [
+			Vector2(margin + step_x, bottom - action_size.y - gap),
+			Vector2(margin, bottom),
+			Vector2(margin + step_x, bottom),
+			Vector2(margin + step_x * 2.0, bottom)
+		],
+		"jump_position": jump_position,
+		"talk_position": Vector2(
+			jump_position.x,
+			jump_position.y - jump_size.y - gap
+		)
+	}
+
+
+func _layout_controls() -> void:
+	if _root == null:
+		return
+
+	var viewport_size := get_viewport().get_visible_rect().size
+	var layout := calculate_control_layout(viewport_size)
+	if layout.is_empty():
+		return
+
+	var buttons := _root.get_children()
+	if buttons.size() < 7:
+		return
+
+	var action_size: Vector2 = layout["action_size"]
+	var action_positions: Array = layout["action_positions"]
+	for index in range(4):
+		var button := buttons[index + 1] as Button
 		button.custom_minimum_size = action_size
 		button.size = action_size
+		button.position = action_positions[index]
 
-	(buttons[1] as Button).position = Vector2(margin + step_x, bottom - action_size.y - gap)
-	(buttons[2] as Button).position = Vector2(margin, bottom)
-	(buttons[3] as Button).position = Vector2(margin + step_x, bottom)
-	(buttons[4] as Button).position = Vector2(margin + step_x * 2.0, bottom)
-
-	var jump_x := maxf(viewport_size.x - margin - jump_size.x, margin + step_x * 3.0)
-	var jump_y := viewport_size.y - margin - jump_size.y
+	var jump_size: Vector2 = layout["jump_size"]
 	var jump_button := buttons[5] as Button
 	jump_button.custom_minimum_size = jump_size
 	jump_button.size = jump_size
-	jump_button.position = Vector2(jump_x, jump_y)
+	jump_button.position = layout["jump_position"]
 
 	var talk_button := buttons[6] as Button
 	talk_button.custom_minimum_size = jump_size
 	talk_button.size = jump_size
-	talk_button.position = Vector2(jump_x, jump_y - jump_size.y - gap)
+	talk_button.position = layout["talk_position"]
 
 
 func _press_action(action: StringName) -> void:
