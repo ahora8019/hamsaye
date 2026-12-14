@@ -634,3 +634,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Core CI on diagnostic commit `4a0d1c0a910d47a6e167f354e810353fbc9abd9a` confirmed: the baked surface has 109 polygons, NavigationServer map and Agent map are synchronized, and the path is reachable. The start path point returned at `(0.0, 0.5, -8.0)` while the CharacterBody is at `(0.0, 0.0, -8.0)`; this 0.5 m vertical bake/voxel offset became a zero horizontal steering vector, so the Agent never advanced past its first path point.
 - Raised `path_desired_distance` from 0.35 m to `max(arrival_radius, 0.75)` so the Agent can consume the initial projected start waypoint despite the observed half-metre vertical offset. The final target threshold remains the tighter arrival radius; the controller still checks horizontal physical arrival before advancing semantic route anchors.
 - The full school → residential → cafe physical-movement test remains the acceptance gate. This is not a completion claim until that test and the full Core CI pass.
+
+
+## S2 NavigationAgent3D — actor integration assertion alignment — 2026-12-14
+
+- NavigationAgent3D integration test passed on commit `0f76c8804fc62b331dc64a3986729c7e8a8f4959`: Mina traversed the baked route and reached cafe presence. This confirms S2's core physical-travel behavior; overall Core CI then exposed one stale assertion in the separate NPC Actor integration test.
+- The stale assertion queried `get_desired_velocity()` immediately after schedule destination assignment. In navigation mode this API intentionally returns the currently applied Body velocity, which is still zero until the first physics tick; it does not synchronously calculate the next NavigationServer steering vector.
+- Updated the Actor integration test to assert the navigation request is accepted/pending or active immediately, while retaining the existing 30-physics-frame assertion that the CharacterBody actually moves. This preserves the physical behavior gate instead of weakening it.
+- Re-run the full Core CI; S2 is not reported fully closed until all later Actor, autonomous route/action and simulation tests pass.

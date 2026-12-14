@@ -44,7 +44,8 @@ func _run_tests() -> void:
 	var events: Array = runtime.advance_minutes(1)
 	_expect(runtime.get_npc_snapshot("mina").get("location_id") == "cafe", "The 07:01 schedule transition must resolve the cafe destination.")
 	_expect(_has_cafe_transition(events), "The shared runtime must publish Mina's cafe transition.")
-	_expect(controller.get_desired_velocity().length() > 0.0, "A valid shared schedule transition must produce movement.")
+	var navigation_request_accepted := bool(controller.get("_navigation_active")) or bool(controller.get("_navigation_pending"))
+	_expect(navigation_request_accepted, "A valid shared schedule transition must be accepted by the NavigationAgent.")
 	for _frame in range(30):
 		await physics_frame
 	_expect(controller.global_position.distance_to(start_position) > 0.05, "NPC CharacterBody3D must physically move after the shared schedule changes.")
