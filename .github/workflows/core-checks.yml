@@ -81,6 +81,8 @@ jobs:
         run: godot --headless --path . --script res://tests/godot/player_conversation_runtime_test.gd
       - name: Run player conversation UI tests
         run: godot --headless --path . --script res://tests/godot/player_conversation_ui_test.gd
+      - name: Run NPC response proposal agent tests
+        run: godot --headless --path . --script res://tests/godot/npc_response_proposal_agent_test.gd
       - name: Run world event log tests
         run: godot --headless --path . --script res://tests/godot/world_event_log_test.gd
       - name: Run NPC memory agent tests
