@@ -21,7 +21,7 @@ func _run_tests() -> void:
 	_expect(is_equal_approx(camera.rotation.x, -0.2), "Pointer delta should rotate camera pitch using the supplied sensitivity.")
 
 	camera.call("apply_look_delta", Vector2.ZERO, 0.01)
-	_expect(is_equal_approx(camera.rotation.x, -0.5), "Zero pointer delta should preserve the current camera orientation.")
+	_expect(is_equal_approx(camera.rotation.x, -0.2), "Zero pointer delta should preserve the current camera orientation.")
 
 	camera.call("apply_look_delta", Vector2(0.0, -10000.0), 0.01)
 	_expect(
