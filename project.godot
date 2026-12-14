@@ -13,6 +13,7 @@ run/main_scene="res://scenes/main.tscn"
 UpdateManager="*res://scripts/update/update_manager.gd"
 
 [display]
+window/handheld/orientation=0
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/window_width_override=1280

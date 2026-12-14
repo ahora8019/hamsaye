@@ -12,11 +12,20 @@ var _held_actions: Array[StringName] = []
 
 
 func _ready() -> void:
-	visible = OS.has_feature("web") or OS.has_feature("mobile")
+	visible = should_show_touch_controls(OS.get_features())
 	_camera_pivot = get_node_or_null("../Player/CameraPivot") as SpringArm3D
 	_build_controls()
 	_layout_controls()
 	get_viewport().size_changed.connect(_layout_controls)
+
+
+func should_show_touch_controls(platform_features: PackedStringArray) -> bool:
+	return (
+		platform_features.has("android")
+		or platform_features.has("ios")
+		or platform_features.has("mobile")
+		or platform_features.has("web")
+	)
 
 
 func _build_controls() -> void:
@@ -102,18 +111,42 @@ func _layout_controls() -> void:
 	if _root == null:
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	var left := 24.0
-	var bottom := viewport_size.y - BUTTON_SIZE.y - 28.0
-	var spacing := 66.0
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+
 	var buttons := _root.get_children()
 	if buttons.size() < 7:
 		return
-	(buttons[1] as Button).position = Vector2(left + spacing, bottom - spacing)
-	(buttons[2] as Button).position = Vector2(left, bottom)
-	(buttons[3] as Button).position = Vector2(left + spacing, bottom + spacing)
-	(buttons[4] as Button).position = Vector2(left + spacing * 2.0, bottom)
-	(buttons[5] as Button).position = Vector2(viewport_size.x - 112.0, viewport_size.y - 112.0)
-	(buttons[6] as Button).position = Vector2(viewport_size.x - 112.0, viewport_size.y - 196.0)
+
+	var scale_factor := clampf(minf(viewport_size.x / 640.0, viewport_size.y / 360.0), 0.8, 1.0)
+	var action_size := BUTTON_SIZE * scale_factor
+	var jump_size := Vector2(82.0, 68.0) * scale_factor
+	var margin := 20.0 * scale_factor
+	var gap := 12.0 * scale_factor
+	var step_x := action_size.x + gap
+	var bottom := viewport_size.y - action_size.y - margin
+
+	for index in range(1, 5):
+		var button := buttons[index] as Button
+		button.custom_minimum_size = action_size
+		button.size = action_size
+
+	(buttons[1] as Button).position = Vector2(margin + step_x, bottom - action_size.y - gap)
+	(buttons[2] as Button).position = Vector2(margin, bottom)
+	(buttons[3] as Button).position = Vector2(margin + step_x, bottom)
+	(buttons[4] as Button).position = Vector2(margin + step_x * 2.0, bottom)
+
+	var jump_x := maxf(viewport_size.x - margin - jump_size.x, margin + step_x * 3.0)
+	var jump_y := viewport_size.y - margin - jump_size.y
+	var jump_button := buttons[5] as Button
+	jump_button.custom_minimum_size = jump_size
+	jump_button.size = jump_size
+	jump_button.position = Vector2(jump_x, jump_y)
+
+	var talk_button := buttons[6] as Button
+	talk_button.custom_minimum_size = jump_size
+	talk_button.size = jump_size
+	talk_button.position = Vector2(jump_x, jump_y - jump_size.y - gap)
 
 
 func _press_action(action: StringName) -> void:

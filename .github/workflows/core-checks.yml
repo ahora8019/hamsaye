@@ -88,3 +88,6 @@ jobs:
 
       - name: Run in-app updater tests
         run: godot --headless --path . --script res://tests/godot/update_manager_test.gd
+
+      - name: Run Android export configuration tests
+        run: godot --headless --path . --script res://tests/godot/android_export_configuration_test.gd
