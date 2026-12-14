@@ -209,3 +209,17 @@ Verified implementation head: `2af7777ab179597dbc6a9783b6b756738ffeeacb`
 - Release parsing accepts only stable, non-draft releases from the exact Hamsaye repository, compares strict three-part numeric versions, and requires an APK asset whose download URL is under the matching release tag and whose GitHub asset digest is a valid SHA-256 value.
 - A newer validated release opens an in-game notice with its changelog and SHA-256, then hands off to the official release page for Android-managed download/install.
 - This is an update-notification and trust-validation foundation, not silent or fully in-app installation. No APK release asset, stable signing keystore, Android PackageInstaller bridge, or Android export preset is present yet. No APK build or device test is claimed.
+
+
+## Player-to-NPC conversation foundation — 2026-12-14
+
+- Added `HamsayePlayerConversationSessionAgent` as a separate transient session model; it does not misuse the NPC-vs-NPC authoritative conversation event contract.
+- Player sessions require a matching `player` dialogue context, a valid target NPC, and one active session per target. The target's authored social availability and response policy are checked before start.
+- Runtime resolves the player's physical region through the target actor's authored route graph and checks horizontal distance against the 2.5 m interaction radius. A scheduled destination or coarse shared district alone is insufficient.
+- Player utterances are validated for non-blank content and a 1,000-character limit, but the original String is stored without trimming or rewriting. Turns alternate between player and target NPC; supported NPC response actions include answer, ask-back, disagree, decline, ignore, change-topic, disengage, and uncertainty.
+- Sessions expire after 15 authoritative simulation minutes, are cancelled when the target actor unregisters, and can be ended by the player. Session turns do not create authoritative World Event Log entries or NPC memories.
+- Added a player-facing conversation panel to the main scene. Desktop interaction uses E; mobile/web touch controls expose a TALK button. The player can enter and submit free text; after submission the UI explicitly reports that natural NPC response generation is not connected and disables further input until a future NPC response integration.
+- Added unit, Runtime integration, and scene UI tests: `player_conversation_session_agent_test.gd`, `player_conversation_runtime_test.gd`, and `player_conversation_ui_test.gd`.
+- Core CI GREEN: [49191139601](https://github.com/ahora8019/hamsaye/actions/runs/49191139601), all configured steps passed, including the three player-conversation tests and updater tests.
+- Current implementation HEAD at this update: `15a875826aefd525a67ff49bdf4fe7608b7c8459`; `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
+- Remaining: connect a genuine NPC dialogue response producer without inventing player intent or letting a model write authoritative state; add an explicit player/NPC conversation memory policy only after the exchange semantics are defined. No natural-language model, voice, device test, or FPS benchmark is claimed.
