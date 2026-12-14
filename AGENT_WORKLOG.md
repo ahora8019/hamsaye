@@ -567,3 +567,12 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Root cause narrowed to the navigation query origin: NPC CharacterBody origin is 0.9 m above the ground because the 1.8 m capsule is centered at the body origin. NavigationAgent3D is a Node and uses its parent Node3D position; it therefore begins above the navmesh by 0.9 m. The first path point remains at the actor's current horizontal position and the controller never receives a non-zero horizontal direction.
 - Added a regression contract requiring a dedicated NavigationAnchor Node3D at ground height and a NavigationAgent3D child under that anchor. RED is expected until the controller provides this anchor.
 - No production code changed in this RED commit. Next: add the anchor as a child of the CharacterBody with its local Y offset derived from the capsule bottom, then verify the real school → residential → cafe traversal.
+
+
+## S2 NavigationAgent3D — grounded path origin implementation — 2026-12-14
+
+- TDD RED: the new navigation-anchor contract at test commit `7032555d35e2a36eb7ed9e2e300d96fb9f9af985` requires the NavigationAgent3D to be parented beneath a Node3D at ground height. The prior full-route test showed a valid 109-polygon bake, synchronized shared map and reachable path but zero horizontal movement because the agent query origin was 0.9 m above the NavMesh.
+- Implementation: `HamsayeNpcMovementController` now creates a `NavigationAnchor` Node3D under the CharacterBody3D. Its local offset is derived from the collision shape's lower extent (capsule, box, sphere or cylinder), with a conservative -0.9 m fallback. The CharacterBody origin and collision/perception positions remain unchanged.
+- The NavigationAgent3D is now parented beneath the ground-aligned anchor. Its target desired distance matches the controller's arrival radius instead of the previous vertical-offset workaround of 1.0 m.
+- The integration test now resolves the nested agent under `NavigationAnchor`, asserts ground-plane alignment, and continues to require real school → residential → cafe traversal using the same world navigation map.
+- Next: use Core CI evidence to confirm the capsule feet align with the baked ground and that Mina physically reaches cafe. If this passes, add obstacle/unreachable-route tests before closing S2.

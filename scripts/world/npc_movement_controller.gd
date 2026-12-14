@@ -33,17 +33,44 @@ var _last_progress_position: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
+	# NavigationAgent3D reads the transform of its immediate Node3D parent.
+	# Keep the CharacterBody origin at capsule center for physics/perception,
+	# but place the pathfinding query origin at the capsule feet on the NavMesh.
+	var navigation_anchor := Node3D.new()
+	navigation_anchor.name = "NavigationAnchor"
+	navigation_anchor.position = _get_navigation_anchor_offset()
+	add_child(navigation_anchor)
+
 	navigation_agent = NavigationAgent3D.new()
 	navigation_agent.name = "NavigationAgent3D"
 	navigation_agent.path_desired_distance = 0.35
-	navigation_agent.target_desired_distance = maxf(arrival_radius, 1.0)
+	navigation_agent.target_desired_distance = maxf(arrival_radius, 0.1)
 	navigation_agent.radius = 0.35
 	navigation_agent.height = 1.8
 	navigation_agent.max_speed = move_speed
 	# RVO avoidance is intentionally off until crowd profiling justifies its
 	# per-agent cost. CharacterBody3D collision remains authoritative.
 	navigation_agent.avoidance_enabled = false
-	add_child(navigation_agent)
+	navigation_anchor.add_child(navigation_agent)
+
+
+func _get_navigation_anchor_offset() -> Vector3:
+	var collision_shape := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if collision_shape == null or collision_shape.shape == null:
+		return Vector3(0.0, -0.9, 0.0)
+
+	var offset := collision_shape.position
+	if collision_shape.shape is CapsuleShape3D:
+		offset.y -= (collision_shape.shape as CapsuleShape3D).height * 0.5
+	elif collision_shape.shape is BoxShape3D:
+		offset.y -= (collision_shape.shape as BoxShape3D).size.y * 0.5
+	elif collision_shape.shape is SphereShape3D:
+		offset.y -= (collision_shape.shape as SphereShape3D).radius
+	elif collision_shape.shape is CylinderShape3D:
+		offset.y -= (collision_shape.shape as CylinderShape3D).height * 0.5
+	else:
+		offset.y -= 0.9
+	return offset
 
 
 func configure_navigation(region: NavigationRegion3D) -> void:
