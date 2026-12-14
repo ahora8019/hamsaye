@@ -12,6 +12,7 @@ const GOAL_KINDS: Array[String] = ["short_term", "long_term"]
 const GOAL_STATUSES: Array[String] = ["active", "cancelled", "completed"]
 const NEED_URGENCY_WEIGHT: float = 0.5
 const LOCATION_MATCH_BOOST: float = 0.1
+const ACTIVITY_MATCH_BOOST: float = 0.1
 
 var _valid_needs: Array[String] = []
 var _goals: Dictionary = {}
@@ -30,14 +31,16 @@ func add_goal(goal: Variant) -> bool:
 	var action_value: Variant = goal.get("action")
 	var need_value: Variant = goal.get("need", "")
 	var preferred_value: Variant = goal.get("preferred_location", "")
+	var preferred_activity_value: Variant = goal.get("preferred_activity", "")
 	if not goal_id_value is String or not kind_value is String or not action_value is String:
 		return false
-	if not need_value is String or not preferred_value is String:
+	if not need_value is String or not preferred_value is String or not preferred_activity_value is String:
 		return false
 	var goal_id: String = goal_id_value.strip_edges()
 	var action: String = action_value.strip_edges()
 	var need: String = need_value.strip_edges()
 	var preferred_location: String = preferred_value.strip_edges()
+	var preferred_activity: String = preferred_activity_value.strip_edges()
 	if goal_id.is_empty() or action.is_empty():
 		return false
 	if not GOAL_KINDS.has(kind_value):
@@ -55,6 +58,7 @@ func add_goal(goal: Variant) -> bool:
 		"need": need,
 		"priority": float(goal["priority"]),
 		"preferred_location": preferred_location,
+		"preferred_activity": preferred_activity,
 		"status": "active",
 	}
 	_order.append(goal_id)
@@ -102,6 +106,8 @@ func prioritize(needs: Variant, context: Variant = {}) -> Array:
 		return []
 	var location_value: Variant = context.get("location_id", "")
 	var current_location: String = location_value if location_value is String else ""
+	var activity_value: Variant = context.get("activity_id", "")
+	var current_activity: String = activity_value if activity_value is String else ""
 	var ranked: Array = []
 	for goal_id in _order:
 		var goal: Dictionary = _goals[goal_id]
@@ -113,6 +119,8 @@ func prioritize(needs: Variant, context: Variant = {}) -> Array:
 			effective += _need_severity(needs, goal["need"]) * NEED_URGENCY_WEIGHT
 		if current_location != "" and goal["preferred_location"] == current_location:
 			effective += LOCATION_MATCH_BOOST
+		if current_activity != "" and goal["preferred_activity"] == current_activity:
+			effective += ACTIVITY_MATCH_BOOST
 		entry["effective_priority"] = clampf(effective, 0.0, 1.0)
 		ranked.append(entry)
 	ranked.sort_custom(_rank_before)

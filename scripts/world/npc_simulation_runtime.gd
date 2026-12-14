@@ -185,6 +185,9 @@ func evaluate_npc_planners() -> Dictionary:
 		var location_id := str(presence.get("location_id", ""))
 		if not location_id.is_empty():
 			context["location_id"] = location_id
+		var activity_id := str(npc_snapshot.get("activity_id", ""))
+		if not activity_id.is_empty():
+			context["activity_id"] = activity_id
 		var suggestion: Dictionary = simulation_world.propose_npc_decision(npc_id, context)
 		if suggestion.is_empty():
 			continue

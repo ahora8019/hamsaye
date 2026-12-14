@@ -196,11 +196,26 @@ func _build_npc_simulation_runtime() -> void:
 		"need": "hunger",
 		"priority": 0.8,
 		"preferred_location": "cafe",
+		"preferred_activity": "visit_cafe",
 	})
 	runtime.call("register_npc_behavior_option", "mina", {
 		"option_id": "eat_snack_option",
 		"action": "eat_snack",
 		"serves_needs": ["hunger"],
+	})
+	runtime.call("add_npc_goal", "yui", {
+		"goal_id": "quiet_park_break",
+		"kind": "short_term",
+		"action": "rest_in_park",
+		"need": "energy",
+		"priority": 0.52,
+		"preferred_location": "park",
+		"preferred_activity": "morning_at_park",
+	})
+	runtime.call("register_npc_behavior_option", "yui", {
+		"option_id": "rest_in_park_option",
+		"action": "rest_in_park",
+		"serves_needs": ["energy"],
 	})
 	add_child(runtime)
 

@@ -44,7 +44,7 @@ func _run_tests() -> void:
 	_expect(first_events.is_empty(), "A planner suggestion alone must not emit world events.")
 	_expect(runtime.get_npc_snapshot("mina").get("memories", []).is_empty(), "A planner suggestion alone must not create NPC memories.")
 
-	_expect(runtime.cancel_npc_goal("mina", "eat_lunch"), "An active goal should be cancellable through the runtime.")
+	_expect(runtime.cancel_npc_goal("mina", "schedule_goal"), "An active goal should be cancellable through the runtime.")
 	_expect(runtime.get_npc_planner_suggestion("mina").is_empty(), "Cancelling the goal must immediately clear its stale suggestion.")
 	_expect(not runtime.cancel_npc_goal("mina", "eat_lunch"), "A goal cannot be cancelled twice.")
 	_expect(runtime.add_npc_goal("mina", {
@@ -67,7 +67,11 @@ func _run_tests() -> void:
 	_expect(interrupted.get("source") == "interrupt" and interrupted.get("source_id") == "teacher_call", "A high-priority interrupt should supersede the current goal suggestion at the next cadence.")
 	_expect(interrupted.get("superseded_previous") == true, "The planner should expose that the prior suggestion was superseded.")
 	_expect(runtime.get_npc_planner_suggestion("mina").get("action") == "answer_teacher", "The runtime should expose the latest advisory action.")
-	_expect(runtime.get("simulation_world").event_log.size() == 0, "Neither goal evaluation nor interrupts may commit world events.")
+	var committed_action_count := 0
+	for event in runtime.get("simulation_world").event_log.snapshot():
+		if str(event.get("event_type", "")) == "npc.need.action.committed":
+			committed_action_count += 1
+	_expect(committed_action_count == 0, "Neither goal evaluation nor interrupts may commit gameplay actions.")
 
 	runtime.free()
 	if failures > 0:

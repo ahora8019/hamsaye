@@ -460,3 +460,15 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Current camera acceptance: shared desktop/touch rotation API, separate sensitivities, shared pitch clamp, headless yaw/pitch/zero-delta/boundary tests.
 - Still unverified: rendered camera framing and collision, multi-touch interaction on a physical phone, safe-area behavior across device aspect ratios, animation assets, and FPS/memory profiling.
 - Next Presentation task: add responsive-layout regression coverage for the existing mobile movement/jump/TALK controls, then audit the player visual/animation extension point. Avoid Simulation Core-owned files.
+
+
+## S1 schedule-aware goal ranking — implementation — 2026-12-14
+
+- Implementation starting HEAD: dc0be7bf41cf23ad2fc73285e5e5a35ca77a32b7; Presentation stream files were not modified. A limited edit to the shared first-slice builder was necessary only to author NPC simulation profiles; no scene geometry, camera, lighting, or UI content was touched.
+- `HamsayeNpcGoalAgent` now validates and stores optional `preferred_activity`; prioritization adds a deterministic +0.1 boost when the current schedule activity matches, in addition to the existing need and physical-location scoring.
+- `HamsayeNpcSimulationRuntime.evaluate_npc_planners()` now passes each NPC's live `activity_id` from its authoritative schedule snapshot into goal-ranking context.
+- First-slice profiles: Mina's `eat_lunch` goal is explicitly tied to `visit_cafe`; Yui now has `quiet_park_break` / `rest_in_park`, tied to `morning_at_park` and energy. The Yui behavior is deliberately advisory only: no action handler was added and no world action can be committed from this goal.
+- Added first-slice integration assertions that Yui transitions to `morning_at_park`, receives the matching planner suggestion, and does not commit an unsupported action. Updated planner runtime regression expectations.
+- TDD: RED contract commit `ad3fdfd`; implementation commit is awaiting CI evidence. The RED CI run [49196235384](https://github.com/ahora8019/hamsaye/actions/runs/49196235384) is queued at the time of this log update.
+- Tests: Core CI will validate import, schedule-aware GoalAgent ranking, runtime planner integration, first-slice profile wiring, and the rest of the configured suite. No local Godot binary or physical-device validation is claimed.
+- Next: inspect the RED/GREEN CI outcomes; if green, mark S1 complete and begin S2 NavigationAgent3D architecture with a test-first path-following contract. If red, fix only the failing Simulation Core test or coordinate any Presentation-owned failure.
