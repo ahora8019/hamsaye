@@ -6,7 +6,11 @@ config_version=5
 [application]
 config/name="Hamsaye"
 config/description="A third-person school-life and slice-of-life game."
+config/version="0.2.0"
 run/main_scene="res://scenes/main.tscn"
+
+[autoload]
+UpdateManager="*res://scripts/update/update_manager.gd"
 
 [display]
 window/size/viewport_width=1280

@@ -356,3 +356,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Implementation commits: test + CI `5d50595`, diagnostic `a7f5e0b`, spawn separation `1e69783`, final regression assertion/test `9e4d95a`.
 - Current `development` HEAD: `9e4d95a6a9032641bcda6d138a5c70696bb40006`. `main` remains untouched at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 - Limitations: the graph still uses waypoint locomotion, not NavMesh/NavigationServer or full obstacle avoidance; only one gameplay Action is implemented. No local Godot run, real-device test, FPS benchmark, successful Web Preview, or deployment is claimed.
+
+
+## In-app Android update foundation — 2026-12-14
+
+- Added tests/godot/update_manager_test.gd with semantic-version ordering, stable-release validation, official repository URL checks, APK asset validation, and SHA-256 digest requirements. Wired it into Core CI. Contract/test commit: 49f499ffa6e79c049c36f9898f8459a680cc8f7c.
+- Added scripts/update/update_manager.gd as an Android-only autoload. It checks GitHub Releases on startup, validates the official stable release, requires a tag-matched APK asset and SHA-256 digest, and shows changelog/checksum in an in-game AcceptDialog. The dialog opens only the official release page.
+- project.godot now declares app version 0.2.0 and registers the updater autoload. README and Project State describe the actual scope.
+- Limitations: this does not silently install or yet download/install the APK inside the app. A published signed APK, stable signing key, Android Internet export permission, and native PackageInstaller handoff remain required. No local Godot binary is available in this environment; CI is the validation path. No Android export or physical-device test is claimed.

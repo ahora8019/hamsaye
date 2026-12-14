@@ -201,3 +201,11 @@ Verified implementation head: `2af7777ab179597dbc6a9783b6b756738ffeeacb`
 - Core CI GREEN: [49189819685](https://github.com/ahora8019/hamsaye/actions/runs/49189819685), all 34 configured steps passed, including the new natural-route/action test.
 - Current implementation HEAD at this update: `9e4d95a6a9032641bcda6d138a5c70696bb40006`. `main` remains unchanged at `5e9e501c756206168e379309d3fa6940e1367fa3`.
 - Remaining limitations: movement is still waypoint-based rather than NavigationServer/NavMesh pathfinding or full obstacle avoidance; only `eat_snack` is an implemented gameplay action. No local Godot run, real-device test, FPS benchmark, successful Web Preview, or deployment is claimed.
+
+
+## In-app Android update foundation — 2026-12-14
+
+- Added an Android-only startup check against the official GitHub Releases latest endpoint through the UpdateManager autoload.
+- Release parsing accepts only stable, non-draft releases from the exact Hamsaye repository, compares strict three-part numeric versions, and requires an APK asset whose download URL is under the matching release tag and whose GitHub asset digest is a valid SHA-256 value.
+- A newer validated release opens an in-game notice with its changelog and SHA-256, then hands off to the official release page for Android-managed download/install.
+- This is an update-notification and trust-validation foundation, not silent or fully in-app installation. No APK release asset, stable signing keystore, Android PackageInstaller bridge, or Android export preset is present yet. No APK build or device test is claimed.
