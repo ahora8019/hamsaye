@@ -520,3 +520,11 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Root cause: relying on implicit root-child geometry discovery did not capture the procedurally generated collider geometry in this runtime-created NavigationRegion3D.
 - Changed to explicit `SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN` with the `npc_navigation_geometry` group. The world Ground collider and generated static building colliders are now explicitly tagged as navigation bake sources. The navigation bake still parses static colliders only; dynamic NPC/player bodies and decorative meshes are excluded.
 - Next CI must confirm non-empty polygons and actual route traversal. If the bake remains empty, inspect the NavigationServer source-geometry parser directly rather than weakening the integration assertion.
+
+
+## S2 NavigationAgent3D path diagnostics — 2026-12-14
+
+- Core CI on collider-group bake commit [49197164930](https://github.com/ahora8019/hamsaye/actions/runs/49197164930) confirmed that the runtime bake now completes without the previous empty-mesh error, but Mina still does not reach cafe within 3000 physics frames.
+- Added temporary integration-test diagnostics for region polygon count, NavigationServer map iteration, direct start-to-residential path query, NavigationAgent map/path state, route index, movement velocity, and controller failure state. Reduced the diagnostic movement window to 180 physics frames so a non-moving agent fails quickly with useful evidence.
+- The NavigationAgent3D target vertical offset is also being reviewed: NPC CharacterBody origins sit 0.9 m above the ground-plane route anchors, so target-distance thresholds must account for horizontal arrival separately from vertical body offset.
+- This is diagnostic test work only; no new success claim. Next: use the CI diagnostics to identify whether the issue is map registration, path query, target projection, or movement integration.
