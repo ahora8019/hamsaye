@@ -7,13 +7,13 @@ const BUTTON_PRESSED_COLOR := Color(0.24, 0.34, 0.48, 0.96)
 
 var _root: Control
 var _look_area: Control
-var _camera_pivot: SpringArm3D
+var _camera_pivot: HamsayeThirdPersonCamera
 var _held_actions: Array[StringName] = []
 
 
 func _ready() -> void:
 	visible = should_show_touch_controls(_get_platform_features())
-	_camera_pivot = get_node_or_null("../Player/CameraPivot") as SpringArm3D
+	_camera_pivot = get_node_or_null("../Player/CameraPivot") as HamsayeThirdPersonCamera
 	_build_controls()
 	_layout_controls()
 	get_viewport().size_changed.connect(_layout_controls)
@@ -170,12 +170,7 @@ func _release_action(action: StringName) -> void:
 
 func _on_look_input(event: InputEvent) -> void:
 	if event is InputEventScreenDrag and _camera_pivot != null:
-		_camera_pivot.rotate_y(-event.relative.x * 0.004)
-		_camera_pivot.rotation.x = clampf(
-			_camera_pivot.rotation.x - event.relative.y * 0.004,
-			deg_to_rad(-25.0),
-			deg_to_rad(42.0)
-		)
+		_camera_pivot.apply_look_delta(event.relative, _camera_pivot.touch_sensitivity)
 
 
 func _exit_tree() -> void:

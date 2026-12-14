@@ -431,3 +431,13 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Delivery rules: each behavior change follows RED → GREEN → REFACTOR; run focused tests and the repository Core CI before marking a stage complete. Never claim real-device, FPS, NavMesh, natural-dialogue, persistence or C# performance results without corresponding evidence.
 - Worklog rule: every implementation commit must append a dated entry describing changed files, behavior, tests/CI with run links, limitations, and next step. Documentation-only planning entries must be labelled as such.
 - Initial next step: S0 audit of the live Simulation Core and CI, then select the smallest missing integration contract for S1. Do not edit Presentation-owned camera/UI/visual files; coordinate before touching shared scene-builder or project configuration files.
+
+
+## Presentation camera input unification — 2026-12-14
+
+- Updated `scripts/camera/third_person_camera.gd` with `apply_look_delta()`, a shared yaw/pitch path used by desktop mouse and mobile touch input.
+- Added exported `touch_sensitivity`; mouse and touch remain independently tunable while pitch limits are shared. Invalid or non-positive sensitivity is ignored.
+- Updated `scripts/ui/mobile_controls.gd` to call the camera's shared method rather than maintaining duplicate yaw/pitch math and hard-coded pitch limits.
+- Added `tests/godot/third_person_camera_test.gd` and wired it into Core CI. The red-phase run [49195819316](https://github.com/ahora8019/hamsaye/actions/runs/49195819316) failed explicitly because the shared method was missing; the preceding scene smoke test passed.
+- This change does not touch NPC simulation or the shared world builder. No visual editor review, real-device touch test, FPS profiling, or animation asset verification is claimed.
+- Next: verify the green Core CI run, then audit responsive touch layout and the current player visual/animation hooks without changing Simulation Core-owned files.

@@ -233,3 +233,13 @@ Verified implementation head: `2af7777ab179597dbc6a9783b6b756738ffeeacb`
 - Added tests/godot/android_export_configuration_test.gd and wired it into Core CI. The test checks Android preset, package identity, ARM64, Internet permission, landscape mode, touch platform detection, and touch overlay bounds.
 - Added an Android APK GitHub Actions workflow. It provisions Java 17, Android SDK, matching Godot 4.4.1 export templates, a CI-only debug keystore, then exports and uploads a debug APK artifact.
 - This is an Android-ready debug build path, not a production release. No release keystore is committed. A real-device test is still required for touch behavior, keyboard/IME, thermal load, frame pacing, and performance.
+
+
+## Presentation camera input — 2026-12-14
+
+- Desktop mouse motion and mobile touch drag use the same `HamsayeThirdPersonCamera.apply_look_delta()` method.
+- Camera yaw/pitch math and pitch clamping are centralized; mouse and touch sensitivities are separate exported tuning values.
+- Invalid/non-positive sensitivity values are ignored.
+- CI includes `tests/godot/third_person_camera_test.gd`, covering yaw, pitch, zero movement, and minimum/maximum pitch clamping.
+- **Verification boundary:** automated headless camera behavior is covered by the current CI run. Visual framing, camera collision in a rendered scene, touch behavior on physical Android/iOS hardware, and performance remain unverified.
+- **Current implementation HEAD:** see the latest `development` branch head after this commit.
