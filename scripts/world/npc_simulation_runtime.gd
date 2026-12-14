@@ -46,6 +46,8 @@ func configure(npc_definitions: Array, start_day: int = 1, start_minute_of_day: 
 	_automatic_action_ids.clear()
 	_action_executor.register_action("eat_snack", Callable(self, "_can_eat_snack"), Callable(self, "_commit_eat_snack"))
 	_automatic_action_ids["eat_snack"] = true
+	_action_executor.register_action("rest_in_park", Callable(self, "_can_rest_in_park"), Callable(self, "_commit_rest_in_park"))
+	_automatic_action_ids["rest_in_park"] = true
 	var npc_ids: Array = simulation_world.npc_agents.keys()
 	npc_ids.sort()
 	for npc_id_value in npc_ids:
@@ -238,6 +240,28 @@ func _commit_eat_snack(context: Dictionary) -> Dictionary:
 	if simulation_world == null:
 		return {"committed": false, "reason": "world_unavailable"}
 	return simulation_world.commit_npc_action(str(context.get("npc_id", "")), "eat_snack")
+
+
+func _can_rest_in_park(context: Dictionary) -> bool:
+	if simulation_world == null:
+		return false
+	var npc_id := str(context.get("npc_id", ""))
+	var presence: Dictionary = simulation_world.get_npc_presence(npc_id)
+	if str(presence.get("status", "")) != "observed_at_location" or str(presence.get("location_id", "")) != "park":
+		return false
+	var state_snapshot: Dictionary = simulation_world.get_npc_internal_state_snapshot(npc_id)
+	var needs: Dictionary = state_snapshot.get("needs", {})
+	var energy_value: Variant = needs.get("energy", -1.0)
+	if not (energy_value is int or energy_value is float):
+		return false
+	var energy := float(energy_value)
+	return is_finite(energy) and energy >= 0.0 and energy <= SimulationWorld.PARK_REST_MAX_ENERGY
+
+
+func _commit_rest_in_park(context: Dictionary) -> Dictionary:
+	if simulation_world == null:
+		return {"committed": false, "reason": "world_unavailable"}
+	return simulation_world.commit_npc_action(str(context.get("npc_id", "")), "rest_in_park")
 
 
 ## Register a code-owned action handler. Behavior options and planner output

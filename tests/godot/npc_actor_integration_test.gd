@@ -37,6 +37,8 @@ func _run_tests() -> void:
 		_expect(bool(actor.call("notify_action_committed", "eat_snack")), "The snack action should trigger an actor presentation response.")
 		var feedback = actor.get_node_or_null("ActionFeedback")
 		_expect(feedback is Label3D and feedback.visible and feedback.text == "Eating", "A committed snack action should display a temporary Eating label.")
+		_expect(bool(actor.call("notify_action_committed", "rest_in_park")), "The park-rest action should trigger an actor presentation response.")
+		_expect(feedback is Label3D and feedback.visible and feedback.text == "Resting", "A committed park-rest action should display a temporary Resting label.")
 
 	var start_position: Vector3 = controller.global_position
 	var events: Array = runtime.advance_minutes(1)
@@ -88,7 +90,7 @@ func _run_tests() -> void:
 	# Exercise the real scene Actor -> verified presence -> five-minute
 	# planner -> authoritative World commit -> visual feedback chain.
 	var route_graph = slice.get_node_or_null("LocationRouteGraph")
-	controller.global_position = route_graph.call("get_location_position", "cafe") + Vector3(0.0, 0.9, 0.0)
+	controller.global_position = route_graph.call("get_location_position", "cafe")
 	actor.call("_refresh_presence_from_physical_position")
 	var action_events_before := 0
 	for event in runtime.get("simulation_world").event_log.snapshot():

@@ -600,3 +600,14 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Rebuilt the NPC scene like the Player scene: CharacterBody origin at the floor, capsule CollisionShape3D and Visual offset upward by 0.9 m, NavigationAgent3D directly under Body. NPC actor initialization no longer raises the Body by 0.9 m.
 - This preserves capsule height and visible placement while aligning navigation queries and body motion to the baked ground plane.
 - S2 is still open until the physical school → residential → cafe integration test and full Core CI pass.
+
+
+## S4 Action Execution — Yui park-rest implementation — implementation — 2026-12-14
+
+- Added `rest_in_park` as a code-owned SimulationWorld action: it accepts only a registered NPC physically observed at park with energy at or below 0.65, recovers energy by 0.30 (clamped to 1.0), appends one typed action event and writes a personal performed memory.
+- Registered the action in Runtime through ActionExecutor with a separate read-only park/energy precondition and an authoritative World handler. It participates in the existing five-minute automatic goal cadence; rejected attempts do not complete the goal or create side effects.
+- Actor feedback now displays Eating for `eat_snack` and Resting for `rest_in_park`.
+- Expanded actor integration coverage for the Resting feedback hook and aligned its test teleport with the new ground-level Body origin.
+- New Runtime test already added in the preceding RED commit verifies schedule-vs-presence separation, sufficient-energy rejection, one automatic park-rest commit, energy recovery, a typed event, performed memory and goal completion.
+- The Core CI workflow will move ActionExecutor tests before the longer NavigationAgent integration gate so the two failing slices are independently diagnosable.
+- CI verification is pending; no S4 or S2 completion claim is made until the new run passes.

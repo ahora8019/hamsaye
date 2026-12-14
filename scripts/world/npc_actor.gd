@@ -100,8 +100,15 @@ func _physics_process(delta: float) -> void:
 ## Runtime calls this before registration so the next physical-position
 ## sample is reported even if the actor was previously unregistered.
 func notify_action_committed(action_id: String) -> bool:
-	if action_id != "eat_snack":
-		return false
+	var feedback_text := ""
+	match action_id:
+		"eat_snack":
+			feedback_text = "Eating"
+		"rest_in_park":
+			feedback_text = "Resting"
+		_:
+			return false
+
 	if _action_feedback_label == null:
 		_action_feedback_label = Label3D.new()
 		_action_feedback_label.name = "ActionFeedback"
@@ -110,7 +117,7 @@ func notify_action_committed(action_id: String) -> bool:
 		_action_feedback_label.font_size = 48
 		_action_feedback_label.outline_size = 8
 		add_child(_action_feedback_label)
-	_action_feedback_label.text = "Eating"
+	_action_feedback_label.text = feedback_text
 	_action_feedback_label.visible = true
 	_action_feedback_remaining = 2.0
 	return true

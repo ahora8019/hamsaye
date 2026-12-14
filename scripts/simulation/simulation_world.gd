@@ -1,6 +1,9 @@
 extends RefCounted
 class_name HamsayeSimulationWorld
 
+const PARK_REST_MAX_ENERGY: float = 0.65
+const PARK_REST_ENERGY_RECOVERY: float = 0.30
+
 const SimulationClock = preload("res://scripts/simulation/simulation_clock.gd")
 const ScheduleAgent = preload("res://scripts/simulation/npc_schedule_agent.gd")
 const WorldEventLog = preload("res://scripts/simulation/world_event_log.gd")
@@ -206,22 +209,37 @@ func set_npc_need(npc_id: String, need_name: String, value: Variant) -> bool:
 func commit_npc_action(npc_id: String, action_id: String) -> Dictionary:
 	if not npc_agents.has(npc_id) or not internal_state_agents.has(npc_id):
 		return {"committed": false, "reason": "unknown_npc"}
-	if action_id != "eat_snack":
-		return {"committed": false, "reason": "unsupported_action"}
+
+	var required_location := ""
+	var need_name := ""
+	var need_before := -1.0
+	var need_after := -1.0
+	var needs: Dictionary = internal_state_agents[npc_id].snapshot().get("needs", {})
+
+	match action_id:
+		"eat_snack":
+			required_location = "cafe"
+			need_name = "hunger"
+			need_before = float(needs.get(need_name, -1.0))
+			if need_before < 0.1 or need_before > 1.0:
+				return {"committed": false, "reason": "action_not_needed"}
+			need_after = maxf(0.0, need_before - 0.25)
+		"rest_in_park":
+			required_location = "park"
+			need_name = "energy"
+			need_before = float(needs.get(need_name, -1.0))
+			if need_before < 0.0 or need_before > PARK_REST_MAX_ENERGY:
+				return {"committed": false, "reason": "action_not_needed"}
+			need_after = minf(1.0, need_before + PARK_REST_ENERGY_RECOVERY)
+		_:
+			return {"committed": false, "reason": "unsupported_action"}
 
 	var presence: Dictionary = _npc_presence(npc_id)
-	if str(presence.get("status", "")) != "observed_at_location" or str(presence.get("location_id", "")) != "cafe":
+	if str(presence.get("status", "")) != "observed_at_location" or str(presence.get("location_id", "")) != required_location:
 		return {"committed": false, "reason": "invalid_physical_presence"}
 
-	var state_snapshot: Dictionary = internal_state_agents[npc_id].snapshot()
-	var needs: Dictionary = state_snapshot.get("needs", {})
-	var hunger_before := float(needs.get("hunger", -1.0))
-	if hunger_before < 0.1 or hunger_before > 1.0:
-		return {"committed": false, "reason": "action_not_needed"}
-
-	var hunger_after := maxf(0.0, hunger_before - 0.25)
 	var sequence := int(_action_sequence_by_npc.get(npc_id, 0)) + 1
-	var event_id := "d%d_m%d_npc_%s_action_eat_snack_%d" % [clock.day, clock.minute_of_day, npc_id, sequence]
+	var event_id := "d%d_m%d_npc_%s_action_%s_%d" % [clock.day, clock.minute_of_day, npc_id, action_id, sequence]
 	var event := {
 		"event_id": event_id,
 		"event_type": "npc.need.action.committed",
@@ -230,19 +248,19 @@ func commit_npc_action(npc_id: String, action_id: String) -> Dictionary:
 		"npc_id": npc_id,
 		"payload": {
 			"actor_id": npc_id,
-			"action_id": "eat_snack",
-			"location_id": "cafe",
-			"need": "hunger",
-			"need_before": hunger_before,
-			"need_after": hunger_after,
+			"action_id": action_id,
+			"location_id": required_location,
+			"need": need_name,
+			"need_before": need_before,
+			"need_after": need_after,
 		},
 	}
 	if not event_log.append_event(event):
 		return {"committed": false, "reason": "event_commit_rejected"}
 
 	# All validation is complete before the authoritative event is appended.
-	# These writes are deterministic and cannot fail for the validated inputs.
-	internal_state_agents[npc_id].set_need("hunger", hunger_after)
+	if not internal_state_agents[npc_id].set_need(need_name, need_after):
+		push_error("Committed NPC action could not update need %s for %s." % [need_name, npc_id])
 	var stored_event: Dictionary = event_log.get_event(event_id)
 	if not memory_agents[npc_id].observe_event(stored_event, "performed", 1.0):
 		push_error("Committed NPC action could not be recorded as a performed memory: %s" % event_id)
@@ -250,9 +268,11 @@ func commit_npc_action(npc_id: String, action_id: String) -> Dictionary:
 	return {
 		"committed": true,
 		"event_id": event_id,
-		"action_id": "eat_snack",
-		"need_before": hunger_before,
-		"need_after": hunger_after,
+		"action_id": action_id,
+		"need": need_name,
+		"location_id": required_location,
+		"need_before": need_before,
+		"need_after": need_after,
 	}
 
 
