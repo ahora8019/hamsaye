@@ -482,3 +482,13 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Scope boundary: Yui's `rest_in_park` remains a suggestion only. No rest action handler or need mutation was introduced. Mina's existing `eat_snack` remains the only committed NPC gameplay action.
 - No local Godot, physical Android device, FPS, or NavMesh validation is claimed.
 - Next: S2 NavigationAgent3D. Preserve the semantic route graph as destination routing, add a navigation path-following layer with map readiness, arrival, stuck detection and repath handling. Before implementation, prove a navigation map can be built from the current first-slice geometry; do not silently fall back to waypoints and claim NavMesh success.
+
+
+## S2 NavigationAgent3D — RED integration contract — 2026-12-14
+
+- Starting branch HEAD: ca981321fd4d69b608c0a12a59566394e52ebcaa. The current controller is waypoint-only; no NavigationRegion3D exists in the live main scene.
+- Added an integration contract for a runtime-baked NavigationRegion3D using the first-slice static collision geometry, navigation-map synchronization, a real NavigationAgent3D controller, and uninterrupted school-to-cafe physical movement.
+- The semantic LocationRouteGraph remains responsible for schedule destinations and high-level route anchors; NavigationAgent3D must calculate local paths between those anchors. The existing waypoint controller remains only as an explicitly isolated test fallback, not as production success evidence.
+- Godot 4.4 docs confirm NavigationAgent3D requires `get_next_path_position()` once per physics frame and requires valid navigation data; NavigationRegion3D supports runtime `bake_navigation_mesh()` and `bake_finished`. Avoidance is disabled initially because its documented per-agent cost is significant and must be justified by profiling. Sources: [NavigationAgent3D](https://docs.godotengine.org/en/4.4/classes/class_navigationagent3d.html), [NavigationRegion3D](https://docs.godotengine.org/en/4.4/classes/class_navigationregion3d.html), [NavigationMesh](https://docs.godotengine.org/en/4.4/classes/class_navigationmesh.html).
+- Expected RED: the current scene has no `NpcNavigationRegion`, and the movement controller has no NavigationAgent3D integration. No production code is included in this contract commit.
+- Next: add the region as a world-root sibling after FirstSlice geometry is built, bake static colliders (ground + building obstacles), wait for bake and physics-map synchronization, then implement NavigationAgent3D segment following, bounded stuck/repath behavior, and scene-level green coverage.
