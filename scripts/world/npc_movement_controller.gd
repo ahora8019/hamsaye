@@ -36,7 +36,7 @@ func _ready() -> void:
 	navigation_agent = NavigationAgent3D.new()
 	navigation_agent.name = "NavigationAgent3D"
 	navigation_agent.path_desired_distance = 0.35
-	navigation_agent.target_desired_distance = maxf(arrival_radius, 0.65)
+	navigation_agent.target_desired_distance = maxf(arrival_radius, 1.0)
 	navigation_agent.radius = 0.35
 	navigation_agent.height = 1.8
 	navigation_agent.max_speed = move_speed
@@ -147,7 +147,15 @@ func _get_navigation_desired_velocity(delta: float) -> Vector3:
 	else:
 		if navigation_agent.is_navigation_finished():
 			if navigation_agent.is_target_reachable():
-				_advance_navigation_waypoint()
+				var horizontal_target_offset: Vector3 = waypoints[waypoint_index] - global_position
+				horizontal_target_offset.y = 0.0
+				if horizontal_target_offset.length() <= arrival_radius:
+					_advance_navigation_waypoint()
+				else:
+					_unreachable_frames += 1
+					if _unreachable_frames > MAX_UNREACHABLE_FRAMES:
+						_fail_navigation("finished_outside_arrival_radius")
+				return Vector3.ZERO
 			else:
 				_unreachable_frames += 1
 				if _unreachable_frames > MAX_UNREACHABLE_FRAMES:
@@ -162,7 +170,9 @@ func _get_navigation_desired_velocity(delta: float) -> Vector3:
 	var offset := next_position - global_position
 	offset.y = 0.0
 	if offset.length_squared() <= 0.0001:
-		_update_stuck_state(delta, Vector3.ZERO)
+		_unreachable_frames += 1
+		if _unreachable_frames > MAX_UNREACHABLE_FRAMES and navigation_agent.get_current_navigation_path().size() <= 1:
+			_fail_navigation("empty_navigation_path")
 		return Vector3.ZERO
 
 	var desired := offset.normalized() * maxf(move_speed, 0.0)

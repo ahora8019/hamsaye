@@ -52,8 +52,7 @@ func _run_tests() -> void:
 	var nav_agent := controller.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	var agent_map := nav_agent.get_navigation_map() if nav_agent != null else RID()
 	var agent_iteration := NavigationServer3D.map_get_iteration_id(agent_map) if agent_map.is_valid() else -1
-	var initial_path := NavigationServer3D.map_get_path(agent_map, controller.global_position, slice.get_node("LocationRouteGraph").get_location_position("residential"), true) if agent_map.is_valid() else PackedVector3Array()
-	print("NAV_DIAG agent_map_valid=%s agent_iteration=%d initial_path_points=%d controller_pos=%s agent_pos=%s" % [str(agent_map.is_valid()), agent_iteration, initial_path.size(), str(controller.global_position), str(nav_agent.global_position if nav_agent != null else Vector3.ZERO)])
+	print("NAV_DIAG agent_map_valid=%s agent_iteration=%d controller_pos=%s agent_pos=%s" % [str(agent_map.is_valid()), agent_iteration, str(controller.global_position), str(nav_agent.global_position if nav_agent != null else Vector3.ZERO)])
 	runtime.automatic_schedule = false
 	var start_position := controller.global_position
 	runtime.advance_minutes(1)

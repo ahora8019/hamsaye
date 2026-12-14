@@ -528,3 +528,12 @@ Prepared red-phase acceptance tests for all six contract tasks were committed ea
 - Added temporary integration-test diagnostics for region polygon count, NavigationServer map iteration, direct start-to-residential path query, NavigationAgent map/path state, route index, movement velocity, and controller failure state. Reduced the diagnostic movement window to 180 physics frames so a non-moving agent fails quickly with useful evidence.
 - The NavigationAgent3D target vertical offset is also being reviewed: NPC CharacterBody origins sit 0.9 m above the ground-plane route anchors, so target-distance thresholds must account for horizontal arrival separately from vertical body offset.
 - This is diagnostic test work only; no new success claim. Next: use the CI diagnostics to identify whether the issue is map registration, path query, target projection, or movement integration.
+
+
+## S2 NavigationAgent3D target and diagnostic refinement — 2026-12-14
+
+- Core CI on collider-group commit [49197164930](https://github.com/ahora8019/hamsaye/actions/runs/49197164930) produced a non-empty baked mesh but no physical cafe arrival within the original 3000-frame test window.
+- The next diagnostic run [49197374554](https://github.com/ahora8019/hamsaye/actions/runs/49197374554) remained in the NavigationAgent3D integration step longer than expected. Removed the additional direct `NavigationServer3D.map_get_path()` call from the test to avoid an extra synchronous path query; retained map iteration and NavigationAgent state diagnostics.
+- NPC body origins are 0.9 m above ground-level route anchors. Raised `target_desired_distance` to at least 1.0 m and made segment advancement require horizontal arrival within `arrival_radius`; a finished path outside that horizontal radius now fails explicitly instead of silently advancing the route.
+- Added explicit empty-path detection after the first path query so an agent cannot remain stationary indefinitely while claiming an active route.
+- Next: CI evidence must show map registration and movement state. No S2 completion claim until school-to-cafe physical movement passes.
