@@ -41,6 +41,7 @@ func _build_controls() -> void:
 	_add_action_button("▼", &"move_back", Vector2.ZERO)
 	_add_action_button("▶", &"move_right", Vector2.ZERO)
 	_add_action_button("JUMP", &"jump", Vector2.ZERO, Vector2(82.0, 68.0))
+	_add_talk_button()
 
 
 func _add_action_button(label: String, action: StringName, initial_position: Vector2, button_size: Vector2 = BUTTON_SIZE) -> void:
@@ -58,6 +59,28 @@ func _add_action_button(label: String, action: StringName, initial_position: Vec
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	_root.add_child(button)
+
+
+
+func _add_talk_button() -> void:
+	var button := Button.new()
+	button.name = "TalkButton"
+	button.text = "TALK"
+	button.custom_minimum_size = Vector2(82.0, 68.0)
+	button.size = button.custom_minimum_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 14)
+	button.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
+	button.add_theme_stylebox_override("normal", _button_style(BUTTON_COLOR))
+	button.add_theme_stylebox_override("pressed", _button_style(BUTTON_PRESSED_COLOR))
+	button.pressed.connect(_on_talk_pressed)
+	_root.add_child(button)
+
+
+func _on_talk_pressed() -> void:
+	var conversation_ui := get_node_or_null("../PlayerConversationUI")
+	if conversation_ui != null:
+		conversation_ui.open_nearest_conversation()
 
 
 func _button_style(color: Color) -> StyleBoxFlat:
@@ -83,13 +106,14 @@ func _layout_controls() -> void:
 	var bottom := viewport_size.y - BUTTON_SIZE.y - 28.0
 	var spacing := 66.0
 	var buttons := _root.get_children()
-	if buttons.size() < 6:
+	if buttons.size() < 7:
 		return
 	(buttons[1] as Button).position = Vector2(left + spacing, bottom - spacing)
 	(buttons[2] as Button).position = Vector2(left, bottom)
 	(buttons[3] as Button).position = Vector2(left + spacing, bottom + spacing)
 	(buttons[4] as Button).position = Vector2(left + spacing * 2.0, bottom)
 	(buttons[5] as Button).position = Vector2(viewport_size.x - 112.0, viewport_size.y - 112.0)
+	(buttons[6] as Button).position = Vector2(viewport_size.x - 112.0, viewport_size.y - 196.0)
 
 
 func _press_action(action: StringName) -> void:
