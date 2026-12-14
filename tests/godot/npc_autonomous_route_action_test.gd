@@ -36,6 +36,11 @@ func _run_tests() -> void:
 		return
 
 	var start_position := controller.global_position
+	var yui = slice.get_node_or_null("Npc_Yui")
+	var yui_body := yui.get_node_or_null("Body") as CharacterBody3D if yui != null else null
+	_expect(yui_body != null, "Yui must have a scene body for spawn-separation validation.")
+	if yui_body != null:
+		_expect(controller.global_position.distance_to(yui_body.global_position) > 2.5, "NPC spawn positions must not overlap or block route waypoints.")
 	_expect(
 		str(runtime.get_npc_snapshot("mina").get("presence", {}).get("location_id", "")) == "school",
 		"Mina must begin with verified physical presence at school."
@@ -65,7 +70,6 @@ func _run_tests() -> void:
 			reached_cafe = true
 			break
 
-	print("AUTONOMOUS_ROUTE_DIAGNOSTIC start=%s end=%s velocity=%s waypoint=%d/%d floor=%s presence=%s" % [str(start_position), str(controller.global_position), str(controller.velocity), controller.waypoint_index, controller.waypoints.size(), str(controller.is_on_floor()), str(runtime.get_npc_snapshot("mina").get("presence", {}))])
 	_expect(reached_cafe, "Mina must physically walk from school through the route graph and reach cafe.")
 	_expect(
 		controller.global_position.distance_to(start_position) > 20.0,
